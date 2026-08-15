@@ -1,0 +1,45 @@
+package com.marketplace.order.controller;
+
+import com.marketplace.order.dto.OrderResponse;
+import com.marketplace.order.entity.OrderStatus;
+import com.marketplace.order.service.OrderService;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/orders")
+public class OrderController {
+
+    private final OrderService orderService;
+
+    public OrderController(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    @PostMapping
+    public OrderResponse checkout(@AuthenticationPrincipal UUID buyerId) {
+        return orderService.checkout(buyerId);
+    }
+
+    @GetMapping("/{id}")
+    public OrderResponse getById(@PathVariable UUID id, @AuthenticationPrincipal UUID buyerId) {
+        return orderService.getById(id, buyerId);
+    }
+
+    @GetMapping
+    public Page<OrderResponse> list(
+            @AuthenticationPrincipal UUID buyerId,
+            @RequestParam(required = false) OrderStatus status,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return orderService.findByBuyer(buyerId, status, pageable);
+    }
+}

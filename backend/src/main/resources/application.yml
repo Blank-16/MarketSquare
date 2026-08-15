@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: marketplace-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/marketplace}
+    username: ${SPRING_DATASOURCE_USERNAME:marketplace}
+    password: ${SPRING_DATASOURCE_PASSWORD:marketplace}
+    hikari:
+      # Explicit rather than Boot's default of 10 — sized for the phased checkout design in
+      # OrderServiceImpl (see DESIGN.md), where every transaction is short and none of them span
+      # an external call, so connections turn over quickly instead of being held for the duration
+      # of a Stripe round-trip. This number is a starting point for a single instance, not a
+      # promise: the right value depends on actual Postgres max_connections and how many app
+      # instances share that limit, and belongs in a load test, not a comment.
+      maximum-pool-size: ${SPRING_DATASOURCE_POOL_SIZE:30}
+      minimum-idle: ${SPRING_DATASOURCE_POOL_MIN_IDLE:10}
+      connection-timeout: 3000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:marketplace}
+    password: ${SPRING_RABBITMQ_PASSWORD:marketplace}
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+marketplace:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-256-bit-secret-in-production-environment}
+    access-token-ttl-minutes: 15
+    refresh-token-ttl-days: 7
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:sk_test_placeholder}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_placeholder}
+    success-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/success?orderId={orderId}
+    cancel-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/cancel?orderId={orderId}
+  cart:
+    ttl-minutes: 30
+
+logging:
+  pattern:
+    console: "%d{ISO8601} [%thread] %-5level %logger{36} [correlationId=%X{correlationId}] - %msg%n"
+  level:
+    com.marketplace: INFO
