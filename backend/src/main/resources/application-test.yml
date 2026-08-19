@@ -9,7 +9,18 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+      direct:
+        auto-startup: false
 
 marketplace:
   jwt:
     secret: test-secret-test-secret-test-secret-test-secret
+  jobs:
+    popular-products:
+      enabled: false
+  outbox:
+    enabled: false

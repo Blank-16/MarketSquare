@@ -7,12 +7,7 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:marketplace}
     password: ${SPRING_DATASOURCE_PASSWORD:marketplace}
     hikari:
-      # Explicit rather than Boot's default of 10 — sized for the phased checkout design in
-      # OrderServiceImpl (see DESIGN.md), where every transaction is short and none of them span
-      # an external call, so connections turn over quickly instead of being held for the duration
-      # of a Stripe round-trip. This number is a starting point for a single instance, not a
-      # promise: the right value depends on actual Postgres max_connections and how many app
-      # instances share that limit, and belongs in a load test, not a comment.
+      # Baseline per-instance pool; tune against RDS Proxy metrics and load-test results.
       maximum-pool-size: ${SPRING_DATASOURCE_POOL_SIZE:30}
       minimum-idle: ${SPRING_DATASOURCE_POOL_MIN_IDLE:10}
       connection-timeout: 3000
@@ -34,18 +29,55 @@ spring:
     redis:
       host: ${SPRING_REDIS_HOST:localhost}
       port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      ssl:
+        enabled: ${SPRING_REDIS_SSL_ENABLED:false}
+      repositories:
+        enabled: false
 
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:marketplace}
     password: ${SPRING_RABBITMQ_PASSWORD:marketplace}
+    ssl:
+      enabled: ${SPRING_RABBITMQ_SSL_ENABLED:false}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  threads:
+    virtual:
+      enabled: true
+
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
   port: 8080
+  forward-headers-strategy: framework
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1024
+  tomcat:
+    connection-timeout: 5s
+    keep-alive-timeout: 30s
+    max-keep-alive-requests: 1000
   error:
     include-message: never
     include-binding-errors: never
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
 
 management:
   endpoints:
@@ -57,6 +89,8 @@ management:
       show-details: when-authorized
 
 marketplace:
+  auth:
+    secure-cookies: ${COOKIE_SECURE:false}
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-256-bit-secret-in-production-environment}
     access-token-ttl-minutes: 15
@@ -68,6 +102,10 @@ marketplace:
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_placeholder}
     success-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/success?orderId={orderId}
     cancel-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/cancel?orderId={orderId}
+    automatic-tax-enabled: ${STRIPE_AUTOMATIC_TAX_ENABLED:false}
+  outbox:
+    enabled: true
+    relay-delay-ms: 500
   cart:
     ttl-minutes: 30
 

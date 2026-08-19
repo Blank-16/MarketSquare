@@ -11,19 +11,25 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    private static final String BEARER_SCHEME_NAME = "bearerAuth";
+  private static final String BEARER_SCHEME_NAME = "bearerAuth";
 
-    @Bean
-    public OpenAPI marketplaceOpenApi() {
-        return new OpenAPI()
-                .info(new Info().title("Marketplace API").version("v1")
-                        .description("Multi-vendor marketplace REST API"))
-                .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME_NAME))
-                .components(new Components().addSecuritySchemes(BEARER_SCHEME_NAME,
-                        new SecurityScheme()
-                                .name(BEARER_SCHEME_NAME)
-                                .type(SecurityScheme.Type.HTTP)
-                                .scheme("bearer")
-                                .bearerFormat("JWT")));
-    }
+  @Bean
+  public OpenAPI marketplaceOpenApi() {
+    return new OpenAPI()
+        .info(
+            new Info()
+                .title("Marketplace API")
+                .version("v1")
+                .description("Multi-vendor marketplace REST API"))
+        .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME_NAME))
+        .components(
+            new Components()
+                .addSecuritySchemes(
+                    BEARER_SCHEME_NAME,
+                    new SecurityScheme()
+                        .name(BEARER_SCHEME_NAME)
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")));
+  }
 }
