@@ -28,78 +28,81 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/products")
 public class ProductController {
 
-    private static final int DEFAULT_POPULAR_LIMIT = 8;
+  private static final int DEFAULT_POPULAR_LIMIT = 8;
 
-    private final ProductService productService;
+  private final ProductService productService;
 
-    public ProductController(ProductService productService) {
-        this.productService = productService;
+  public ProductController(ProductService productService) {
+    this.productService = productService;
+  }
+
+  @GetMapping
+  public Page<ProductResponse> search(
+      @RequestParam(required = false) UUID categoryId,
+      @RequestParam(required = false) BigDecimal minPrice,
+      @RequestParam(required = false) BigDecimal maxPrice,
+      @RequestParam(required = false) String q,
+      @PageableDefault(size = 20) Pageable pageable) {
+    return productService.search(categoryId, minPrice, maxPrice, q, pageable);
+  }
+
+  @GetMapping("/popular")
+  public List<ProductResponse> popular(
+      @RequestParam(required = false) UUID categoryId,
+      @RequestParam(defaultValue = "" + DEFAULT_POPULAR_LIMIT) int limit) {
+    return productService.findPopular(categoryId, limit);
+  }
+
+  @GetMapping("/mine")
+  public Page<ProductResponse> mine(
+      @AuthenticationPrincipal UUID userId, @PageableDefault(size = 20) Pageable pageable) {
+    return productService.findBySeller(userId, pageable);
+  }
+
+  @GetMapping("/{id}")
+  public ProductResponse getById(@PathVariable UUID id, Authentication authentication) {
+    return productService.getById(id, extractUserId(authentication));
+  }
+
+  /**
+   * Deliberately not {@code @AuthenticationPrincipal UUID requesterId}: on a permitAll endpoint, an
+   * unauthenticated caller still has an Authentication in the context (Spring Security's
+   * AnonymousAuthenticationFilter populates one), and its principal is the string "anonymousUser" —
+   * not null. Resolving that directly into a UUID-typed argument would throw at request-handling
+   * time for every anonymous product view. Taking Authentication and checking the principal's
+   * actual type here sidesteps that entirely.
+   */
+  private UUID extractUserId(Authentication authentication) {
+    if (authentication == null) {
+      return null;
     }
+    Object principal = authentication.getPrincipal();
+    return principal instanceof UUID userId ? userId : null;
+  }
 
-    @GetMapping
-    public Page<ProductResponse> search(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) String q,
-            @PageableDefault(size = 20) Pageable pageable) {
-        return productService.search(categoryId, minPrice, maxPrice, q, pageable);
-    }
+  @PostMapping
+  public ResponseEntity<ProductResponse> create(
+      @AuthenticationPrincipal UUID userId, @Valid @RequestBody ProductRequest request) {
+    return ResponseEntity.ok(productService.create(userId, request));
+  }
 
-    @GetMapping("/popular")
-    public List<ProductResponse> popular(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(defaultValue = "" + DEFAULT_POPULAR_LIMIT) int limit) {
-        return productService.findPopular(categoryId, limit);
-    }
+  @PatchMapping("/{id}")
+  public ProductResponse update(
+      @PathVariable UUID id,
+      @AuthenticationPrincipal UUID userId,
+      @Valid @RequestBody ProductUpdateRequest request) {
+    return productService.update(id, userId, request);
+  }
 
-    @GetMapping("/mine")
-    public Page<ProductResponse> mine(@AuthenticationPrincipal UUID userId, @PageableDefault(size = 20) Pageable pageable) {
-        return productService.findBySeller(userId, pageable);
-    }
+  @PostMapping("/{id}/publish")
+  public ResponseEntity<Void> publish(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
+    productService.publish(id, userId);
+    return ResponseEntity.noContent().build();
+  }
 
-    @GetMapping("/{id}")
-    public ProductResponse getById(@PathVariable UUID id, Authentication authentication) {
-        return productService.getById(id, extractUserId(authentication));
-    }
-
-    /**
-     * Deliberately not {@code @AuthenticationPrincipal UUID requesterId}: on a permitAll endpoint,
-     * an unauthenticated caller still has an Authentication in the context (Spring Security's
-     * AnonymousAuthenticationFilter populates one), and its principal is the string
-     * "anonymousUser" — not null. Resolving that directly into a UUID-typed argument would throw
-     * at request-handling time for every anonymous product view. Taking Authentication and
-     * checking the principal's actual type here sidesteps that entirely.
-     */
-    private UUID extractUserId(Authentication authentication) {
-        if (authentication == null) {
-            return null;
-        }
-        Object principal = authentication.getPrincipal();
-        return principal instanceof UUID userId ? userId : null;
-    }
-
-    @PostMapping
-    public ResponseEntity<ProductResponse> create(
-            @AuthenticationPrincipal UUID userId, @Valid @RequestBody ProductRequest request) {
-        return ResponseEntity.ok(productService.create(userId, request));
-    }
-
-    @PatchMapping("/{id}")
-    public ProductResponse update(
-            @PathVariable UUID id, @AuthenticationPrincipal UUID userId, @Valid @RequestBody ProductUpdateRequest request) {
-        return productService.update(id, userId, request);
-    }
-
-    @PostMapping("/{id}/publish")
-    public ResponseEntity<Void> publish(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
-        productService.publish(id, userId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> archive(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
-        productService.archive(id, userId);
-        return ResponseEntity.noContent().build();
-    }
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> archive(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
+    productService.archive(id, userId);
+    return ResponseEntity.noContent().build();
+  }
 }

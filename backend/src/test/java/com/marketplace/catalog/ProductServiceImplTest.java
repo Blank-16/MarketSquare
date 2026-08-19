@@ -15,6 +15,7 @@ import com.marketplace.catalog.service.ProductServiceImpl;
 import com.marketplace.common.exception.ConflictException;
 import com.marketplace.common.exception.OwnershipViolationException;
 import com.marketplace.common.exception.ResourceNotFoundException;
+import com.marketplace.common.outbox.DomainEventPublisher;
 import com.marketplace.seller.entity.Seller;
 import com.marketplace.seller.repository.SellerRepository;
 import java.lang.reflect.Field;
@@ -27,125 +28,169 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceImplTest {
 
-    @Mock private ProductRepository productRepository;
-    @Mock private CategoryRepository categoryRepository;
-    @Mock private SellerRepository sellerRepository;
-    @Mock private InventoryReservationService inventoryReservationService;
-    @Mock private RabbitTemplate rabbitTemplate;
+  @Mock private ProductRepository productRepository;
+  @Mock private CategoryRepository categoryRepository;
+  @Mock private SellerRepository sellerRepository;
+  @Mock private InventoryReservationService inventoryReservationService;
+  @Mock private DomainEventPublisher eventPublisher;
 
-    private ProductServiceImpl productService;
+  private ProductServiceImpl productService;
 
-    private final UUID sellerId = UUID.randomUUID();
-    private final UUID categoryId = UUID.randomUUID();
-    private final Category category = new Category("Home & Living", "home-living", null);
+  private final UUID sellerId = UUID.randomUUID();
+  private final UUID categoryId = UUID.randomUUID();
+  private final Category category = new Category("Home & Living", "home-living", null);
 
-    @BeforeEach
-    void setUp() {
-        productService = new ProductServiceImpl(
-                productRepository, categoryRepository, sellerRepository, inventoryReservationService, rabbitTemplate);
-    }
+  @BeforeEach
+  void setUp() {
+    productService =
+        new ProductServiceImpl(
+            productRepository,
+            categoryRepository,
+            sellerRepository,
+            inventoryReservationService,
+            eventPublisher);
+  }
 
-    @Test
-    void create_throwsConflict_whenNoSellerProfileExists() {
-        when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.empty());
+  @Test
+  void create_throwsConflict_whenNoSellerProfileExists() {
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.empty());
 
-        ProductRequest request = new ProductRequest(
-                "Handwoven Basket", "Reed basket, hand-woven", new BigDecimal("29.99"), 10, categoryId, List.of());
+    ProductRequest request =
+        new ProductRequest(
+            "Handwoven Basket",
+            "Reed basket, hand-woven",
+            new BigDecimal("29.99"),
+            10,
+            categoryId,
+            List.of());
 
-        assertThatThrownBy(() -> productService.create(sellerId, request)).isInstanceOf(ConflictException.class);
-    }
+    assertThatThrownBy(() -> productService.create(sellerId, request))
+        .isInstanceOf(ConflictException.class);
+  }
 
-    @Test
-    void create_throwsConflict_whenSellerIsSuspended() {
-        Seller suspendedSeller = new Seller(sellerId, "Suspended Store");
-        suspendedSeller.suspend();
-        when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(suspendedSeller));
+  @Test
+  void create_throwsConflict_whenSellerIsSuspended() {
+    Seller suspendedSeller = new Seller(sellerId, "Suspended Store");
+    suspendedSeller.suspend();
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(suspendedSeller));
 
-        ProductRequest request = new ProductRequest(
-                "Handwoven Basket", "Reed basket, hand-woven", new BigDecimal("29.99"), 10, categoryId, List.of());
+    ProductRequest request =
+        new ProductRequest(
+            "Handwoven Basket",
+            "Reed basket, hand-woven",
+            new BigDecimal("29.99"),
+            10,
+            categoryId,
+            List.of());
 
-        assertThatThrownBy(() -> productService.create(sellerId, request)).isInstanceOf(ConflictException.class);
-    }
+    assertThatThrownBy(() -> productService.create(sellerId, request))
+        .isInstanceOf(ConflictException.class);
+  }
 
-    @Test
-    void create_publishesProductCreatedEvent_whenSellerProfileExists() {
-        Seller pendingSeller = new Seller(sellerId, "New Store");
-        when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(pendingSeller));
-        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
+  @Test
+  void create_publishesProductCreatedEvent_whenSellerProfileExists() {
+    Seller pendingSeller = new Seller(sellerId, "New Store");
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(pendingSeller));
+    when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
 
-        ProductRequest request = new ProductRequest(
-                "Handwoven Basket", "Reed basket, hand-woven", new BigDecimal("29.99"), 10, categoryId, List.of());
+    ProductRequest request =
+        new ProductRequest(
+            "Handwoven Basket",
+            "Reed basket, hand-woven",
+            new BigDecimal("29.99"),
+            10,
+            categoryId,
+            List.of());
 
-        var response = productService.create(sellerId, request);
+    var response = productService.create(sellerId, request);
 
-        assertThat(response.title()).isEqualTo("Handwoven Basket");
-        assertThat(response.status()).isEqualTo("DRAFT");
-    }
+    assertThat(response.title()).isEqualTo("Handwoven Basket");
+    assertThat(response.status()).isEqualTo("DRAFT");
+  }
 
-    @Test
-    void publish_throwsConflict_whenSellerIsNotApproved() throws Exception {
-        UUID productId = UUID.randomUUID();
-        Product product = new Product(sellerId, category, "Vase", "desc", new BigDecimal("10.00"), 5);
-        setId(product, productId);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+  @Test
+  void publish_throwsConflict_whenSellerIsNotApproved() throws Exception {
+    UUID productId = UUID.randomUUID();
+    Product product = new Product(sellerId, category, "Vase", "desc", new BigDecimal("10.00"), 5);
+    setId(product, productId);
 
-        Seller pendingSeller = new Seller(sellerId, "New Store");
-        when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(pendingSeller));
+    Seller pendingSeller = new Seller(sellerId, "New Store");
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(pendingSeller));
 
-        assertThatThrownBy(() -> productService.publish(productId, sellerId)).isInstanceOf(ConflictException.class);
-    }
+    assertThatThrownBy(() -> productService.publish(productId, sellerId))
+        .isInstanceOf(ConflictException.class);
+  }
 
-    @Test
-    void update_throwsOwnershipViolation_whenSellerDoesNotOwnProduct() {
-        UUID productId = UUID.randomUUID();
-        Product product = new Product(UUID.randomUUID(), category, "Vase", "desc", new BigDecimal("10.00"), 5);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+  @Test
+  void update_throwsOwnershipViolation_whenSellerDoesNotOwnProduct() throws Exception {
+    UUID productId = UUID.randomUUID();
+    Product product =
+        new Product(UUID.randomUUID(), category, "Vase", "desc", new BigDecimal("10.00"), 5);
+    when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+    Seller seller = new Seller(sellerId, "Seller Store");
+    setId(seller, sellerId);
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(seller));
 
-        ProductUpdateRequest request =
-                new ProductUpdateRequest("Vase v2", "desc", new BigDecimal("12.00"), 5, categoryId, null);
+    ProductUpdateRequest request =
+        new ProductUpdateRequest("Vase v2", "desc", new BigDecimal("12.00"), 5, categoryId, null);
 
-        assertThatThrownBy(() -> productService.update(productId, sellerId, request))
-                .isInstanceOf(OwnershipViolationException.class);
-    }
+    assertThatThrownBy(() -> productService.update(productId, sellerId, request))
+        .isInstanceOf(OwnershipViolationException.class);
+  }
 
-    @Test
-    void getById_throwsResourceNotFound_whenProductMissing() {
-        UUID productId = UUID.randomUUID();
-        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+  @Test
+  void getById_throwsResourceNotFound_whenProductMissing() {
+    UUID productId = UUID.randomUUID();
+    when(productRepository.findById(productId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.getById(productId, null)).isInstanceOf(ResourceNotFoundException.class);
-    }
+    assertThatThrownBy(() -> productService.getById(productId, null))
+        .isInstanceOf(ResourceNotFoundException.class);
+  }
 
-    @Test
-    void getById_hidesDraftProduct_fromNonOwner() {
-        UUID productId = UUID.randomUUID();
-        Product draft = new Product(sellerId, category, "Unreleased Mug", "desc", new BigDecimal("18.00"), 5);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(draft));
+  @Test
+  void getById_hidesDraftProduct_fromNonOwner() {
+    UUID productId = UUID.randomUUID();
+    Product draft =
+        new Product(sellerId, category, "Unreleased Mug", "desc", new BigDecimal("18.00"), 5);
+    when(productRepository.findById(productId)).thenReturn(Optional.of(draft));
 
-        UUID someoneElse = UUID.randomUUID();
-        assertThatThrownBy(() -> productService.getById(productId, someoneElse)).isInstanceOf(ResourceNotFoundException.class);
-    }
+    UUID someoneElse = UUID.randomUUID();
+    assertThatThrownBy(() -> productService.getById(productId, someoneElse))
+        .isInstanceOf(ResourceNotFoundException.class);
+  }
 
-    @Test
-    void getById_showsDraftProduct_toItsOwner() {
-        UUID productId = UUID.randomUUID();
-        Product draft = new Product(sellerId, category, "Unreleased Mug", "desc", new BigDecimal("18.00"), 5);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(draft));
+  @Test
+  void getById_showsDraftProduct_toItsOwner() throws Exception {
+    UUID productId = UUID.randomUUID();
+    Product draft =
+        new Product(sellerId, category, "Unreleased Mug", "desc", new BigDecimal("18.00"), 5);
+    when(productRepository.findById(productId)).thenReturn(Optional.of(draft));
+    Seller seller = new Seller(sellerId, "Seller Store");
+    setId(seller, sellerId);
+    when(sellerRepository.findByUserId(sellerId)).thenReturn(Optional.of(seller));
 
-        var response = productService.getById(productId, sellerId);
+    var response = productService.getById(productId, sellerId);
 
-        assertThat(response.title()).isEqualTo("Unreleased Mug");
-    }
+    assertThat(response.title()).isEqualTo("Unreleased Mug");
+  }
 
-    /** Product's id is normally assigned by the persistence provider; tests set it via reflection to avoid a full JPA context. */
-    private void setId(Product product, UUID id) throws Exception {
-        Field field = Product.class.getDeclaredField("id");
-        field.setAccessible(true);
-        field.set(product, id);
-    }
+  /**
+   * Product's id is normally assigned by the persistence provider; tests set it via reflection to
+   * avoid a full JPA context.
+   */
+  private void setId(Product product, UUID id) throws Exception {
+    Field field = Product.class.getDeclaredField("id");
+    field.setAccessible(true);
+    field.set(product, id);
+  }
+
+  private void setId(Seller seller, UUID id) throws Exception {
+    Field field = Seller.class.getDeclaredField("id");
+    field.setAccessible(true);
+    field.set(seller, id);
+  }
 }

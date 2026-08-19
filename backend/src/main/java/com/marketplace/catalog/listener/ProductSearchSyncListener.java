@@ -15,14 +15,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductSearchSyncListener {
 
-    private static final Logger log = LoggerFactory.getLogger(ProductSearchSyncListener.class);
+  private static final Logger log = LoggerFactory.getLogger(ProductSearchSyncListener.class);
 
-    @RabbitListener(queues = RabbitConfig.PRODUCT_SYNC_QUEUE)
-    public void onCatalogEvent(ProductCatalogEvent event) {
-        switch (event.eventType()) {
-            case CREATED -> log.info("would index product {} in Elasticsearch", event.productId());
-            case UPDATED -> log.info("would re-index product {} in Elasticsearch", event.productId());
-            case DELETED -> log.info("would remove product {} from Elasticsearch", event.productId());
-        }
+  @RabbitListener(queues = RabbitConfig.PRODUCT_SYNC_QUEUE)
+  public void onCatalogEvent(ProductCatalogEvent event) {
+    switch (event.eventType()) {
+      case CREATED -> log.info("would index product {} in Elasticsearch", event.productId());
+      case UPDATED -> log.info("would re-index product {} in Elasticsearch", event.productId());
+      case DELETED -> log.info("would remove product {} from Elasticsearch", event.productId());
     }
+  }
 }

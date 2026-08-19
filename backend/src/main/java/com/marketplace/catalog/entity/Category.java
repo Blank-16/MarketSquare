@@ -12,42 +12,39 @@ import java.util.UUID;
 @Table(name = "categories")
 public class Category {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(nullable = false)
-    private String name;
+  @Column(nullable = false)
+  private String name;
 
-    @Column(nullable = false, unique = true)
-    private String slug;
+  @Column(nullable = false, unique = true)
+  private String slug;
 
-    @ManyToOne
-    private Category parent;
+  @ManyToOne private Category parent;
 
-    protected Category() {
-        // JPA
-    }
+  protected Category() {
+    // JPA
+  }
 
-    public Category(String name, String slug, Category parent) {
-        this.name = name;
-        this.slug = slug;
-        this.parent = parent;
-    }
+  public Category(String name, String slug, Category parent) {
+    this.name = name;
+    this.slug = slug;
+    this.parent = parent;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public String getSlug() {
-        return slug;
-    }
+  public String getSlug() {
+    return slug;
+  }
 
-    public Category getParent() {
-        return parent;
-    }
+  public Category getParent() {
+    return parent;
+  }
 }

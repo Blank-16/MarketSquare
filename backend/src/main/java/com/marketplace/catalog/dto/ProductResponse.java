@@ -6,13 +6,17 @@ import java.util.List;
 import java.util.UUID;
 
 public record ProductResponse(
-        UUID id,
-        UUID sellerId,
-        String categoryName,
-        String title,
-        String description,
-        BigDecimal price,
-        int stockQuantity,
-        String status,
-        List<String> imageUrls,
-        Instant createdAt) {}
+    UUID id,
+    UUID sellerId,
+    String categoryName,
+    String title,
+    String description,
+    BigDecimal price,
+    int stockQuantity,
+    String status,
+    List<String> imageUrls,
+    Instant createdAt,
+    String brand,
+    List<ProductVariantResponse> variants,
+    BigDecimal compareAtPrice,
+    boolean available) {}

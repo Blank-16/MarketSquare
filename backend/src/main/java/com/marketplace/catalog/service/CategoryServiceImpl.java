@@ -10,23 +10,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CategoryServiceImpl implements CategoryService {
 
-    private final CategoryRepository categoryRepository;
+  private final CategoryRepository categoryRepository;
 
-    public CategoryServiceImpl(CategoryRepository categoryRepository) {
-        this.categoryRepository = categoryRepository;
-    }
+  public CategoryServiceImpl(CategoryRepository categoryRepository) {
+    this.categoryRepository = categoryRepository;
+  }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoryResponse> listAll() {
-        return categoryRepository.findAll().stream().map(this::toResponse).toList();
-    }
+  @Override
+  @Transactional(readOnly = true)
+  public List<CategoryResponse> listAll() {
+    return categoryRepository.findAll().stream().map(this::toResponse).toList();
+  }
 
-    private CategoryResponse toResponse(Category category) {
-        return new CategoryResponse(
-                category.getId(),
-                category.getName(),
-                category.getSlug(),
-                category.getParent() == null ? null : category.getParent().getId());
-    }
+  private CategoryResponse toResponse(Category category) {
+    return new CategoryResponse(
+        category.getId(),
+        category.getName(),
+        category.getSlug(),
+        category.getParent() == null ? null : category.getParent().getId());
+  }
 }

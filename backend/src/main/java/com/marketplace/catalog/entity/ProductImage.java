@@ -12,38 +12,35 @@ import java.util.UUID;
 @Table(name = "product_images")
 public class ProductImage {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @ManyToOne
-    private Product product;
+  @ManyToOne private Product product;
 
-    @Column(nullable = false)
-    private String url;
+  @Column(nullable = false, columnDefinition = "text")
+  private String url;
 
-    @Column(name = "display_order", nullable = false)
-    private short displayOrder;
+  @Column(name = "display_order", nullable = false)
+  private short displayOrder;
 
-    protected ProductImage() {
-        // JPA
-    }
+  protected ProductImage() {
+    // JPA
+  }
 
-    public ProductImage(Product product, String url, short displayOrder) {
-        this.product = product;
-        this.url = url;
-        this.displayOrder = displayOrder;
-    }
+  public ProductImage(Product product, String url, short displayOrder) {
+    this.product = product;
+    this.url = url;
+    this.displayOrder = displayOrder;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public String getUrl() {
-        return url;
-    }
+  public String getUrl() {
+    return url;
+  }
 
-    public short getDisplayOrder() {
-        return displayOrder;
-    }
+  public short getDisplayOrder() {
+    return displayOrder;
+  }
 }

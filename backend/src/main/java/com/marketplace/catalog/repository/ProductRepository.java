@@ -14,34 +14,38 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
-    @Query("select p from Product p where p.status = 'PUBLISHED' "
-            + "and (:categoryId is null or p.category.id = :categoryId) "
-            + "and (:minPrice is null or p.price >= :minPrice) "
-            + "and (:maxPrice is null or p.price <= :maxPrice) "
-            + "and (cast(:keyword as String) is null or lower(p.title) like lower(concat('%', cast(:keyword as String), '%')))")
-    Page<Product> search(
-            @Param("categoryId") UUID categoryId,
-            @Param("minPrice") BigDecimal minPrice,
-            @Param("maxPrice") BigDecimal maxPrice,
-            @Param("keyword") String keyword,
-            Pageable pageable);
+  @Query(
+      "select p from Product p where p.status = 'PUBLISHED' "
+          + "and (:categoryId is null or p.category.id = :categoryId) "
+          + "and (:minPrice is null or p.price >= :minPrice) "
+          + "and (:maxPrice is null or p.price <= :maxPrice) "
+          + "and (cast(:keyword as String) is null "
+          + "or lower(p.title) like lower(concat('%', cast(:keyword as String), '%')))")
+  Page<Product> search(
+      @Param("categoryId") UUID categoryId,
+      @Param("minPrice") BigDecimal minPrice,
+      @Param("maxPrice") BigDecimal maxPrice,
+      @Param("keyword") String keyword,
+      Pageable pageable);
 
-    Page<Product> findBySellerId(UUID sellerId, Pageable pageable);
+  Page<Product> findBySellerId(UUID sellerId, Pageable pageable);
 
-    Page<Product> findByStatus(ProductStatus status, Pageable pageable);
+  Page<Product> findByStatus(ProductStatus status, Pageable pageable);
 
-    @Modifying
-    @Query("update Product p set p.stockQuantity = p.stockQuantity - :quantity, p.version = p.version + 1 "
-            + "where p.id = :productId and p.stockQuantity >= :quantity")
-    int decrementStock(@Param("productId") UUID productId, @Param("quantity") int quantity);
+  @Modifying
+  @Query(
+      "update Product p set p.stockQuantity = p.stockQuantity - :quantity, p.version = p.version + 1 "
+          + "where p.id = :productId and p.stockQuantity >= :quantity")
+  int decrementStock(@Param("productId") UUID productId, @Param("quantity") int quantity);
 
-    @Query(
-            value = "select p.* from products p "
-                    + "join popular_products pp on pp.product_id = p.id "
-                    + "where (:categoryId is null or pp.category_id = :categoryId) "
-                    + "and p.status = 'PUBLISHED' "
-                    + "order by pp.order_count desc "
-                    + "limit :limit",
-            nativeQuery = true)
-    List<Product> findPopular(@Param("categoryId") UUID categoryId, @Param("limit") int limit);
+  @Query(
+      value =
+          "select p.* from products p "
+              + "join popular_products pp on pp.product_id = p.id "
+              + "where (:categoryId is null or pp.category_id = :categoryId) "
+              + "and p.status = 'PUBLISHED' "
+              + "order by pp.order_count desc "
+              + "limit :limit",
+      nativeQuery = true)
+  List<Product> findPopular(@Param("categoryId") UUID categoryId, @Param("limit") int limit);
 }

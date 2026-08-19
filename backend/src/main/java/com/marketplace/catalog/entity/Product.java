@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -25,140 +26,202 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "products")
 public class Product {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "seller_id", nullable = false)
-    private UUID sellerId;
+  @Column(name = "seller_id", nullable = false)
+  private UUID sellerId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Category category;
+  @ManyToOne(fetch = FetchType.LAZY)
+  private Category category;
 
-    @Column(nullable = false)
-    private String title;
+  @Column(nullable = false)
+  private String title;
 
-    @Column(nullable = false, columnDefinition = "text")
-    private String description;
+  @Column(nullable = false, columnDefinition = "text")
+  private String description;
 
-    @Column(nullable = false)
-    private BigDecimal price;
+  @Column(nullable = false, length = 120)
+  private String brand = "Marketplace Select";
 
-    @Column(name = "stock_quantity", nullable = false)
-    private int stockQuantity;
+  @Column(nullable = false)
+  private BigDecimal price;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ProductStatus status;
+  @Column(name = "stock_quantity", nullable = false)
+  private int stockQuantity;
 
-    @Version
-    private long version;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private ProductStatus status;
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("displayOrder asc")
-    private List<ProductImage> images = new ArrayList<>();
+  @Version private long version;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @OneToMany(
+      mappedBy = "product",
+      cascade = CascadeType.ALL,
+      orphanRemoval = true,
+      fetch = FetchType.LAZY)
+  @OrderBy("displayOrder asc")
+  @BatchSize(size = 50)
+  private List<ProductImage> images = new ArrayList<>();
 
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+  @OneToMany(
+      mappedBy = "product",
+      cascade = CascadeType.ALL,
+      orphanRemoval = true,
+      fetch = FetchType.LAZY)
+  @OrderBy("price asc")
+  @BatchSize(size = 50)
+  private List<ProductVariant> variants = new ArrayList<>();
 
-    protected Product() {
-        // JPA
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
+
+  @UpdateTimestamp
+  @Column(name = "updated_at")
+  private Instant updatedAt;
+
+  protected Product() {
+    // JPA
+  }
+
+  public Product(
+      UUID sellerId,
+      Category category,
+      String title,
+      String description,
+      BigDecimal price,
+      int stockQuantity) {
+    this.sellerId = sellerId;
+    this.category = category;
+    this.title = title;
+    this.description = description;
+    this.price = price;
+    this.stockQuantity = stockQuantity;
+    this.status = ProductStatus.DRAFT;
+  }
+
+  public void publish() {
+    this.status = ProductStatus.PUBLISHED;
+  }
+
+  public void archive() {
+    this.status = ProductStatus.ARCHIVED;
+  }
+
+  public void applyUpdate(
+      String title, String description, BigDecimal price, int stockQuantity, Category category) {
+    this.title = title;
+    this.description = description;
+    this.price = price;
+    this.stockQuantity = stockQuantity;
+    this.category = category;
+  }
+
+  public void setBrand(String brand) {
+    this.brand = brand == null || brand.isBlank() ? "Marketplace Select" : brand.trim();
+  }
+
+  public void replaceVariants(List<VariantDefinition> definitions) {
+    variants.clear();
+    for (VariantDefinition definition : definitions) {
+      variants.add(
+          new ProductVariant(
+              this,
+              definition.sku(),
+              definition.name(),
+              definition.price(),
+              definition.compareAtPrice(),
+              definition.stockQuantity(),
+              definition.attributes()));
     }
+    price =
+        variants.stream().map(ProductVariant::getPrice).min(BigDecimal::compareTo).orElse(price);
+    stockQuantity = variants.stream().mapToInt(ProductVariant::getStockQuantity).sum();
+  }
 
-    public Product(UUID sellerId, Category category, String title, String description, BigDecimal price, int stockQuantity) {
-        this.sellerId = sellerId;
-        this.category = category;
-        this.title = title;
-        this.description = description;
-        this.price = price;
-        this.stockQuantity = stockQuantity;
-        this.status = ProductStatus.DRAFT;
+  /**
+   * Returns true if the requested quantity was reserved; false means insufficient stock, no
+   * mutation applied.
+   */
+  public boolean tryReserve(int quantity) {
+    if (stockQuantity < quantity) {
+      return false;
     }
+    stockQuantity -= quantity;
+    return true;
+  }
 
-    public void publish() {
-        this.status = ProductStatus.PUBLISHED;
-    }
+  public void release(int quantity) {
+    stockQuantity += quantity;
+  }
 
-    public void archive() {
-        this.status = ProductStatus.ARCHIVED;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public void applyUpdate(String title, String description, BigDecimal price, int stockQuantity, Category category) {
-        this.title = title;
-        this.description = description;
-        this.price = price;
-        this.stockQuantity = stockQuantity;
-        this.category = category;
-    }
+  public UUID getSellerId() {
+    return sellerId;
+  }
 
-    /** Returns true if the requested quantity was reserved; false means insufficient stock, no mutation applied. */
-    public boolean tryReserve(int quantity) {
-        if (stockQuantity < quantity) {
-            return false;
-        }
-        stockQuantity -= quantity;
-        return true;
-    }
+  public Category getCategory() {
+    return category;
+  }
 
-    public void release(int quantity) {
-        stockQuantity += quantity;
-    }
+  public String getTitle() {
+    return title;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public UUID getSellerId() {
-        return sellerId;
-    }
+  public String getBrand() {
+    return brand;
+  }
 
-    public Category getCategory() {
-        return category;
-    }
+  public BigDecimal getPrice() {
+    return price;
+  }
 
-    public String getTitle() {
-        return title;
-    }
+  public int getStockQuantity() {
+    return stockQuantity;
+  }
 
-    public String getDescription() {
-        return description;
-    }
+  public ProductStatus getStatus() {
+    return status;
+  }
 
-    public BigDecimal getPrice() {
-        return price;
-    }
+  public List<ProductImage> getImages() {
+    return images;
+  }
 
-    public int getStockQuantity() {
-        return stockQuantity;
-    }
+  public List<ProductVariant> getVariants() {
+    return variants;
+  }
 
-    public ProductStatus getStatus() {
-        return status;
-    }
+  public void addImage(String url, short displayOrder) {
+    images.add(new ProductImage(this, url, displayOrder));
+  }
 
-    public List<ProductImage> getImages() {
-        return images;
+  /** Full replace, not a merge — orphanRemoval on the images collection deletes the old rows. */
+  public void replaceImages(List<String> imageUrls) {
+    images.clear();
+    short order = 0;
+    for (String url : imageUrls) {
+      addImage(url, order++);
     }
+  }
 
-    public void addImage(String url, short displayOrder) {
-        images.add(new ProductImage(this, url, displayOrder));
-    }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-    /** Full replace, not a merge — orphanRemoval on the images collection deletes the old rows. */
-    public void replaceImages(List<String> imageUrls) {
-        images.clear();
-        short order = 0;
-        for (String url : imageUrls) {
-            addImage(url, order++);
-        }
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+  public record VariantDefinition(
+      String sku,
+      String name,
+      BigDecimal price,
+      BigDecimal compareAtPrice,
+      int stockQuantity,
+      java.util.Map<String, String> attributes) {}
 }

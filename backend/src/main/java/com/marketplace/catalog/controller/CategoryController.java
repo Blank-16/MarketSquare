@@ -11,14 +11,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/categories")
 public class CategoryController {
 
-    private final CategoryService categoryService;
+  private final CategoryService categoryService;
 
-    public CategoryController(CategoryService categoryService) {
-        this.categoryService = categoryService;
-    }
+  public CategoryController(CategoryService categoryService) {
+    this.categoryService = categoryService;
+  }
 
-    @GetMapping
-    public List<CategoryResponse> listAll() {
-        return categoryService.listAll();
-    }
+  @GetMapping
+  public List<CategoryResponse> listAll() {
+    return categoryService.listAll();
+  }
 }
