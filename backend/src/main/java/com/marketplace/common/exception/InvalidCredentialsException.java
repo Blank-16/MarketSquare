@@ -5,7 +5,11 @@ import org.springframework.http.HttpStatus;
 
 public class InvalidCredentialsException extends MarketplaceException {
 
-    public InvalidCredentialsException() {
-        super("INVALID_CREDENTIALS", "Email or password is incorrect", HttpStatus.UNAUTHORIZED, List.of());
-    }
+  public InvalidCredentialsException() {
+    super(
+        "INVALID_CREDENTIALS",
+        "Email or password is incorrect",
+        HttpStatus.UNAUTHORIZED,
+        List.of());
+  }
 }

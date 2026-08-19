@@ -17,7 +17,6 @@ import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
 import com.marketplace.common.security.JwtService;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,56 +27,60 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
 
-    @Mock private UserRepository userRepository;
-    @Mock private PasswordEncoder passwordEncoder;
-    @Mock private JwtService jwtService;
+  @Mock private UserRepository userRepository;
+  @Mock private PasswordEncoder passwordEncoder;
+  @Mock private JwtService jwtService;
 
-    private AuthServiceImpl authService;
+  private AuthServiceImpl authService;
 
-    @BeforeEach
-    void setUp() {
-        authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtService);
-    }
+  @BeforeEach
+  void setUp() {
+    authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtService);
+  }
 
-    @Test
-    void register_throwsWhenEmailAlreadyExists() {
-        when(userRepository.existsByEmail("seller@example.com")).thenReturn(true);
+  @Test
+  void register_throwsWhenEmailAlreadyExists() {
+    when(userRepository.existsByEmailIgnoreCase("seller@example.com")).thenReturn(true);
 
-        RegisterRequest request = new RegisterRequest("seller@example.com", "password123", Role.SELLER);
+    RegisterRequest request = new RegisterRequest("seller@example.com", "password123", Role.SELLER);
 
-        assertThatThrownBy(() -> authService.register(request)).isInstanceOf(EmailAlreadyRegisteredException.class);
-    }
+    assertThatThrownBy(() -> authService.register(request))
+        .isInstanceOf(EmailAlreadyRegisteredException.class);
+  }
 
-    @Test
-    void register_rejectsSelfServiceAdminRegistration() {
-        RegisterRequest request = new RegisterRequest("attacker@example.com", "password123", Role.ADMIN);
+  @Test
+  void register_rejectsSelfServiceAdminRegistration() {
+    RegisterRequest request =
+        new RegisterRequest("attacker@example.com", "password123", Role.ADMIN);
 
-        assertThatThrownBy(() -> authService.register(request)).isInstanceOf(InvalidRegistrationException.class);
+    assertThatThrownBy(() -> authService.register(request))
+        .isInstanceOf(InvalidRegistrationException.class);
 
-        verifyNoInteractions(userRepository);
-    }
+    verifyNoInteractions(userRepository);
+  }
 
-    @Test
-    void login_throwsInvalidCredentials_whenPasswordDoesNotMatch() {
-        User user = new User("buyer@example.com", "hashed", Role.BUYER);
-        when(userRepository.findByEmail("buyer@example.com")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("wrong-password", "hashed")).thenReturn(false);
+  @Test
+  void login_throwsInvalidCredentials_whenPasswordDoesNotMatch() {
+    User user = new User("buyer@example.com", "hashed", Role.BUYER);
+    when(userRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("wrong-password", "hashed")).thenReturn(false);
 
-        LoginRequest request = new LoginRequest("buyer@example.com", "wrong-password");
+    LoginRequest request = new LoginRequest("buyer@example.com", "wrong-password");
 
-        assertThatThrownBy(() -> authService.login(request)).isInstanceOf(InvalidCredentialsException.class);
-    }
+    assertThatThrownBy(() -> authService.login(request))
+        .isInstanceOf(InvalidCredentialsException.class);
+  }
 
-    @Test
-    void login_returnsAccessToken_whenCredentialsAreValid() {
-        User user = new User("buyer@example.com", "hashed", Role.BUYER);
-        when(userRepository.findByEmail("buyer@example.com")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
-        when(jwtService.generateAccessToken(any(), any())).thenReturn("signed-jwt");
+  @Test
+  void login_returnsAccessToken_whenCredentialsAreValid() {
+    User user = new User("buyer@example.com", "hashed", Role.BUYER);
+    when(userRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
+    when(jwtService.generateAccessToken(any(), any())).thenReturn("signed-jwt");
 
-        var response = authService.login(new LoginRequest("buyer@example.com", "correct-password"));
+    var response = authService.login(new LoginRequest("buyer@example.com", "correct-password"));
 
-        assertThat(response.accessToken()).isEqualTo("signed-jwt");
-        assertThat(response.role()).isEqualTo("BUYER");
-    }
+    assertThat(response.accessToken()).isEqualTo("signed-jwt");
+    assertThat(response.role()).isEqualTo("BUYER");
+  }
 }

@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus;
 
 public class ConflictException extends MarketplaceException {
 
-    public ConflictException(String errorCode, String message) {
-        super(errorCode, message, HttpStatus.CONFLICT, List.of());
-    }
+  public ConflictException(String errorCode, String message) {
+    super(errorCode, message, HttpStatus.CONFLICT, List.of());
+  }
 }

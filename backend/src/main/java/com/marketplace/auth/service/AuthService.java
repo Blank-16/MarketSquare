@@ -6,9 +6,9 @@ import com.marketplace.auth.dto.RegisterRequest;
 
 public interface AuthService {
 
-    AuthResponse register(RegisterRequest request);
+  AuthResponse register(RegisterRequest request);
 
-    AuthResponse login(LoginRequest request);
+  AuthResponse login(LoginRequest request);
 
-    AuthResponse refresh(String refreshToken);
+  AuthResponse refresh(String refreshToken);
 }

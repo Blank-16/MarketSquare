@@ -10,6 +10,10 @@ import com.marketplace.common.exception.EmailAlreadyRegisteredException;
 import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
 import com.marketplace.common.security.JwtService;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,56 +21,67 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthServiceImpl implements AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
+  private final String dummyPasswordHash;
 
-    public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-    }
+  public AuthServiceImpl(
+      UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    this.userRepository = userRepository;
+    this.passwordEncoder = passwordEncoder;
+    this.jwtService = jwtService;
+    this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
+  }
 
-    @Override
-    @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        // This was a real, severe bug: RegisterRequest.role was passed straight through with no
-        // restriction, so any anonymous caller could POST {"role": "ADMIN"} to this public,
-        // unauthenticated endpoint and receive a fully-privileged admin JWT — able to approve or
-        // suspend any seller and mark any order delivered. Self-service signup only ever grants
-        // BUYER or SELLER; an ADMIN account has to be provisioned out of band (direct DB seed or
-        // promoted by an existing admin), never handed out to whoever asks for one.
-        if (request.role() == Role.ADMIN) {
-            throw new InvalidRegistrationException("Admin accounts cannot be created through self-service registration");
-        }
-        if (userRepository.existsByEmail(request.email())) {
-            throw new EmailAlreadyRegisteredException(request.email());
-        }
-        User user = new User(request.email(), passwordEncoder.encode(request.password()), request.role());
-        userRepository.save(user);
-        return buildAuthResponse(user);
+  @Override
+  @Transactional
+  public AuthResponse register(RegisterRequest request) {
+    if (request.role() == Role.ADMIN) {
+      throw new InvalidRegistrationException(
+          "Admin accounts cannot be created through self-service registration");
     }
+    String email = normalizeEmail(request.email());
+    if (userRepository.existsByEmailIgnoreCase(email)) {
+      throw new EmailAlreadyRegisteredException(email);
+    }
+    User user = new User(email, passwordEncoder.encode(request.password()), request.role());
+    try {
+      userRepository.saveAndFlush(user);
+    } catch (DataIntegrityViolationException ex) {
+      throw new EmailAlreadyRegisteredException(email);
+    }
+    return buildAuthResponse(user);
+  }
 
-    @Override
-    public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(InvalidCredentialsException::new);
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new InvalidCredentialsException();
-        }
-        return buildAuthResponse(user);
+  @Override
+  public AuthResponse login(LoginRequest request) {
+    Optional<User> candidate =
+        userRepository.findByEmailIgnoreCase(normalizeEmail(request.email()));
+    String passwordHash = candidate.map(User::getPassword).orElse(dummyPasswordHash);
+    if (!passwordEncoder.matches(request.password(), passwordHash) || candidate.isEmpty()) {
+      throw new InvalidCredentialsException();
     }
+    User user = candidate.orElseThrow();
+    return buildAuthResponse(user);
+  }
 
-    @Override
-    public AuthResponse refresh(String refreshToken) {
-        jwtService.requireTokenType(refreshToken, true);
-        User user = userRepository.findById(jwtService.extractUserId(refreshToken))
-                .orElseThrow(InvalidCredentialsException::new);
-        return buildAuthResponse(user);
-    }
+  @Override
+  public AuthResponse refresh(String refreshToken) {
+    jwtService.requireTokenType(refreshToken, true);
+    User user =
+        userRepository
+            .findById(jwtService.extractUserId(refreshToken))
+            .orElseThrow(InvalidCredentialsException::new);
+    return buildAuthResponse(user);
+  }
 
-    private AuthResponse buildAuthResponse(User user) {
-        String accessToken = jwtService.generateAccessToken(user.getId(), user.getRole().name());
-        return new AuthResponse(user.getId(), user.getUsername(), user.getRole().name(), accessToken);
-    }
+  private AuthResponse buildAuthResponse(User user) {
+    String accessToken = jwtService.generateAccessToken(user.getId(), user.getRole().name());
+    return new AuthResponse(user.getId(), user.getUsername(), user.getRole().name(), accessToken);
+  }
+
+  private String normalizeEmail(String email) {
+    return email.trim().toLowerCase(Locale.ROOT);
+  }
 }
