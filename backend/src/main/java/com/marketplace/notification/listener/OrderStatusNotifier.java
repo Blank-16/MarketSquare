@@ -11,26 +11,27 @@ import org.springframework.stereotype.Component;
 
 /**
  * Single consumer for order-status events, fanning out to both notification channels. Kept as one
- * listener rather than two separate ones on the same queue, since two @RabbitListener consumers
- * on one queue would compete for each message instead of both receiving it.
+ * listener rather than two separate ones on the same queue, since two @RabbitListener consumers on
+ * one queue would compete for each message instead of both receiving it.
  */
 @Component
 public class OrderStatusNotifier {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderStatusNotifier.class);
+  private static final Logger log = LoggerFactory.getLogger(OrderStatusNotifier.class);
 
-    private final SimpMessagingTemplate messagingTemplate;
-    private final EmailTemplateService emailTemplateService;
+  private final SimpMessagingTemplate messagingTemplate;
+  private final EmailTemplateService emailTemplateService;
 
-    public OrderStatusNotifier(SimpMessagingTemplate messagingTemplate, EmailTemplateService emailTemplateService) {
-        this.messagingTemplate = messagingTemplate;
-        this.emailTemplateService = emailTemplateService;
-    }
+  public OrderStatusNotifier(
+      SimpMessagingTemplate messagingTemplate, EmailTemplateService emailTemplateService) {
+    this.messagingTemplate = messagingTemplate;
+    this.emailTemplateService = emailTemplateService;
+  }
 
-    @RabbitListener(queues = RabbitConfig.ORDER_NOTIFICATION_QUEUE)
-    public void onOrderStatusChanged(OrderStatusChanged event) {
-        log.info("pushing order status update: order={} status={}", event.orderId(), event.newStatus());
-        messagingTemplate.convertAndSend("/topic/orders." + event.buyerId(), event);
-        emailTemplateService.sendOrderStatusEmail(event.buyerId().toString(), event.newStatus());
-    }
+  @RabbitListener(queues = RabbitConfig.ORDER_NOTIFICATION_QUEUE)
+  public void onOrderStatusChanged(OrderStatusChanged event) {
+    log.info("pushing order status update: order={} status={}", event.orderId(), event.newStatus());
+    messagingTemplate.convertAndSend("/topic/orders." + event.buyerId(), event);
+    emailTemplateService.sendOrderStatusEmail(event.buyerId().toString(), event.newStatus());
+  }
 }

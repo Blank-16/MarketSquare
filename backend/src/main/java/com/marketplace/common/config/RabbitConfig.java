@@ -13,55 +13,56 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    public static final String CATALOG_EXCHANGE = "catalog.events";
-    public static final String ORDER_EXCHANGE = "order.events";
+  public static final String CATALOG_EXCHANGE = "catalog.events";
+  public static final String ORDER_EXCHANGE = "order.events";
 
-    public static final String PRODUCT_SYNC_QUEUE = "catalog.search-sync";
-    public static final String ORDER_PAYMENT_QUEUE = "order.payment-events";
-    public static final String ORDER_NOTIFICATION_QUEUE = "order.status-notification";
+  public static final String PRODUCT_SYNC_QUEUE = "catalog.search-sync";
+  public static final String ORDER_PAYMENT_QUEUE = "order.payment-events";
+  public static final String ORDER_NOTIFICATION_QUEUE = "order.status-notification";
 
-    @Bean
-    public MessageConverter messageConverter() {
-        return new Jackson2JsonMessageConverter();
-    }
+  @Bean
+  public MessageConverter messageConverter() {
+    return new Jackson2JsonMessageConverter();
+  }
 
-    @Bean
-    public TopicExchange catalogExchange() {
-        return new TopicExchange(CATALOG_EXCHANGE);
-    }
+  @Bean
+  public TopicExchange catalogExchange() {
+    return new TopicExchange(CATALOG_EXCHANGE);
+  }
 
-    @Bean
-    public TopicExchange orderExchange() {
-        return new TopicExchange(ORDER_EXCHANGE);
-    }
+  @Bean
+  public TopicExchange orderExchange() {
+    return new TopicExchange(ORDER_EXCHANGE);
+  }
 
-    @Bean
-    public Queue productSyncQueue() {
-        return new Queue(PRODUCT_SYNC_QUEUE, true);
-    }
+  @Bean
+  public Queue productSyncQueue() {
+    return new Queue(PRODUCT_SYNC_QUEUE, true);
+  }
 
-    @Bean
-    public Queue orderPaymentQueue() {
-        return new Queue(ORDER_PAYMENT_QUEUE, true);
-    }
+  @Bean
+  public Queue orderPaymentQueue() {
+    return new Queue(ORDER_PAYMENT_QUEUE, true);
+  }
 
-    @Bean
-    public Queue orderNotificationQueue() {
-        return new Queue(ORDER_NOTIFICATION_QUEUE, true);
-    }
+  @Bean
+  public Queue orderNotificationQueue() {
+    return new Queue(ORDER_NOTIFICATION_QUEUE, true);
+  }
 
-    @Bean
-    public Binding productSyncBinding(Queue productSyncQueue, TopicExchange catalogExchange) {
-        return BindingBuilder.bind(productSyncQueue).to(catalogExchange).with("product.*");
-    }
+  @Bean
+  public Binding productSyncBinding(Queue productSyncQueue, TopicExchange catalogExchange) {
+    return BindingBuilder.bind(productSyncQueue).to(catalogExchange).with("product.*");
+  }
 
-    @Bean
-    public Binding orderPaymentBinding(Queue orderPaymentQueue, TopicExchange orderExchange) {
-        return BindingBuilder.bind(orderPaymentQueue).to(orderExchange).with("order.payment.*");
-    }
+  @Bean
+  public Binding orderPaymentBinding(Queue orderPaymentQueue, TopicExchange orderExchange) {
+    return BindingBuilder.bind(orderPaymentQueue).to(orderExchange).with("order.payment.*");
+  }
 
-    @Bean
-    public Binding orderNotificationBinding(Queue orderNotificationQueue, TopicExchange orderExchange) {
-        return BindingBuilder.bind(orderNotificationQueue).to(orderExchange).with("order.status.*");
-    }
+  @Bean
+  public Binding orderNotificationBinding(
+      Queue orderNotificationQueue, TopicExchange orderExchange) {
+    return BindingBuilder.bind(orderNotificationQueue).to(orderExchange).with("order.status.*");
+  }
 }

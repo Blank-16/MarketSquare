@@ -11,9 +11,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class EmailTemplateService {
 
-    private static final Logger log = LoggerFactory.getLogger(EmailTemplateService.class);
+  private static final Logger log = LoggerFactory.getLogger(EmailTemplateService.class);
 
-    public void sendOrderStatusEmail(String recipientUserId, String status) {
-        log.info("would send '{}' status email to user {}", status, recipientUserId);
-    }
+  public void sendOrderStatusEmail(String recipientUserId, String status) {
+    log.info("would send '{}' status email to user {}", status, recipientUserId);
+  }
 }
