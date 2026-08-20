@@ -6,4 +6,18 @@ import java.util.List;
 import java.util.UUID;
 
 public record OrderResponse(
-        UUID id, String status, BigDecimal total, List<OrderItemResponse> items, String checkoutUrl, Instant createdAt) {}
+    UUID id,
+    String status,
+    BigDecimal subtotal,
+    BigDecimal discount,
+    BigDecimal shippingFee,
+    BigDecimal total,
+    String currency,
+    String couponCode,
+    List<OrderItemResponse> items,
+    String shippingMethod,
+    String shippingName,
+    String shippingAddress,
+    String trackingNumber,
+    String checkoutUrl,
+    Instant createdAt) {}

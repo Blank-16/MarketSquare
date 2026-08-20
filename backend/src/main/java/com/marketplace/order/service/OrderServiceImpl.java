@@ -1,23 +1,33 @@
 package com.marketplace.order.service;
 
+import com.marketplace.account.entity.Address;
+import com.marketplace.account.service.AddressService;
 import com.marketplace.cart.dto.CartLine;
 import com.marketplace.cart.dto.CartResponse;
 import com.marketplace.cart.service.CartService;
+import com.marketplace.catalog.entity.ProductStatus;
 import com.marketplace.catalog.repository.ProductRepository;
+import com.marketplace.catalog.repository.ProductVariantRepository;
 import com.marketplace.catalog.service.InventoryReservationService;
+import com.marketplace.common.config.RabbitConfig;
 import com.marketplace.common.exception.ConflictException;
 import com.marketplace.common.exception.OwnershipViolationException;
 import com.marketplace.common.exception.PaymentInitiationException;
 import com.marketplace.common.exception.ResourceNotFoundException;
+import com.marketplace.common.outbox.DomainEventPublisher;
 import com.marketplace.common.web.PageableSupport;
+import com.marketplace.order.dto.CheckoutRequest;
 import com.marketplace.order.dto.OrderItemResponse;
 import com.marketplace.order.dto.OrderResponse;
 import com.marketplace.order.entity.Order;
 import com.marketplace.order.entity.OrderItem;
 import com.marketplace.order.entity.OrderStatus;
+import com.marketplace.order.entity.ShippingMethod;
+import com.marketplace.order.event.OrderStatusChanged;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.payment.service.StripeCheckoutResult;
 import com.marketplace.payment.service.StripeCheckoutService;
+import com.marketplace.seller.repository.SellerRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,230 +40,585 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Deliberately not class-level {@code @Transactional}. See DESIGN.md, "Handling concurrent sales
- * at scale": wrapping the whole checkout in one transaction means a Postgres row lock on the
- * contended product would be held for the entire duration of the synchronous Stripe API call —
- * turning a sub-millisecond lock into a multi-hundred-millisecond one, which collapses throughput
- * under real contention. Every phase below is deliberately scoped to be as short as possible, and
- * the one phase that leaves the process (Stripe) deliberately holds no lock and no DB connection
- * while it's in flight.
- */
+/** Coordinates short checkout transactions without holding database resources across Stripe I/O. */
 @Service
 public class OrderServiceImpl implements OrderService {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
+  private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
 
-    private final OrderRepository orderRepository;
-    private final ProductRepository productRepository;
-    private final CartService cartService;
-    private final StripeCheckoutService stripeCheckoutService;
-    private final InventoryReservationService inventoryReservationService;
-    private final TransactionTemplate transactionTemplate;
+  private final OrderRepository orderRepository;
+  private final ProductRepository productRepository;
+  private final ProductVariantRepository productVariantRepository;
+  private final CartService cartService;
+  private final StripeCheckoutService stripeCheckoutService;
+  private final InventoryReservationService inventoryReservationService;
+  private final TransactionTemplate transactionTemplate;
+  private final AddressService addressService;
+  private final SellerRepository sellerRepository;
+  private final DomainEventPublisher eventPublisher;
 
-    public OrderServiceImpl(
-            OrderRepository orderRepository,
-            ProductRepository productRepository,
-            CartService cartService,
-            StripeCheckoutService stripeCheckoutService,
-            InventoryReservationService inventoryReservationService,
-            PlatformTransactionManager transactionManager) {
-        this.orderRepository = orderRepository;
-        this.productRepository = productRepository;
-        this.cartService = cartService;
-        this.stripeCheckoutService = stripeCheckoutService;
-        this.inventoryReservationService = inventoryReservationService;
-        this.transactionTemplate = new TransactionTemplate(transactionManager);
+  public OrderServiceImpl(
+      OrderRepository orderRepository,
+      ProductRepository productRepository,
+      ProductVariantRepository productVariantRepository,
+      CartService cartService,
+      StripeCheckoutService stripeCheckoutService,
+      InventoryReservationService inventoryReservationService,
+      AddressService addressService,
+      SellerRepository sellerRepository,
+      DomainEventPublisher eventPublisher,
+      PlatformTransactionManager transactionManager) {
+    this.orderRepository = orderRepository;
+    this.productRepository = productRepository;
+    this.productVariantRepository = productVariantRepository;
+    this.cartService = cartService;
+    this.stripeCheckoutService = stripeCheckoutService;
+    this.inventoryReservationService = inventoryReservationService;
+    this.addressService = addressService;
+    this.sellerRepository = sellerRepository;
+    this.eventPublisher = eventPublisher;
+    this.transactionTemplate = new TransactionTemplate(transactionManager);
+  }
+
+  @Override
+  public OrderResponse checkout(UUID buyerId) {
+    return checkout(buyerId, null);
+  }
+
+  @Override
+  public OrderResponse checkout(UUID buyerId, CheckoutRequest request) {
+    CartResponse cart = cartService.getCart(buyerId);
+    if (cart.items().isEmpty()) {
+      throw new ConflictException("CART_EMPTY", "Cannot check out an empty cart");
     }
 
-    @Override
-    public OrderResponse checkout(UUID buyerId) {
-        CartResponse cart = cartService.getCart(buyerId);
-        if (cart.items().isEmpty()) {
-            throw new ConflictException("CART_EMPTY", "Cannot check out an empty cart");
-        }
+    List<CartLine> currentLines = loadAuthoritativeCartLines(cart.items());
+    boolean priceChanged =
+        java.util.stream.IntStream.range(0, cart.items().size())
+            .anyMatch(
+                index ->
+                    cart.items()
+                            .get(index)
+                            .unitPrice()
+                            .compareTo(currentLines.get(index).unitPrice())
+                        != 0);
+    if (priceChanged) {
+      cartService.synchronizePrices(buyerId, cart.items(), currentLines);
+      throw new ConflictException(
+          "CART_PRICE_CHANGED", "One or more prices changed; review your cart before checkout");
+    }
+    CartResponse checkoutCart =
+        new CartResponse(
+            currentLines, cart.subtotal(), cart.discount(), cart.total(), cart.couponCode());
 
-        reserveAllOrThrow(cart.items());
+    Address address =
+        request == null || request.addressId() == null
+            ? null
+            : addressService.requireOwned(buyerId, request.addressId());
+    ShippingMethod shippingMethod =
+        request == null || request.shippingMethod() == null
+            ? ShippingMethod.STANDARD
+            : request.shippingMethod();
 
-        Order order;
-        try {
-            order = createOrderAndDecrementLedger(buyerId, cart.items());
-        } catch (RuntimeException ex) {
-            releaseReservations(cart.items());
-            throw ex;
-        }
+    reserveAllOrThrow(checkoutCart.items());
 
-        StripeCheckoutResult checkoutResult;
-        try {
-            checkoutResult = stripeCheckoutService.createCheckoutSession(
-                    order.getId(), order.getTotal(), "Marketplace order " + order.getId());
-        } catch (RuntimeException ex) {
-            compensateFailedCheckout(order.getId(), cart.items());
-            throw new PaymentInitiationException(
-                    "Could not start payment for this order; your stock reservation has been released, please try again");
-        }
-
-        attachStripeSession(order.getId(), checkoutResult.sessionId());
-        clearCartBestEffort(buyerId, order.getId());
-        return fetchResponseInShortTransaction(order.getId(), checkoutResult.checkoutUrl());
+    Order order;
+    try {
+      order =
+          createOrderAndDecrementLedger(
+              buyerId,
+              checkoutCart.items(),
+              checkoutCart.discount(),
+              checkoutCart.couponCode(),
+              address,
+              shippingMethod);
+    } catch (RuntimeException ex) {
+      releaseReservations(checkoutCart.items());
+      throw ex;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public OrderResponse getById(UUID orderId, UUID buyerId) {
-        Order order = findOwnedOrder(orderId, buyerId);
-        return toResponse(order, null);
+    StripeCheckoutResult checkoutResult;
+    try {
+      checkoutResult =
+          stripeCheckoutService.createCheckoutSession(
+              order.getId(), order.getTotal(), "Marketplace order " + order.getId());
+    } catch (RuntimeException ex) {
+      compensateFailedCheckout(order.getId(), checkoutCart.items());
+      throw new PaymentInitiationException(
+          "Could not start payment for this order; your stock reservation has been released, please try again");
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<OrderResponse> findByBuyer(UUID buyerId, OrderStatus status, Pageable pageable) {
-        Pageable cappedPageable = PageableSupport.capped(pageable);
-        Page<Order> orders = status == null
-                ? orderRepository.findByBuyerId(buyerId, cappedPageable)
-                : orderRepository.findByBuyerIdAndStatus(buyerId, status, cappedPageable);
-        return orders.map(order -> toResponse(order, null));
+    if (!attachStripeSession(order.getId(), checkoutResult.sessionId())) {
+      try {
+        stripeCheckoutService.expireCheckoutSession(checkoutResult.sessionId());
+      } catch (RuntimeException ex) {
+        log.error(
+            "failed to expire orphaned Stripe session {} for cancelled order {}",
+            checkoutResult.sessionId(),
+            order.getId(),
+            ex);
+      }
+      throw new PaymentInitiationException(
+          "The order expired before payment could start; no stock was reserved");
     }
+    clearCartBestEffort(buyerId, order.getId());
+    return fetchResponseInShortTransaction(order.getId(), checkoutResult.checkoutUrl());
+  }
 
-    @Override
-    public void markDelivered(UUID orderId) {
-        transactionTemplate.executeWithoutResult(status -> {
-            Order order = orderRepository.findById(orderId)
-                    .orElseThrow(() -> new ResourceNotFoundException("ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
-            order.markDelivered();
+  @Override
+  @Transactional(readOnly = true)
+  public OrderResponse getById(UUID orderId, UUID buyerId) {
+    Order order = findOwnedOrder(orderId, buyerId);
+    return toResponse(order, null);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<OrderResponse> findByBuyer(UUID buyerId, OrderStatus status, Pageable pageable) {
+    Pageable cappedPageable = PageableSupport.capped(pageable);
+    Page<Order> orders =
+        status == null
+            ? orderRepository.findByBuyerId(buyerId, cappedPageable)
+            : orderRepository.findByBuyerIdAndStatus(buyerId, status, cappedPageable);
+    return orders.map(order -> toResponse(order, null));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<OrderResponse> findBySeller(UUID sellerUserId, Pageable pageable) {
+    UUID sellerId =
+        sellerRepository
+            .findByUserId(sellerUserId)
+            .orElseThrow(
+                () ->
+                    new ConflictException(
+                        "SELLER_PROFILE_REQUIRED",
+                        "Register a seller profile before viewing seller orders"))
+            .getId();
+    return orderRepository
+        .findBySellerId(sellerId, PageableSupport.capped(pageable))
+        .map(order -> toSellerResponse(order, sellerId));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<OrderResponse> findAll(Pageable pageable) {
+    return orderRepository
+        .findAll(PageableSupport.capped(pageable))
+        .map(order -> toResponse(order, null));
+  }
+
+  @Override
+  public void markDelivered(UUID orderId) {
+    mutateOrder(orderId, Order::markDelivered);
+  }
+
+  @Override
+  public void markProcessing(UUID orderId) {
+    mutateOrder(orderId, Order::markProcessing);
+  }
+
+  @Override
+  public void markShipped(UUID orderId, String trackingNumber) {
+    mutateOrder(orderId, order -> order.markShipped(trackingNumber));
+  }
+
+  @Override
+  public void cancel(UUID orderId, UUID buyerId) {
+    OrderCancellation cancellation =
+        transactionTemplate.execute(
+            status -> {
+              Order order = findOwnedOrder(orderId, buyerId);
+              boolean captured = order.getStatus() == OrderStatus.CONFIRMED;
+              if (!order.cancelByBuyer()) {
+                throw new ConflictException(
+                    "ORDER_NOT_CANCELLABLE", "This order can no longer be cancelled");
+              }
+              releaseDatabaseStock(order.getItems());
+              publishStatusChanged(order);
+              return new OrderCancellation(
+                  captured, order.getStripeSessionId(), List.copyOf(order.getItems()));
+            });
+    if (cancellation == null) {
+      return;
+    }
+    cancellation
+        .items()
+        .forEach(
+            item ->
+                inventoryReservationService.releaseOnce(
+                    inventoryItemId(item), item.getQuantity(), orderId));
+    if (cancellation.paymentCaptured()) {
+      stripeCheckoutService.refund(orderId);
+      mutateOrder(orderId, Order::markRefunded);
+    } else if (cancellation.stripeSessionId() != null) {
+      stripeCheckoutService.expireCheckoutSession(cancellation.stripeSessionId());
+    }
+  }
+
+  @Override
+  public void requestReturn(UUID orderId, UUID buyerId) {
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          Order order = findOwnedOrder(orderId, buyerId);
+          if (!order.requestReturn()) {
+            throw new ConflictException(
+                "RETURN_NOT_ALLOWED", "Only delivered orders can be returned");
+          }
+          publishStatusChanged(order);
         });
-    }
+  }
 
-    private void reserveAllOrThrow(List<CartLine> lines) {
-        List<CartLine> reserved = new ArrayList<>();
-        for (CartLine line : lines) {
-            if (!inventoryReservationService.reserve(line.productId(), line.quantity())) {
-                releaseReservations(reserved);
-                throw new ConflictException("INSUFFICIENT_STOCK", "Product " + line.productId() + " does not have enough stock");
-            }
-            reserved.add(line);
-        }
-    }
+  @Override
+  public void acceptReturn(UUID orderId) {
+    mutateOrder(orderId, Order::markReturned);
+  }
 
-    private void releaseReservations(List<CartLine> lines) {
-        for (CartLine line : lines) {
-            inventoryReservationService.release(line.productId(), line.quantity());
-        }
-    }
-
-    private Order createOrderAndDecrementLedger(UUID buyerId, List<CartLine> lines) {
-        return transactionTemplate.execute(status -> {
-            Order order = new Order(buyerId);
-            for (CartLine line : lines) {
-                int updated = productRepository.decrementStock(line.productId(), line.quantity());
-                if (updated == 0) {
-                    // Redis said yes but Postgres disagrees — a drift bug, not a normal outcome,
-                    // since Redis is the admission gate now. Loud on purpose: this should page
-                    // someone, not fail quietly as an ordinary out-of-stock response.
-                    log.error("inventory drift: Redis reserved product {} but Postgres decrement affected 0 rows", line.productId());
-                    throw new ConflictException("INSUFFICIENT_STOCK", "Product " + line.productId() + " does not have enough stock");
-                }
-                UUID sellerId = productRepository.findById(line.productId())
-                        .orElseThrow(() -> new ResourceNotFoundException("PRODUCT_NOT_FOUND", "Product " + line.productId() + " does not exist"))
-                        .getSellerId();
-                order.addItem(line.productId(), sellerId, line.unitPrice(), line.quantity());
-            }
-            return orderRepository.save(order);
+  @Override
+  public void refund(UUID orderId) {
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          Order order =
+              orderRepository
+                  .findById(orderId)
+                  .orElseThrow(
+                      () ->
+                          new ResourceNotFoundException(
+                              "ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
+          if (order.getStatus() != OrderStatus.RETURNED
+              && order.getStatus() != OrderStatus.CANCELLED) {
+            throw new ConflictException(
+                "ORDER_NOT_REFUNDABLE", "Only a returned or cancelled order can be refunded");
+          }
         });
-    }
+    stripeCheckoutService.refund(orderId);
+    mutateOrder(orderId, Order::markRefunded);
+  }
 
-    private void attachStripeSession(UUID orderId, String stripeSessionId) {
-        transactionTemplate.executeWithoutResult(status -> {
-            Order order = orderRepository.findById(orderId)
-                    .orElseThrow(() -> new ResourceNotFoundException("ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
-            boolean attached = order.attachStripeSession(stripeSessionId);
-            if (!attached) {
-                // The order was cancelled out from under us — almost certainly by
-                // StalePendingOrderSweepJob, meaning Phase 3's Stripe call took long enough that
-                // the order looked abandoned. Stripe already has a live, payable session for it
-                // that this order will now never record; a production deployment would also call
-                // Stripe here to expire that session so the buyer can't complete a payment for
-                // stock that's already been released back to sale. Logged at error level because
-                // this needs an operator's attention, not because the application is broken.
+  private void reserveAllOrThrow(List<CartLine> lines) {
+    List<CartLine> reserved = new ArrayList<>();
+    for (CartLine line : lines) {
+      if (!inventoryReservationService.reserve(line.inventoryItemId(), line.quantity())) {
+        releaseReservations(reserved);
+        throw new ConflictException(
+            "INSUFFICIENT_STOCK", "SKU " + line.inventoryItemId() + " does not have enough stock");
+      }
+      reserved.add(line);
+    }
+  }
+
+  private List<CartLine> loadAuthoritativeCartLines(List<CartLine> lines) {
+    return lines.stream()
+        .map(
+            line -> {
+              var product =
+                  productRepository
+                      .findById(line.productId())
+                      .filter(candidate -> candidate.getStatus() == ProductStatus.PUBLISHED)
+                      .orElseThrow(
+                          () ->
+                              new ConflictException(
+                                  "PRODUCT_NOT_AVAILABLE",
+                                  "A product in your cart is no longer available"));
+              if (line.variantId() == null) {
+                return new CartLine(
+                    line.productId(),
+                    null,
+                    line.sku(),
+                    product.getTitle(),
+                    line.variantName(),
+                    line.imageUrl(),
+                    product.getPrice(),
+                    line.quantity());
+              }
+              var variant =
+                  productVariantRepository
+                      .findByIdAndProductId(line.variantId(), line.productId())
+                      .orElseThrow(
+                          () ->
+                              new ConflictException(
+                                  "VARIANT_NOT_AVAILABLE",
+                                  "A product option in your cart is no longer available"));
+              return new CartLine(
+                  line.productId(),
+                  variant.getId(),
+                  variant.getSku(),
+                  product.getTitle(),
+                  variant.getName(),
+                  line.imageUrl(),
+                  variant.getPrice(),
+                  line.quantity());
+            })
+        .toList();
+  }
+
+  private void releaseReservations(List<CartLine> lines) {
+    for (CartLine line : lines) {
+      inventoryReservationService.release(line.inventoryItemId(), line.quantity());
+    }
+  }
+
+  private Order createOrderAndDecrementLedger(
+      UUID buyerId,
+      List<CartLine> lines,
+      java.math.BigDecimal discount,
+      String couponCode,
+      Address address,
+      ShippingMethod shippingMethod) {
+    return transactionTemplate.execute(
+        status -> {
+          Order order = new Order(buyerId);
+          for (CartLine line : lines) {
+            int updated =
+                line.variantId() == null
+                    ? productRepository.decrementStock(line.productId(), line.quantity())
+                    : productVariantRepository.decrementStock(line.variantId(), line.quantity());
+            if (updated == 0) {
+              log.error(
+                  "inventory drift: Redis reserved SKU {} but Postgres decrement affected 0 rows",
+                  line.inventoryItemId());
+              throw new ConflictException(
+                  "INSUFFICIENT_STOCK",
+                  "Product " + line.productId() + " does not have enough stock");
+            }
+            var product =
+                productRepository
+                    .findById(line.productId())
+                    .orElseThrow(
+                        () ->
+                            new ResourceNotFoundException(
+                                "PRODUCT_NOT_FOUND",
+                                "Product " + line.productId() + " does not exist"));
+            if (line.variantId() != null) {
+              int aggregateUpdated =
+                  productRepository.decrementStock(line.productId(), line.quantity());
+              if (aggregateUpdated == 0) {
                 log.error(
-                        "order {} was cancelled before its Stripe session {} could be attached; "
-                                + "that session is now orphaned and should be expired",
-                        orderId,
-                        stripeSessionId);
+                    "aggregate inventory drift for product {} while decrementing SKU {}",
+                    line.productId(),
+                    line.variantId());
+                throw new ConflictException(
+                    "INSUFFICIENT_STOCK",
+                    "Product " + line.productId() + " does not have enough stock");
+              }
             }
+            order.addItem(
+                line.productId(),
+                line.variantId(),
+                product.getSellerId(),
+                line.title(),
+                line.sku(),
+                line.unitPrice(),
+                line.quantity());
+          }
+          order.applyDiscount(discount, couponCode);
+          if (address != null) {
+            order.applyShipping(address, shippingMethod);
+          }
+          return orderRepository.save(order);
         });
+  }
+
+  private boolean attachStripeSession(UUID orderId, String stripeSessionId) {
+    return Boolean.TRUE.equals(
+        transactionTemplate.execute(
+            status -> {
+              Order order =
+                  orderRepository
+                      .findById(orderId)
+                      .orElseThrow(
+                          () ->
+                              new ResourceNotFoundException(
+                                  "ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
+              return order.attachStripeSession(stripeSessionId);
+            }));
+  }
+
+  /** Releases inventory only when this transaction wins the order-cancellation transition. */
+  private void compensateFailedCheckout(UUID orderId, List<CartLine> lines) {
+    boolean wonCancellation =
+        Boolean.TRUE.equals(
+            transactionTemplate.execute(
+                status -> {
+                  Order order = orderRepository.findById(orderId).orElse(null);
+                  if (order == null) {
+                    return false;
+                  }
+                  boolean cancelled = order.cancel();
+                  if (cancelled) {
+                    for (CartLine line : lines) {
+                      productRepository
+                          .findById(line.productId())
+                          .ifPresent(product -> product.release(line.quantity()));
+                      if (line.variantId() != null) {
+                        productVariantRepository.releaseStock(line.variantId(), line.quantity());
+                      }
+                    }
+                    publishStatusChanged(order);
+                  }
+                  return cancelled;
+                }));
+
+    if (wonCancellation) {
+      lines.forEach(
+          line ->
+              inventoryReservationService.releaseOnce(
+                  line.inventoryItemId(), line.quantity(), orderId));
+    } else {
+      log.warn(
+          "order {} was already cancelled by another process; not double-releasing its reserved stock",
+          orderId);
     }
+  }
 
-    /**
-     * Undoes Phase 1 and Phase 2 when Stripe never gets a session created at all — distinct from
-     * {@link com.marketplace.order.saga.CheckoutSagaOrchestrator}'s compensation, which undoes a
-     * reservation after a session existed but the buyer's payment failed. This path never left a
-     * live Stripe session behind to worry about, so there's nothing for the saga to do here.
-     *
-     * <p>Gates the release on actually winning the cancellation (mirroring
-     * CheckoutSagaOrchestrator's pattern), not on unconditionally releasing and cancelling after
-     * the fact — the latter double-releases stock if this order was already cancelled by another
-     * process in the meantime (e.g. the stale-order sweep, if this call is ever delayed long
-     * enough to overlap it). Order.cancel()'s in-memory PENDING check handles a *sequential*
-     * double-call safely; Order.version (see the entity) is what makes two genuinely concurrent
-     * transactions each believing they "won" actually impossible rather than just unlikely.
-     */
-    private void compensateFailedCheckout(UUID orderId, List<CartLine> lines) {
-        boolean wonCancellation = Boolean.TRUE.equals(transactionTemplate.execute(status -> {
-            Order order = orderRepository.findById(orderId).orElse(null);
-            if (order == null) {
-                return false;
-            }
-            boolean cancelled = order.cancel();
-            if (cancelled) {
-                for (CartLine line : lines) {
-                    productRepository.findById(line.productId()).ifPresent(product -> product.release(line.quantity()));
-                }
-            }
-            return cancelled;
-        }));
-
-        if (wonCancellation) {
-            releaseReservations(lines);
-        } else {
-            log.warn("order {} was already cancelled by another process; not double-releasing its reserved stock", orderId);
-        }
+  private void clearCartBestEffort(UUID buyerId, UUID orderId) {
+    try {
+      cartService.clear(buyerId);
+    } catch (RuntimeException ex) {
+      log.warn(
+          "failed to clear cart for buyer {} after order {} was placed; leaving it for the next write",
+          buyerId,
+          orderId,
+          ex);
     }
+  }
 
-    private void clearCartBestEffort(UUID buyerId, UUID orderId) {
-        try {
-            cartService.clear(buyerId);
-        } catch (RuntimeException ex) {
-            log.warn("failed to clear cart for buyer {} after order {} was placed; leaving it for the next write", buyerId, orderId, ex);
-        }
+  private Order findOwnedOrder(UUID orderId, UUID buyerId) {
+    Order order =
+        orderRepository
+            .findById(orderId)
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        "ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
+    if (!order.getBuyerId().equals(buyerId)) {
+      throw new OwnershipViolationException("Buyer does not own order " + orderId);
     }
+    return order;
+  }
 
-    private Order findOwnedOrder(UUID orderId, UUID buyerId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
-        if (!order.getBuyerId().equals(buyerId)) {
-            throw new OwnershipViolationException("Buyer does not own order " + orderId);
-        }
-        return order;
-    }
-
-    private OrderResponse fetchResponseInShortTransaction(UUID orderId, String checkoutUrl) {
-        return transactionTemplate.execute(status -> {
-            Order order = orderRepository.findById(orderId)
-                    .orElseThrow(() -> new ResourceNotFoundException("ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
-            return toResponse(order, checkoutUrl);
+  private OrderResponse fetchResponseInShortTransaction(UUID orderId, String checkoutUrl) {
+    return transactionTemplate.execute(
+        status -> {
+          Order order =
+              orderRepository
+                  .findById(orderId)
+                  .orElseThrow(
+                      () ->
+                          new ResourceNotFoundException(
+                              "ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
+          return toResponse(order, checkoutUrl);
         });
-    }
+  }
 
-    private OrderResponse toResponse(Order order, String checkoutUrl) {
-        return new OrderResponse(
-                order.getId(),
-                order.getStatus().name(),
-                order.getTotal(),
-                order.getItems().stream()
-                        .map(item -> new OrderItemResponse(item.getProductId(), item.getSellerId(), item.getUnitPrice(), item.getQuantity()))
-                        .toList(),
-                checkoutUrl,
-                order.getCreatedAt());
+  private OrderResponse toResponse(Order order, String checkoutUrl) {
+    return new OrderResponse(
+        order.getId(),
+        order.getStatus().name(),
+        order.getSubtotal(),
+        order.getDiscount(),
+        order.getShippingFee(),
+        order.getTotal(),
+        order.getCurrency(),
+        order.getCouponCode(),
+        order.getItems().stream()
+            .map(
+                item ->
+                    new OrderItemResponse(
+                        item.getProductId(),
+                        item.getVariantId(),
+                        item.getSellerId(),
+                        item.getTitleSnapshot(),
+                        item.getSkuSnapshot(),
+                        item.getUnitPrice(),
+                        item.getQuantity()))
+            .toList(),
+        order.getShippingMethod() == null ? null : order.getShippingMethod().name(),
+        order.getShippingName(),
+        order.getShippingAddress(),
+        order.getTrackingNumber(),
+        checkoutUrl,
+        order.getCreatedAt());
+  }
+
+  private OrderResponse toSellerResponse(Order order, UUID sellerId) {
+    List<OrderItemResponse> sellerItems =
+        order.getItems().stream()
+            .filter(item -> item.getSellerId().equals(sellerId))
+            .map(
+                item ->
+                    new OrderItemResponse(
+                        item.getProductId(),
+                        item.getVariantId(),
+                        item.getSellerId(),
+                        item.getTitleSnapshot(),
+                        item.getSkuSnapshot(),
+                        item.getUnitPrice(),
+                        item.getQuantity()))
+            .toList();
+    java.math.BigDecimal sellerSubtotal =
+        sellerItems.stream()
+            .map(item -> item.unitPrice().multiply(java.math.BigDecimal.valueOf(item.quantity())))
+            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+    return new OrderResponse(
+        order.getId(),
+        order.getStatus().name(),
+        sellerSubtotal,
+        java.math.BigDecimal.ZERO,
+        java.math.BigDecimal.ZERO,
+        sellerSubtotal,
+        order.getCurrency(),
+        null,
+        sellerItems,
+        order.getShippingMethod() == null ? null : order.getShippingMethod().name(),
+        order.getShippingName(),
+        order.getShippingAddress(),
+        order.getTrackingNumber(),
+        null,
+        order.getCreatedAt());
+  }
+
+  private void mutateOrder(UUID orderId, java.util.function.Consumer<Order> mutation) {
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          Order order =
+              orderRepository
+                  .findById(orderId)
+                  .orElseThrow(
+                      () ->
+                          new ResourceNotFoundException(
+                              "ORDER_NOT_FOUND", "Order " + orderId + " does not exist"));
+          try {
+            mutation.accept(order);
+            publishStatusChanged(order);
+          } catch (IllegalStateException ex) {
+            throw new ConflictException("INVALID_ORDER_TRANSITION", ex.getMessage());
+          }
+        });
+  }
+
+  private void releaseDatabaseStock(List<OrderItem> items) {
+    for (OrderItem item : items) {
+      productRepository
+          .findById(item.getProductId())
+          .ifPresent(product -> product.release(item.getQuantity()));
+      if (item.getVariantId() != null) {
+        productVariantRepository.releaseStock(item.getVariantId(), item.getQuantity());
+      }
     }
+  }
+
+  private UUID inventoryItemId(OrderItem item) {
+    return item.getVariantId() == null ? item.getProductId() : item.getVariantId();
+  }
+
+  private void publishStatusChanged(Order order) {
+    eventPublisher.publish(
+        RabbitConfig.ORDER_EXCHANGE,
+        "order.status.changed",
+        new OrderStatusChanged(order.getId(), order.getBuyerId(), order.getStatus().name()));
+  }
+
+  private record OrderCancellation(
+      boolean paymentCaptured, String stripeSessionId, List<OrderItem> items) {}
 }

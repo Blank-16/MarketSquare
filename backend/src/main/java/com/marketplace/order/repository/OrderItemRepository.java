@@ -10,8 +10,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 
-    @Query("select oi from OrderItem oi where oi.productId = :productId "
-            + "and oi.order.buyerId = :buyerId and oi.order.status = :status")
-    List<OrderItem> findDeliveredItems(
-            @Param("productId") UUID productId, @Param("buyerId") UUID buyerId, @Param("status") OrderStatus status);
+  @Query(
+      "select oi from OrderItem oi where oi.productId = :productId "
+          + "and oi.order.buyerId = :buyerId and oi.order.status = :status")
+  List<OrderItem> findDeliveredItems(
+      @Param("productId") UUID productId,
+      @Param("buyerId") UUID buyerId,
+      @Param("status") OrderStatus status);
 }

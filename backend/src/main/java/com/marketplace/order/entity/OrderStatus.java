@@ -1,8 +1,13 @@
 package com.marketplace.order.entity;
 
 public enum OrderStatus {
-    PENDING,
-    CONFIRMED,
-    CANCELLED,
-    DELIVERED
+  PENDING,
+  CONFIRMED,
+  PROCESSING,
+  SHIPPED,
+  DELIVERED,
+  CANCELLED,
+  RETURN_REQUESTED,
+  RETURNED,
+  REFUNDED
 }

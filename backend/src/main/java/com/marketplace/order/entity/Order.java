@@ -1,5 +1,6 @@
 package com.marketplace.order.entity;
 
+import com.marketplace.account.entity.Address;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,118 +24,273 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "orders")
 public class Order {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "buyer_id", nullable = false)
-    private UUID buyerId;
+  @Column(name = "buyer_id", nullable = false)
+  private UUID buyerId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private OrderStatus status;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private OrderStatus status;
 
-    @Column(nullable = false)
-    private BigDecimal total;
+  @Column(nullable = false)
+  private BigDecimal total;
 
-    @Column(name = "stripe_payment_intent_id")
-    private String stripeSessionId;
+  @Column(name = "shipping_fee", nullable = false)
+  private BigDecimal shippingFee = BigDecimal.ZERO;
 
-    /**
-     * Three independent processes can each try to cancel or confirm the same order — the
-     * synchronous checkout request itself (if Stripe initiation fails), the async saga reacting
-     * to a payment webhook, and the stale-order sweep. The in-memory PENDING guards on confirm()/
-     * cancel() below stop a *sequential* double-application, but only real database-level
-     * concurrency control stops two transactions that both load this row before either commits —
-     * both would see PENDING in memory and both would believe they "won." This is what makes that
-     * actually impossible instead of just unlikely: Hibernate increments this on every UPDATE and
-     * the second-to-commit transaction gets a genuine OptimisticLockException, not a silent race.
-     */
-    @Version
-    private long version;
+  @Column(nullable = false, precision = 19, scale = 2)
+  private BigDecimal discount = BigDecimal.ZERO;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<OrderItem> items = new ArrayList<>();
+  @Column(name = "coupon_code", length = 40)
+  private String couponCode;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @Column(nullable = false, length = 3)
+  private String currency = "USD";
 
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "shipping_method", length = 20)
+  private ShippingMethod shippingMethod;
 
-    protected Order() {
-        // JPA
+  @Column(name = "shipping_name", length = 160)
+  private String shippingName;
+
+  @Column(name = "shipping_address", columnDefinition = "text")
+  private String shippingAddress;
+
+  @Column(name = "tracking_number", length = 120)
+  private String trackingNumber;
+
+  @Column(name = "stripe_payment_intent_id")
+  private String stripeSessionId;
+
+  /** Prevents concurrent payment, cancellation, and cleanup handlers from overwriting state. */
+  @Version private long version;
+
+  @OneToMany(
+      mappedBy = "order",
+      cascade = CascadeType.ALL,
+      orphanRemoval = true,
+      fetch = FetchType.LAZY)
+  private List<OrderItem> items = new ArrayList<>();
+
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
+
+  @UpdateTimestamp
+  @Column(name = "updated_at")
+  private Instant updatedAt;
+
+  protected Order() {
+    // JPA
+  }
+
+  public Order(UUID buyerId) {
+    this.buyerId = buyerId;
+    this.status = OrderStatus.PENDING;
+    this.total = BigDecimal.ZERO;
+  }
+
+  public void addItem(UUID productId, UUID sellerId, BigDecimal unitPrice, int quantity) {
+    OrderItem item = new OrderItem(this, productId, sellerId, unitPrice, quantity);
+    items.add(item);
+    total = total.add(item.lineTotal());
+  }
+
+  public void addItem(
+      UUID productId,
+      UUID variantId,
+      UUID sellerId,
+      String title,
+      String sku,
+      BigDecimal unitPrice,
+      int quantity) {
+    OrderItem item =
+        new OrderItem(this, productId, variantId, sellerId, title, sku, unitPrice, quantity);
+    items.add(item);
+    total = total.add(item.lineTotal());
+  }
+
+  public void applyShipping(Address address, ShippingMethod method) {
+    shippingMethod = method;
+    shippingFee =
+        method == ShippingMethod.STANDARD && total.compareTo(new BigDecimal("50.00")) >= 0
+            ? BigDecimal.ZERO
+            : method.fee();
+    total = total.add(shippingFee);
+    shippingName = address.getFullName();
+    shippingAddress =
+        String.join(
+            ", ",
+            java.util.stream.Stream.of(
+                    address.getLineOne(),
+                    address.getLineTwo(),
+                    address.getCity(),
+                    address.getRegion(),
+                    address.getPostalCode(),
+                    address.getCountryCode())
+                .filter(java.util.Objects::nonNull)
+                .filter(value -> !value.isBlank())
+                .toList());
+  }
+
+  public void applyDiscount(BigDecimal amount, String couponCode) {
+    if (amount == null || amount.signum() <= 0) {
+      return;
     }
+    discount = amount.min(total);
+    this.couponCode = couponCode;
+    total = total.subtract(discount);
+  }
 
-    public Order(UUID buyerId) {
-        this.buyerId = buyerId;
-        this.status = OrderStatus.PENDING;
-        this.total = BigDecimal.ZERO;
+  /**
+   * Refuses to attach a session to an order that isn't PENDING anymore — without this, an order the
+   * stale-order sweep already cancelled could still gain a live, payable Stripe session afterward.
+   */
+  public boolean attachStripeSession(String sessionId) {
+    if (status != OrderStatus.PENDING) {
+      return false;
     }
+    this.stripeSessionId = sessionId;
+    return true;
+  }
 
-    public void addItem(UUID productId, UUID sellerId, BigDecimal unitPrice, int quantity) {
-        OrderItem item = new OrderItem(this, productId, sellerId, unitPrice, quantity);
-        items.add(item);
-        total = total.add(item.lineTotal());
+  /**
+   * Only a PENDING order can be confirmed; a duplicate webhook delivery on an already-CONFIRMED
+   * order is a no-op.
+   */
+  public boolean confirm() {
+    if (status != OrderStatus.PENDING) {
+      return false;
     }
+    status = OrderStatus.CONFIRMED;
+    return true;
+  }
 
-    /** Refuses to attach a session to an order that isn't PENDING anymore — without this, an order the stale-order sweep already cancelled could still gain a live, payable Stripe session afterward. */
-    public boolean attachStripeSession(String sessionId) {
-        if (status != OrderStatus.PENDING) {
-            return false;
-        }
-        this.stripeSessionId = sessionId;
-        return true;
+  public boolean cancel() {
+    if (status != OrderStatus.PENDING) {
+      return false;
     }
+    status = OrderStatus.CANCELLED;
+    return true;
+  }
 
-    /** Only a PENDING order can be confirmed; a duplicate webhook delivery on an already-CONFIRMED order is a no-op. */
-    public boolean confirm() {
-        if (status != OrderStatus.PENDING) {
-            return false;
-        }
-        status = OrderStatus.CONFIRMED;
-        return true;
+  public void markDelivered() {
+    if (status != OrderStatus.SHIPPED
+        && status != OrderStatus.PROCESSING
+        && status != OrderStatus.CONFIRMED) {
+      throw new IllegalStateException("Only an active fulfillment can be delivered");
     }
+    status = OrderStatus.DELIVERED;
+  }
 
-    public boolean cancel() {
-        if (status != OrderStatus.PENDING) {
-            return false;
-        }
-        status = OrderStatus.CANCELLED;
-        return true;
+  public void markProcessing() {
+    if (status != OrderStatus.CONFIRMED) {
+      throw new IllegalStateException("Only a confirmed order can enter processing");
     }
+    status = OrderStatus.PROCESSING;
+  }
 
-    public void markDelivered() {
-        status = OrderStatus.DELIVERED;
+  public void markShipped(String trackingNumber) {
+    if (status != OrderStatus.CONFIRMED && status != OrderStatus.PROCESSING) {
+      throw new IllegalStateException("Only a confirmed or processing order can ship");
     }
+    this.trackingNumber = trackingNumber.trim();
+    status = OrderStatus.SHIPPED;
+  }
 
-    public UUID getId() {
-        return id;
+  public boolean cancelByBuyer() {
+    if (status != OrderStatus.PENDING && status != OrderStatus.CONFIRMED) {
+      return false;
     }
+    status = OrderStatus.CANCELLED;
+    return true;
+  }
 
-    public UUID getBuyerId() {
-        return buyerId;
+  public boolean requestReturn() {
+    if (status != OrderStatus.DELIVERED) {
+      return false;
     }
+    status = OrderStatus.RETURN_REQUESTED;
+    return true;
+  }
 
-    public OrderStatus getStatus() {
-        return status;
+  public void markReturned() {
+    if (status != OrderStatus.RETURN_REQUESTED) {
+      throw new IllegalStateException("A return must be requested before it is received");
     }
+    status = OrderStatus.RETURNED;
+  }
 
-    public BigDecimal getTotal() {
-        return total;
+  public void markRefunded() {
+    if (status != OrderStatus.RETURNED && status != OrderStatus.CANCELLED) {
+      throw new IllegalStateException("Only a returned or cancelled order can be refunded");
     }
+    status = OrderStatus.REFUNDED;
+  }
 
-    public String getStripeSessionId() {
-        return stripeSessionId;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public List<OrderItem> getItems() {
-        return items;
-    }
+  public UUID getBuyerId() {
+    return buyerId;
+  }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+  public OrderStatus getStatus() {
+    return status;
+  }
+
+  public BigDecimal getTotal() {
+    return total;
+  }
+
+  public BigDecimal getSubtotal() {
+    return total.subtract(shippingFee).add(discount);
+  }
+
+  public BigDecimal getShippingFee() {
+    return shippingFee;
+  }
+
+  public BigDecimal getDiscount() {
+    return discount;
+  }
+
+  public String getCouponCode() {
+    return couponCode;
+  }
+
+  public String getCurrency() {
+    return currency;
+  }
+
+  public ShippingMethod getShippingMethod() {
+    return shippingMethod;
+  }
+
+  public String getShippingName() {
+    return shippingName;
+  }
+
+  public String getShippingAddress() {
+    return shippingAddress;
+  }
+
+  public String getTrackingNumber() {
+    return trackingNumber;
+  }
+
+  public String getStripeSessionId() {
+    return stripeSessionId;
+  }
+
+  public List<OrderItem> getItems() {
+    return items;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }

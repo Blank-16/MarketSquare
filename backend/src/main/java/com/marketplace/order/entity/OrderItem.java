@@ -14,58 +14,92 @@ import java.util.UUID;
 @Table(name = "order_items")
 public class OrderItem {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Order order;
+  @ManyToOne(fetch = FetchType.LAZY)
+  private Order order;
 
-    @Column(name = "product_id", nullable = false)
-    private UUID productId;
+  @Column(name = "product_id", nullable = false)
+  private UUID productId;
 
-    @Column(name = "seller_id", nullable = false)
-    private UUID sellerId;
+  @Column(name = "variant_id")
+  private UUID variantId;
 
-    @Column(name = "unit_price", nullable = false)
-    private BigDecimal unitPrice;
+  @Column(name = "title_snapshot", nullable = false, length = 255)
+  private String titleSnapshot;
 
-    @Column(nullable = false)
-    private int quantity;
+  @Column(name = "sku_snapshot", length = 80)
+  private String skuSnapshot;
 
-    protected OrderItem() {
-        // JPA
-    }
+  @Column(name = "seller_id", nullable = false)
+  private UUID sellerId;
 
-    public OrderItem(Order order, UUID productId, UUID sellerId, BigDecimal unitPrice, int quantity) {
-        this.order = order;
-        this.productId = productId;
-        this.sellerId = sellerId;
-        this.unitPrice = unitPrice;
-        this.quantity = quantity;
-    }
+  @Column(name = "unit_price", nullable = false)
+  private BigDecimal unitPrice;
 
-    public UUID getId() {
-        return id;
-    }
+  @Column(nullable = false)
+  private int quantity;
 
-    public UUID getProductId() {
-        return productId;
-    }
+  protected OrderItem() {
+    // JPA
+  }
 
-    public UUID getSellerId() {
-        return sellerId;
-    }
+  public OrderItem(Order order, UUID productId, UUID sellerId, BigDecimal unitPrice, int quantity) {
+    this(order, productId, null, sellerId, "Product", null, unitPrice, quantity);
+  }
 
-    public BigDecimal getUnitPrice() {
-        return unitPrice;
-    }
+  public OrderItem(
+      Order order,
+      UUID productId,
+      UUID variantId,
+      UUID sellerId,
+      String titleSnapshot,
+      String skuSnapshot,
+      BigDecimal unitPrice,
+      int quantity) {
+    this.order = order;
+    this.productId = productId;
+    this.variantId = variantId;
+    this.sellerId = sellerId;
+    this.titleSnapshot = titleSnapshot;
+    this.skuSnapshot = skuSnapshot;
+    this.unitPrice = unitPrice;
+    this.quantity = quantity;
+  }
 
-    public int getQuantity() {
-        return quantity;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public BigDecimal lineTotal() {
-        return unitPrice.multiply(BigDecimal.valueOf(quantity));
-    }
+  public UUID getProductId() {
+    return productId;
+  }
+
+  public UUID getSellerId() {
+    return sellerId;
+  }
+
+  public UUID getVariantId() {
+    return variantId;
+  }
+
+  public String getTitleSnapshot() {
+    return titleSnapshot;
+  }
+
+  public String getSkuSnapshot() {
+    return skuSnapshot;
+  }
+
+  public BigDecimal getUnitPrice() {
+    return unitPrice;
+  }
+
+  public int getQuantity() {
+    return quantity;
+  }
+
+  public BigDecimal lineTotal() {
+    return unitPrice.multiply(BigDecimal.valueOf(quantity));
+  }
 }

@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,63 +17,109 @@ import org.hibernate.annotations.CreationTimestamp;
 @Table(name = "payments")
 public class Payment {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "order_id", nullable = false)
-    private UUID orderId;
+  @Column(name = "order_id", nullable = false)
+  private UUID orderId;
 
-    @Column(name = "stripe_session_id", nullable = false)
-    private String stripeSessionId;
+  @Column(name = "stripe_session_id", nullable = false)
+  private String stripeSessionId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private PaymentStatus status;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private PaymentStatus status;
 
-    @Column(nullable = false)
-    private BigDecimal amount;
+  @Column(nullable = false)
+  private BigDecimal amount;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @Column(name = "payment_intent_id")
+  private String paymentIntentId;
 
-    protected Payment() {
-        // JPA
+  @Column(name = "presentment_amount")
+  private Long presentmentAmount;
+
+  @Column(name = "presentment_currency", length = 3)
+  private String presentmentCurrency;
+
+  @Column(name = "stripe_refund_id")
+  private String stripeRefundId;
+
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
+
+  @Version private long version;
+
+  protected Payment() {
+    // JPA
+  }
+
+  public Payment(UUID orderId, String stripeSessionId, BigDecimal amount) {
+    this.orderId = orderId;
+    this.stripeSessionId = stripeSessionId;
+    this.amount = amount;
+    this.status = PaymentStatus.CREATED;
+  }
+
+  public boolean markCaptured(
+      String paymentIntentId, Long presentmentAmount, String presentmentCurrency) {
+    if (status != PaymentStatus.CREATED) {
+      return false;
     }
+    this.status = PaymentStatus.CAPTURED;
+    this.paymentIntentId = paymentIntentId;
+    this.presentmentAmount = presentmentAmount;
+    this.presentmentCurrency =
+        presentmentCurrency == null ? null : presentmentCurrency.toUpperCase();
+    return true;
+  }
 
-    public Payment(UUID orderId, String stripeSessionId, BigDecimal amount) {
-        this.orderId = orderId;
-        this.stripeSessionId = stripeSessionId;
-        this.amount = amount;
-        this.status = PaymentStatus.CREATED;
+  public boolean markFailed() {
+    if (status != PaymentStatus.CREATED) {
+      return false;
     }
+    this.status = PaymentStatus.FAILED;
+    return true;
+  }
 
-    public void markCaptured() {
-        this.status = PaymentStatus.CAPTURED;
-    }
+  public void markRefunded(String stripeRefundId) {
+    this.status = PaymentStatus.REFUNDED;
+    this.stripeRefundId = stripeRefundId;
+  }
 
-    public void markFailed() {
-        this.status = PaymentStatus.FAILED;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getOrderId() {
+    return orderId;
+  }
 
-    public UUID getOrderId() {
-        return orderId;
-    }
+  public String getStripeSessionId() {
+    return stripeSessionId;
+  }
 
-    public String getStripeSessionId() {
-        return stripeSessionId;
-    }
+  public PaymentStatus getStatus() {
+    return status;
+  }
 
-    public PaymentStatus getStatus() {
-        return status;
-    }
+  public BigDecimal getAmount() {
+    return amount;
+  }
 
-    public BigDecimal getAmount() {
-        return amount;
-    }
+  public String getPaymentIntentId() {
+    return paymentIntentId;
+  }
+
+  public Long getPresentmentAmount() {
+    return presentmentAmount;
+  }
+
+  public String getPresentmentCurrency() {
+    return presentmentCurrency;
+  }
+
+  public String getStripeRefundId() {
+    return stripeRefundId;
+  }
 }
