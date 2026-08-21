@@ -2,12 +2,18 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-md text-center">
-      <h1 className="font-display mb-3 text-3xl font-semibold">Page not found</h1>
-      <p className="text-[var(--color-ink-muted)]">The page you&apos;re looking for doesn&apos;t exist.</p>
-      <Link href="/" className="mt-6 inline-block text-[var(--color-primary)] underline">
-        Back to browsing
+    <main className="container-shell py-24 text-center">
+      <p className="text-sm font-black tracking-widest text-brand-600 uppercase">404</p>
+      <h1 className="mt-3 text-4xl font-black">We couldn&apos;t find that page</h1>
+      <p className="mx-auto mt-3 max-w-md text-ink-500">
+        The address may be outdated, but there are plenty of products waiting in the marketplace.
+      </p>
+      <Link
+        href="/"
+        className="mt-7 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700"
+      >
+        Continue shopping
       </Link>
-    </div>
+    </main>
   );
 }

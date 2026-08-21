@@ -16,6 +16,21 @@ export interface Product {
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   imageUrls: string[];
   createdAt: string;
+  brand: string;
+  variants: ProductVariant[];
+  compareAtPrice: number | null;
+  available: boolean;
+}
+
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  name: string;
+  price: number;
+  compareAtPrice: number | null;
+  stockQuantity: number;
+  attributes: Record<string, string>;
+  available: boolean;
 }
 
 export interface ProductPayload {
@@ -25,6 +40,17 @@ export interface ProductPayload {
   stockQuantity: number;
   categoryId: string;
   imageUrls: string[];
+  brand?: string;
+  variants?: ProductVariantPayload[];
+}
+
+export interface ProductVariantPayload {
+  sku: string;
+  name: string;
+  price: number;
+  compareAtPrice?: number | null;
+  stockQuantity: number;
+  attributes: Record<string, string>;
 }
 
 export interface Page<T> {

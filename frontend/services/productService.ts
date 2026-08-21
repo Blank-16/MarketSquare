@@ -8,6 +8,7 @@ export interface ProductSearchParams {
   q?: string;
   page?: number;
   size?: number;
+  sort?: string;
 }
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -31,6 +32,7 @@ export const productService = {
         q: params.q,
         page: params.page,
         size: params.size,
+        sort: params.sort,
       })}`,
     ),
   popular: (categoryId?: string, limit = 8) =>

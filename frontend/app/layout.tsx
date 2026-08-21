@@ -1,58 +1,84 @@
 import type { Metadata } from "next";
-import { DM_Sans, Libre_Caslon_Text, IBM_Plex_Mono } from "next/font/google";
-import { Providers } from "@/components/Providers";
 import { Navbar } from "@/components/Navbar";
+import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const libreCaslon = Libre_Caslon_Text({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "ARTISAN - Handcrafted with Intent",
-  description: "Browse and sell handmade goods from independent sellers.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "MarketSquare — More choice. Better value.",
+    template: "%s | MarketSquare",
+  },
+  description:
+    "Shop everyday essentials, electronics, home, fashion, and more from trusted marketplace sellers.",
+  robots: { index: true, follow: true },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${libreCaslon.variable} ${dmSans.variable} ${plexMono.variable}`}>
-      <body className="antialiased min-h-screen flex flex-col pt-[80px]">
+    <html lang="en">
+      <body className="min-h-screen">
         <Providers>
+          <a
+            href="#main-content"
+            className="fixed top-2 left-2 z-[100] -translate-y-20 bg-ink-950 px-4 py-2 text-sm font-semibold text-white transition-transform focus:translate-y-0"
+          >
+            Skip to content
+          </a>
           <Navbar />
-          {children}
-          {/* Footer */}
-          <footer className="w-full mt-section-gap bg-surface-container-lowest dark:bg-surface-container-low border-t border-outline-variant/20">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter px-margin-mobile md:px-margin-desktop py-12 max-w-container-max mx-auto">
-              <div className="flex flex-col gap-4">
-                <span className="font-headline-sm text-headline-sm text-tertiary dark:text-tertiary-fixed-dim">ARTISAN</span>
-                <p className="font-body-sm text-body-sm text-secondary dark:text-secondary-fixed-dim">
-                  © 2024 Artisan Studio. Crafted for Intentional Living.
+          <div id="main-content" className="min-h-[65vh]">
+            {children}
+          </div>
+          <footer className="mt-14 bg-ink-950 text-white">
+            <div className="container-shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="sm:col-span-2">
+                <p className="text-2xl font-black tracking-tight">MarketSquare</p>
+                <p className="mt-3 max-w-md text-sm leading-6 text-slate-300">
+                  A global marketplace built around clear prices, protected payments, and dependable delivery.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-x-8 gap-y-4 md:justify-end items-center">
-                <a className="font-label-caps text-label-caps text-on-tertiary-fixed-variant dark:text-tertiary-fixed-dim hover:text-primary underline decoration-primary/30 underline-offset-4 opacity-80 hover:opacity-100 transition-opacity" href="#">About</a>
-                <a className="font-label-caps text-label-caps text-on-tertiary-fixed-variant dark:text-tertiary-fixed-dim hover:text-primary underline decoration-primary/30 underline-offset-4 opacity-80 hover:opacity-100 transition-opacity" href="#">Shipping</a>
-                <a className="font-label-caps text-label-caps text-on-tertiary-fixed-variant dark:text-tertiary-fixed-dim hover:text-primary underline decoration-primary/30 underline-offset-4 opacity-80 hover:opacity-100 transition-opacity" href="#">Terms</a>
-                <a className="font-label-caps text-label-caps text-on-tertiary-fixed-variant dark:text-tertiary-fixed-dim hover:text-primary underline decoration-primary/30 underline-offset-4 opacity-80 hover:opacity-100 transition-opacity" href="#">Instagram</a>
-                <a className="font-label-caps text-label-caps text-on-tertiary-fixed-variant dark:text-tertiary-fixed-dim hover:text-primary underline decoration-primary/30 underline-offset-4 opacity-80 hover:opacity-100 transition-opacity" href="#">Pinterest</a>
-              </div>
+              {[
+                {
+                  heading: "Shop",
+                  links: [
+                    ["Browse products", "/"],
+                    ["Wishlist", "/wishlist"],
+                    ["Shopping cart", "/cart"],
+                  ],
+                },
+                {
+                  heading: "Support",
+                  links: [
+                    ["Order tracking", "/orders"],
+                    ["Returns", "/orders"],
+                    ["Your account", "/orders"],
+                  ],
+                },
+                {
+                  heading: "Sell",
+                  links: [
+                    ["Seller center", "/seller/dashboard"],
+                    ["Become a seller", "/register"],
+                    ["Sign in", "/login"],
+                  ],
+                },
+              ].map(({ heading, links }) => (
+                <div key={heading}>
+                  <p className="text-sm font-bold">{heading}</p>
+                  <ul className="mt-4 space-y-3 text-sm text-slate-300">
+                    {links.map(([label, href]) => (
+                      <li key={label}>
+                        <a href={href} className="hover:text-white">
+                          {label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-white/10 py-5 text-center text-xs text-slate-400">
+              © {new Date().getFullYear()} MarketSquare. Stripe test-mode payments are used in this demo.
             </div>
           </footer>
         </Providers>
