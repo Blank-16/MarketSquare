@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -17,81 +18,81 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "sellers")
 public class Seller {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "user_id", nullable = false, unique = true)
-    private UUID userId;
+  @Column(name = "user_id", nullable = false, unique = true)
+  private UUID userId;
 
-    @Column(name = "store_name", nullable = false)
-    private String storeName;
+  @Column(name = "store_name", nullable = false)
+  private String storeName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private SellerStatus status;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private SellerStatus status;
 
-    @Column(name = "average_rating", nullable = false)
-    private BigDecimal averageRating = BigDecimal.ZERO;
+  @Column(name = "average_rating", nullable = false)
+  private BigDecimal averageRating = BigDecimal.ZERO;
 
-    @Column(name = "total_orders", nullable = false)
-    private int totalOrders;
+  @Column(name = "total_orders", nullable = false)
+  private int totalOrders;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @Version private long version;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
 
-    protected Seller() {
-        // JPA
-    }
+  @UpdateTimestamp
+  @Column(name = "updated_at")
+  private Instant updatedAt;
 
-    public Seller(UUID userId, String storeName) {
-        this.userId = userId;
-        this.storeName = storeName;
-        this.status = SellerStatus.PENDING;
-    }
+  protected Seller() {
+    // JPA
+  }
 
-    public void approve() {
-        this.status = SellerStatus.APPROVED;
-    }
+  public Seller(UUID userId, String storeName) {
+    this.userId = userId;
+    this.storeName = storeName.trim();
+    this.status = SellerStatus.PENDING;
+  }
 
-    public void suspend() {
-        this.status = SellerStatus.SUSPENDED;
-    }
+  public void approve() {
+    this.status = SellerStatus.APPROVED;
+  }
 
-    public void recordCompletedOrder() {
-        this.totalOrders += 1;
-    }
+  public void suspend() {
+    this.status = SellerStatus.SUSPENDED;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public void recordCompletedOrder() {
+    this.totalOrders += 1;
+  }
 
-    public UUID getUserId() {
-        return userId;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public String getStoreName() {
-        return storeName;
-    }
+  public UUID getUserId() {
+    return userId;
+  }
 
-    public SellerStatus getStatus() {
-        return status;
-    }
+  public String getStoreName() {
+    return storeName;
+  }
 
-    public BigDecimal getAverageRating() {
-        return averageRating;
-    }
+  public SellerStatus getStatus() {
+    return status;
+  }
 
-    public void setAverageRating(BigDecimal averageRating) {
-        this.averageRating = averageRating;
-    }
+  public BigDecimal getAverageRating() {
+    return averageRating;
+  }
 
-    public int getTotalOrders() {
-        return totalOrders;
-    }
+  public void setAverageRating(BigDecimal averageRating) {
+    this.averageRating = averageRating;
+  }
+
+  public int getTotalOrders() {
+    return totalOrders;
+  }
 }

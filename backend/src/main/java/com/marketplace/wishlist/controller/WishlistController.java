@@ -16,24 +16,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/wishlist")
 public class WishlistController {
 
-    private final WishlistService wishlistService;
+  private final WishlistService wishlistService;
 
-    public WishlistController(WishlistService wishlistService) {
-        this.wishlistService = wishlistService;
-    }
+  public WishlistController(WishlistService wishlistService) {
+    this.wishlistService = wishlistService;
+  }
 
-    @GetMapping
-    public List<WishlistItemResponse> list(@AuthenticationPrincipal UUID buyerId) {
-        return wishlistService.list(buyerId);
-    }
+  @GetMapping
+  public List<WishlistItemResponse> list(@AuthenticationPrincipal UUID buyerId) {
+    return wishlistService.list(buyerId);
+  }
 
-    @PostMapping("/{productId}")
-    public List<WishlistItemResponse> add(@AuthenticationPrincipal UUID buyerId, @PathVariable UUID productId) {
-        return wishlistService.add(buyerId, productId);
-    }
+  @PostMapping("/{productId}")
+  public List<WishlistItemResponse> add(
+      @AuthenticationPrincipal UUID buyerId, @PathVariable UUID productId) {
+    return wishlistService.add(buyerId, productId);
+  }
 
-    @DeleteMapping("/{productId}")
-    public List<WishlistItemResponse> remove(@AuthenticationPrincipal UUID buyerId, @PathVariable UUID productId) {
-        return wishlistService.remove(buyerId, productId);
-    }
+  @DeleteMapping("/{productId}")
+  public List<WishlistItemResponse> remove(
+      @AuthenticationPrincipal UUID buyerId, @PathVariable UUID productId) {
+    return wishlistService.remove(buyerId, productId);
+  }
 }

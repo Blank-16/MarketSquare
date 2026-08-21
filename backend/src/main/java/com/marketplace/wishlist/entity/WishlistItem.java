@@ -13,42 +13,40 @@ import org.hibernate.annotations.CreationTimestamp;
 @Table(name = "wishlists")
 public class WishlistItem {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "buyer_id", nullable = false)
-    private UUID buyerId;
+  @Column(name = "buyer_id", nullable = false)
+  private UUID buyerId;
 
-    @Column(name = "product_id", nullable = false)
-    private UUID productId;
+  @Column(name = "product_id", nullable = false)
+  private UUID productId;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
 
-    protected WishlistItem() {
-        // JPA
-    }
+  protected WishlistItem() {
+    // JPA
+  }
 
-    public WishlistItem(UUID buyerId, UUID productId) {
-        this.buyerId = buyerId;
-        this.productId = productId;
-    }
+  public WishlistItem(UUID buyerId, UUID productId) {
+    this.buyerId = buyerId;
+    this.productId = productId;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public UUID getBuyerId() {
-        return buyerId;
-    }
+  public UUID getBuyerId() {
+    return buyerId;
+  }
 
-    public UUID getProductId() {
-        return productId;
-    }
+  public UUID getProductId() {
+    return productId;
+  }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }

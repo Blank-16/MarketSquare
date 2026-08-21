@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SellerRepository extends JpaRepository<Seller, UUID> {
 
-    Optional<Seller> findByUserId(UUID userId);
+  Optional<Seller> findByUserId(UUID userId);
 
-    boolean existsByUserId(UUID userId);
+  boolean existsByUserId(UUID userId);
 }

@@ -20,19 +20,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/reviews")
 public class ReviewController {
 
-    private final ReviewService reviewService;
+  private final ReviewService reviewService;
 
-    public ReviewController(ReviewService reviewService) {
-        this.reviewService = reviewService;
-    }
+  public ReviewController(ReviewService reviewService) {
+    this.reviewService = reviewService;
+  }
 
-    @PostMapping
-    public ReviewResponse create(@AuthenticationPrincipal UUID buyerId, @Valid @RequestBody ReviewRequest request) {
-        return reviewService.create(buyerId, request);
-    }
+  @PostMapping
+  public ReviewResponse create(
+      @AuthenticationPrincipal UUID buyerId, @Valid @RequestBody ReviewRequest request) {
+    return reviewService.create(buyerId, request);
+  }
 
-    @GetMapping
-    public Page<ReviewResponse> findByProduct(@RequestParam UUID productId, @PageableDefault(size = 20) Pageable pageable) {
-        return reviewService.findByProduct(productId, pageable);
-    }
+  @GetMapping
+  public Page<ReviewResponse> findByProduct(
+      @RequestParam UUID productId, @PageableDefault(size = 20) Pageable pageable) {
+    return reviewService.findByProduct(productId, pageable);
+  }
 }

@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface ReviewService {
 
-    ReviewResponse create(UUID buyerId, ReviewRequest request);
+  ReviewResponse create(UUID buyerId, ReviewRequest request);
 
-    Page<ReviewResponse> findByProduct(UUID productId, Pageable pageable);
+  Page<ReviewResponse> findByProduct(UUID productId, Pageable pageable);
 }

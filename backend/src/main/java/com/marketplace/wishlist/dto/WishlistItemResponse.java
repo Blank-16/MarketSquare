@@ -5,4 +5,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record WishlistItemResponse(
-        UUID productId, String title, BigDecimal price, String imageUrl, boolean inStock, Instant addedAt) {}
+    UUID productId,
+    String title,
+    BigDecimal price,
+    String imageUrl,
+    boolean inStock,
+    Instant addedAt) {}

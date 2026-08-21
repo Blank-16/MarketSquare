@@ -6,9 +6,9 @@ import java.util.UUID;
 
 public interface WishlistService {
 
-    List<WishlistItemResponse> add(UUID buyerId, UUID productId);
+  List<WishlistItemResponse> add(UUID buyerId, UUID productId);
 
-    List<WishlistItemResponse> remove(UUID buyerId, UUID productId);
+  List<WishlistItemResponse> remove(UUID buyerId, UUID productId);
 
-    List<WishlistItemResponse> list(UUID buyerId);
+  List<WishlistItemResponse> list(UUID buyerId);
 }

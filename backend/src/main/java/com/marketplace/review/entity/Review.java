@@ -15,79 +15,77 @@ import org.hibernate.annotations.CreationTimestamp;
 @Table(name = "reviews")
 public class Review {
 
-    @Id
-    @GeneratedValue
-    private UUID id;
+  @Id @GeneratedValue private UUID id;
 
-    @Column(name = "product_id", nullable = false)
-    private UUID productId;
+  @Column(name = "product_id", nullable = false)
+  private UUID productId;
 
-    @Column(name = "buyer_id", nullable = false)
-    private UUID buyerId;
+  @Column(name = "buyer_id", nullable = false)
+  private UUID buyerId;
 
-    @Column(name = "order_item_id", nullable = false)
-    private UUID orderItemId;
+  @Column(name = "order_item_id", nullable = false)
+  private UUID orderItemId;
 
-    @Column(nullable = false)
-    private short rating;
+  @Column(nullable = false)
+  private short rating;
 
-    @Column(columnDefinition = "text")
-    private String comment;
+  @Column(columnDefinition = "text")
+  private String comment;
 
-    @Column(name = "verified_purchase", nullable = false)
-    private boolean verifiedPurchase;
+  @Column(name = "verified_purchase", nullable = false)
+  private boolean verifiedPurchase;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "moderation_status", nullable = false)
-    private ModerationStatus moderationStatus;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "moderation_status", nullable = false)
+  private ModerationStatus moderationStatus;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private Instant createdAt;
 
-    protected Review() {
-        // JPA
-    }
+  protected Review() {
+    // JPA
+  }
 
-    public Review(UUID productId, UUID buyerId, UUID orderItemId, short rating, String comment) {
-        this.productId = productId;
-        this.buyerId = buyerId;
-        this.orderItemId = orderItemId;
-        this.rating = rating;
-        this.comment = comment;
-        this.verifiedPurchase = true;
-        this.moderationStatus = ModerationStatus.APPROVED;
-    }
+  public Review(UUID productId, UUID buyerId, UUID orderItemId, short rating, String comment) {
+    this.productId = productId;
+    this.buyerId = buyerId;
+    this.orderItemId = orderItemId;
+    this.rating = rating;
+    this.comment = comment;
+    this.verifiedPurchase = true;
+    this.moderationStatus = ModerationStatus.APPROVED;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public UUID getProductId() {
-        return productId;
-    }
+  public UUID getProductId() {
+    return productId;
+  }
 
-    public UUID getBuyerId() {
-        return buyerId;
-    }
+  public UUID getBuyerId() {
+    return buyerId;
+  }
 
-    public short getRating() {
-        return rating;
-    }
+  public short getRating() {
+    return rating;
+  }
 
-    public String getComment() {
-        return comment;
-    }
+  public String getComment() {
+    return comment;
+  }
 
-    public boolean isVerifiedPurchase() {
-        return verifiedPurchase;
-    }
+  public boolean isVerifiedPurchase() {
+    return verifiedPurchase;
+  }
 
-    public ModerationStatus getModerationStatus() {
-        return moderationStatus;
-    }
+  public ModerationStatus getModerationStatus() {
+    return moderationStatus;
+  }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }
