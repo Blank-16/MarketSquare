@@ -1,117 +1,105 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { LockKeyhole, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { ApiError } from "@/types/api-error";
-import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
+  const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+    setError(undefined);
+    setSubmitting(true);
     try {
-      const auth = await authService.login({ email, password });
-      setSession(auth);
-      router.push("/");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setSession(await authService.login({ email: email.trim(), password }));
+      const destination = new URLSearchParams(window.location.search).get("next");
+      router.replace(destination?.startsWith("/") && !destination.startsWith("//") ? destination : "/");
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : "Sign in failed. Please try again.");
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl overflow-hidden rounded-2xl bg-surface-container-low shadow-sm border border-outline-variant/30 min-h-[600px] mt-8">
-      {/* Left Side: Image */}
-      <div className="hidden w-1/2 relative bg-surface-variant md:block">
-        <img
-          alt="Handcrafted ceramics"
-          className="absolute inset-0 h-full w-full object-cover"
-          src="https://lh3.googleusercontent.com/aida-public/AB6AXuCK0rkeKAIajZYmoDcjF7Bkv2qW6tKVcR6p6locxAk0yhmqzxz0rLgNtmKwqn8R3LHb5iAoNx5kdMtQWDFu0LlKLQgWv6kSlx0GE6yy_XPPfzUQGGJZORgi4t_L2D3vHR5oSivVEBt-3ZppM1ihd3qo39lsNLqeONd-NkFa2LbUpNUug7UqwrpoJUJT5WWoSSvtklmh6_HLl29HboMTErAsx7K63nxIIcFQxzP0_siqDTezbVEYLhsFLiYcn19OivIPqxjGjUojug"
-        />
-        <div className="absolute inset-0 bg-background/10 backdrop-blur-[1px]"></div>
-      </div>
-
-      {/* Right Side: Form */}
-      <div className="flex w-full flex-col items-center justify-center p-8 md:w-1/2 md:p-16">
-        <div className="w-full max-w-sm space-y-10">
-          <div className="text-center md:text-left">
-            <h1 className="font-display mb-2 text-4xl tracking-tighter text-on-surface">Welcome Back</h1>
-            <p className="font-body text-lg text-on-surface-variant">Log in to your account.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-6">
-              <div className="relative">
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  placeholder="Email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="peer w-full border-0 border-b border-outline-variant bg-transparent px-0 py-3 text-on-surface placeholder-transparent transition-colors focus:border-primary focus:ring-0"
-                />
-                <label
-                  htmlFor="email"
-                  className="absolute left-0 top-3 cursor-text text-on-surface-variant transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-4 peer-focus:text-xs peer-focus:text-primary"
-                >
-                  Email Address
-                </label>
-              </div>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  placeholder="Password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="peer w-full border-0 border-b border-outline-variant bg-transparent px-0 py-3 text-on-surface placeholder-transparent transition-colors focus:border-primary focus:ring-0"
-                />
-                <label
-                  htmlFor="password"
-                  className="absolute left-0 top-3 cursor-text text-on-surface-variant transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-4 peer-focus:text-xs peer-focus:text-primary"
-                >
-                  Password
-                </label>
-              </div>
-            </div>
-
-            {error && <p className="text-sm text-error">{error}</p>}
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="font-label-caps w-full rounded bg-primary px-8 py-4 text-center text-xs tracking-widest uppercase text-on-primary shadow-sm transition-colors duration-300 hover:bg-primary-container disabled:opacity-60"
-              >
-                {isSubmitting ? "Logging in…" : "Log in"}
-              </button>
-            </div>
-          </form>
-
-          <div className="border-t border-outline-variant/30 pt-8 text-center">
-            <p className="text-sm text-on-surface-variant">
-              {"Don't have an account?"}{" "}
-              <Link href="/register" className="text-primary transition-all hover:underline">
-                Sign up
-              </Link>
+    <main className="container-shell py-10 sm:py-16">
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl shadow-float md:grid-cols-[0.9fr_1.1fr]">
+        <section className="hidden bg-gradient-to-br from-brand-700 to-[#301876] p-10 text-white md:flex md:flex-col md:justify-between">
+          <div>
+            <p className="text-2xl font-black">
+              Market<span className="text-accent-400">Square</span>
+            </p>
+            <h1 className="mt-14 text-4xl leading-tight font-black">Welcome back to better shopping.</h1>
+            <p className="mt-4 leading-7 text-blue-100">
+              Track orders, manage returns, save products, and check out faster from your account.
             </p>
           </div>
-        </div>
+          <p className="flex items-center gap-2 text-sm text-blue-100">
+            <ShieldCheck aria-hidden="true" size={18} /> Protected sessions and secure payments
+          </p>
+        </section>
+        <section className="bg-white p-6 sm:p-10">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-600">
+            <LockKeyhole aria-hidden="true" />
+          </div>
+          <h2 className="mt-5 text-3xl font-black">Sign in</h2>
+          <p className="mt-2 text-sm text-ink-500">Use your MarketSquare buyer, seller, or admin account.</p>
+          <form onSubmit={submit} className="mt-8 space-y-5">
+            <label className="block text-sm font-bold" htmlFor="email">
+              Email address
+              <input
+                id="email"
+                autoComplete="email"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-2 h-12 w-full rounded-md border border-line px-4 font-normal"
+              />
+            </label>
+            <label className="block text-sm font-bold" htmlFor="password">
+              Password
+              <input
+                id="password"
+                autoComplete="current-password"
+                type="password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-2 h-12 w-full rounded-md border border-line px-4 font-normal"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="h-12 w-full rounded-md bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              {submitting ? "Signing in…" : "Sign in securely"}
+            </button>
+          </form>
+          <p className="mt-6 text-center text-sm text-ink-500">
+            New to MarketSquare?{" "}
+            <Link href="/register" className="font-bold text-brand-600 hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

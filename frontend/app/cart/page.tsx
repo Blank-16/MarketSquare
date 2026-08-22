@@ -1,185 +1,275 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { cartService } from "@/services/cartService";
-import { orderService } from "@/services/orderService";
-import { ApiError } from "@/types/api-error";
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Minus, Plus, ShieldCheck, ShoppingCart, Trash2, Truck } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { cartService } from "@/services/cartService";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { ApiError } from "@/types/api-error";
+import { cartLineId } from "@/lib/commerce";
 
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price);
+function money(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 }
 
 export default function CartPage() {
-  const router = useRouter();
   const queryClient = useQueryClient();
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
-
-  const { data: cart, isLoading } = useQuery({
-    queryKey: ["cart"],
-    queryFn: cartService.getCart,
+  const email = useAuthStore((state) => state.email);
+  const [coupon, setCoupon] = useState("");
+  const [message, setMessage] = useState<string>();
+  const cart = useQuery({ queryKey: ["cart"], queryFn: cartService.getCart, enabled: Boolean(email) });
+  const updateCart = (next: unknown) => queryClient.setQueryData(["cart"], next);
+  const remove = useMutation({ mutationFn: cartService.removeItem, onSuccess: updateCart });
+  const quantity = useMutation({
+    mutationFn: ({ lineId, value }: { lineId: string; value: number }) =>
+      cartService.updateQuantity(lineId, value),
+    onSuccess: updateCart,
   });
-
-  const removeItem = useMutation({
-    mutationFn: (productId: string) => cartService.removeItem(productId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cart"] }),
-  });
-
-  const checkout = useMutation({
-    mutationFn: orderService.checkout,
-    onSuccess: (order) => {
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
-      if (order.checkoutUrl) {
-        window.location.href = order.checkoutUrl;
-      } else {
-        router.push("/orders");
-      }
+  const applyCoupon = useMutation({
+    mutationFn: () => cartService.applyCoupon(coupon.trim()),
+    onSuccess: (next) => {
+      updateCart(next);
+      setMessage("Coupon applied.");
     },
-    onError: (err) => {
-      setCheckoutError(err instanceof ApiError ? err.message : "Checkout failed. Please try again.");
+    onError: (error) =>
+      setMessage(error instanceof ApiError ? error.message : "Coupon could not be applied."),
+  });
+  const removeCoupon = useMutation({
+    mutationFn: cartService.removeCoupon,
+    onSuccess: (next) => {
+      updateCart(next);
+      setCoupon("");
+      setMessage("Coupon removed.");
     },
   });
 
-  if (isLoading) {
+  if (!email) {
     return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <p className="text-body-md text-on-surface-variant">Loading your cart…</p>
-      </div>
+      <main className="container-shell py-20 text-center">
+        <ShoppingCart className="mx-auto text-brand-600" size={48} />
+        <h1 className="mt-5 text-2xl font-black">Sign in to see your cart</h1>
+        <p className="mt-2 text-sm text-ink-500">Your saved cart is securely linked to your account.</p>
+        <Link
+          href="/login?next=/cart"
+          className="mt-6 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+        >
+          Sign in
+        </Link>
+      </main>
     );
   }
-
-  if (!cart || cart.items.length === 0) {
+  if (cart.isLoading)
     return (
-      <div className="mx-auto flex max-w-container-max flex-col items-center justify-center px-margin-mobile py-24 text-center md:px-margin-desktop">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="mb-6 h-16 w-16 text-outline-variant"
+      <main className="container-shell py-10">
+        <div className="h-96 animate-pulse rounded-xl bg-slate-200" />
+      </main>
+    );
+  if (cart.isError)
+    return (
+      <main className="container-shell py-20 text-center">
+        <h1 className="text-2xl font-black">Your cart could not be loaded</h1>
+        <button
+          type="button"
+          onClick={() => void cart.refetch()}
+          className="mt-5 rounded-md bg-brand-600 px-5 py-2 font-bold text-white"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
-          />
-        </svg>
-
-        <h3 className="font-headline-md mb-4 text-3xl text-on-surface">Your cart is empty</h3>
-        <p className="font-body-md mb-8 text-on-surface-variant">Discover our collection of handcrafted goods.</p>
-        <Link
-          href="/"
-          className="font-label-caps border border-outline px-8 py-4 text-xs tracking-widest uppercase text-on-surface transition-colors hover:bg-surface-container-highest"
-        >
-          Continue Browsing
+          Try again
+        </button>
+      </main>
+    );
+  if (!cart.data?.items.length) {
+    return (
+      <main className="container-shell py-20 text-center">
+        <ShoppingCart className="mx-auto text-brand-600" size={52} />
+        <h1 className="mt-5 text-2xl font-black">Your cart is empty</h1>
+        <p className="mt-2 text-sm text-ink-500">Add something you love and it will appear here.</p>
+        <Link href="/" className="mt-6 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white">
+          Continue shopping
         </Link>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-container-max px-margin-mobile py-12 md:px-margin-desktop">
-      <header className="mb-16">
-        <h1 className="font-display text-4xl text-primary md:text-5xl">Your Cart</h1>
-      </header>
-
-      <div className="relative grid grid-cols-1 gap-gutter lg:grid-cols-12 lg:gap-16">
-        {/* Left Column: Cart Items */}
-        <div className="flex flex-col gap-12 lg:col-span-8">
-          {cart.items.map((line) => (
-            <div
-              key={line.productId}
-              className="relative flex flex-col gap-8 border-b border-outline-variant/50 pb-12 sm:flex-row"
-            >
-              <div className="h-64 w-full shrink-0 overflow-hidden rounded-sm bg-surface-container shadow-[0_20px_40px_rgba(45,41,38,0.06)] sm:h-48 sm:w-48 flex items-center justify-center">
-                <span className="text-on-surface-variant/30 font-display text-xs uppercase tracking-widest text-center px-4">Artisan Goods</span>
-              </div>
-              <div className="flex flex-grow flex-col justify-between">
-                <div>
-                  <div className="mb-2 flex items-start justify-between">
-                    <h2 className="font-headline-sm text-2xl text-on-surface">{line.title}</h2>
-                    <p className="font-body text-lg text-primary">{formatPrice(line.unitPrice)}</p>
-                  </div>
-                  <p className="font-body-sm mb-6 text-on-surface-variant text-sm">
-                    Beautifully crafted by our community of makers.
-                  </p>
-                </div>
-                <div className="mt-4 flex items-end justify-between">
-                  <div className="flex w-max items-center border-b border-outline-variant pb-1">
-                    <button className="px-2 py-1 text-on-surface-variant hover:text-primary" disabled>
-                      <span className="text-xl leading-none">-</span>
-                    </button>
-                    <span className="font-body-md px-4">{line.quantity}</span>
-                    <button className="px-2 py-1 text-on-surface-variant hover:text-primary" disabled>
-                      <span className="text-xl leading-none">+</span>
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => removeItem.mutate(line.productId)}
-                    className="font-label-caps border-b border-transparent pb-1 text-xs tracking-widest uppercase text-on-surface-variant transition-colors hover:border-error hover:text-error"
-                  >
-                    {removeItem.isPending ? "Removing..." : "Remove"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+    <main className="container-shell py-8">
+      <div className="mb-6 flex items-end justify-between">
+        <div>
+          <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Shopping bag</p>
+          <h1 className="mt-1 text-3xl font-black">Your cart</h1>
         </div>
-
-        {/* Right Column: Order Summary */}
-        <div className="relative mt-12 lg:col-span-4 lg:mt-0">
-          {/* Sticky Container for Desktop */}
-          <div className="sticky top-[120px] bg-surface-container-low p-8 shadow-[0_30px_60px_rgba(45,41,38,0.04)]">
-            <h3 className="font-headline-sm mb-8 border-b border-outline-variant/30 pb-4 text-2xl text-primary">
-              Order Summary
-            </h3>
-            <div className="font-body-md mb-8 flex flex-col gap-4 text-on-surface-variant">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="text-on-surface">{formatPrice(cart.total)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span className="text-sm italic">Calculated at checkout</span>
-              </div>
-            </div>
-            <div className="mb-10 flex items-end justify-between border-t border-outline-variant/50 pt-6">
-              <span className="font-body text-lg text-on-surface">Total</span>
-              <span className="font-headline-md text-3xl text-primary">{formatPrice(cart.total)}</span>
-            </div>
-
-            {checkoutError && <p className="mb-4 text-sm text-error">{checkoutError}</p>}
-
-            <button
-              onClick={() => checkout.mutate()}
-              disabled={checkout.isPending}
-              className="font-label-caps w-full bg-primary px-6 py-5 text-xs tracking-widest uppercase text-on-primary shadow-sm transition-colors hover:bg-surface-tint disabled:opacity-60"
-            >
-              {checkout.isPending ? "Redirecting..." : "Checkout"}
-            </button>
-            <p className="font-body-sm mt-6 flex items-center justify-center gap-2 text-center text-sm text-on-surface-variant">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="h-4 w-4"
+        <p className="text-sm text-ink-500">
+          {cart.data.items.reduce((sum, line) => sum + line.quantity, 0)} items
+        </p>
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="surface-card divide-y divide-line rounded-xl" aria-label="Cart items">
+          {cart.data.items.map((line) => {
+            const lineId = cartLineId(line);
+            return (
+              <article
+                key={lineId}
+                className="grid grid-cols-[96px_1fr] gap-4 p-4 sm:grid-cols-[128px_1fr] sm:p-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                />
-              </svg>
-              Secure Checkout
+                <Link
+                  href={`/products/${line.productId}`}
+                  className="relative aspect-square overflow-hidden rounded-lg border border-line bg-white"
+                >
+                  <Image
+                    src={line.imageUrl ?? "/placeholder-product.jpg"}
+                    alt={line.title}
+                    fill
+                    sizes="128px"
+                    className="object-contain p-2"
+                  />
+                </Link>
+                <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <Link href={`/products/${line.productId}`} className="font-bold hover:text-brand-600">
+                        {line.title}
+                      </Link>
+                      <p className="mt-1 text-xs text-ink-500">
+                        {line.variantName}
+                        {line.sku ? ` · SKU ${line.sku}` : ""}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-black">{money(line.unitPrice * line.quantity)}</p>
+                  </div>
+                  <p className="mt-2 text-xs font-semibold text-success-500">
+                    In stock · Eligible for marketplace protection
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex h-10 items-center rounded-md border border-line bg-white">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        disabled={line.quantity <= 1 || quantity.isPending}
+                        onClick={() => quantity.mutate({ lineId, value: line.quantity - 1 })}
+                        className="grid h-full w-10 place-items-center disabled:opacity-30"
+                      >
+                        <Minus aria-hidden="true" size={16} />
+                      </button>
+                      <span className="min-w-9 text-center text-sm font-bold" aria-live="polite">
+                        {line.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        disabled={line.quantity >= 99 || quantity.isPending}
+                        onClick={() => quantity.mutate({ lineId, value: line.quantity + 1 })}
+                        className="grid h-full w-10 place-items-center disabled:opacity-30"
+                      >
+                        <Plus aria-hidden="true" size={16} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => remove.mutate(lineId)}
+                      disabled={remove.isPending}
+                      className="flex items-center gap-1.5 text-sm font-bold text-danger-500 hover:underline"
+                    >
+                      <Trash2 aria-hidden="true" size={16} /> Remove
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+          {(quantity.isError || remove.isError) && (
+            <p role="alert" className="p-4 text-sm font-semibold text-danger-500">
+              The cart could not be updated. Refresh and try again.
+            </p>
+          )}
+        </section>
+
+        <aside className="surface-card rounded-xl p-5 lg:sticky lg:top-40 sm:p-6">
+          <h2 className="text-xl font-black">Price details</h2>
+          <dl className="mt-5 space-y-3 border-b border-line pb-5 text-sm">
+            <div className="flex justify-between">
+              <dt>Subtotal</dt>
+              <dd>{money(cart.data.subtotal)}</dd>
+            </div>
+            {cart.data.discount > 0 && (
+              <div className="flex justify-between font-bold text-success-500">
+                <dt>Coupon discount</dt>
+                <dd>−{money(cart.data.discount)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <dt>Shipping</dt>
+              <dd className="text-ink-500">Calculated next</dd>
+            </div>
+          </dl>
+          <div className="flex justify-between py-5 text-lg font-black">
+            <span>Cart total</span>
+            <span>{money(cart.data.total)}</span>
+          </div>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              applyCoupon.mutate();
+            }}
+            className="border-y border-line py-5"
+          >
+            <label htmlFor="coupon" className="text-sm font-bold">
+              Have a coupon?
+            </label>
+            <div className="mt-2 flex">
+              <input
+                id="coupon"
+                value={coupon}
+                onChange={(event) => setCoupon(event.target.value.toUpperCase())}
+                placeholder="WELCOME10"
+                className="h-10 min-w-0 flex-1 rounded-l-md border border-line px-3 text-sm uppercase"
+              />
+              <button
+                type="submit"
+                disabled={!coupon.trim() || applyCoupon.isPending}
+                className="rounded-r-md bg-ink-950 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                Apply
+              </button>
+            </div>
+            {cart.data.couponCode && (
+              <button
+                type="button"
+                onClick={() => removeCoupon.mutate()}
+                className="mt-2 text-xs font-bold text-brand-600"
+              >
+                Remove {cart.data.couponCode}
+              </button>
+            )}
+            {message && (
+              <p
+                role="status"
+                className={`mt-2 text-xs font-semibold ${applyCoupon.isError ? "text-danger-500" : "text-success-500"}`}
+              >
+                {message}
+              </p>
+            )}
+          </form>
+
+          <Link
+            href="/checkout"
+            className="mt-5 flex h-12 items-center justify-center rounded-md bg-accent-400 px-5 font-black text-ink-950 hover:bg-accent-500"
+          >
+            Proceed to checkout
+          </Link>
+          <div className="mt-5 grid gap-2 text-xs text-ink-500">
+            <p className="flex items-center gap-2">
+              <ShieldCheck aria-hidden="true" size={16} className="text-success-500" /> Secure Stripe
+              test-mode checkout
+            </p>
+            <p className="flex items-center gap-2">
+              <Truck aria-hidden="true" size={16} className="text-brand-600" /> Standard and express delivery
+              available
             </p>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }

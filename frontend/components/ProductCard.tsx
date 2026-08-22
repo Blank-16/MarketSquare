@@ -1,57 +1,81 @@
 "use client";
 
+import { Heart, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { Heart } from "lucide-react";
-import type { Product } from "@/types/catalog";
-import { useAuthStore } from "@/hooks/useAuthStore";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWishlist } from "@/hooks/useWishlist";
+import { cartService } from "@/services/cartService";
+import type { Product } from "@/types/catalog";
 
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price);
+function money(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const email = useAuthStore((state) => state.email);
+  const queryClient = useQueryClient();
   const wishlist = useWishlist();
-  const wishlisted = wishlist.isWishlisted(product.id);
+  const firstVariant = product.variants.find((variant) => variant.available) ?? product.variants[0];
+  const isSaved = wishlist.isWishlisted(product.id);
+  const addToCart = useMutation({
+    mutationFn: () => cartService.addItem(product.id, firstVariant?.id ?? null, 1),
+    onSuccess: (cart) => queryClient.setQueryData(["cart"], cart),
+  });
+  const image = product.imageUrls[0] ?? "/placeholder-product.jpg";
+  const discount =
+    product.compareAtPrice && product.compareAtPrice > product.price
+      ? Math.round((1 - product.price / product.compareAtPrice) * 100)
+      : null;
 
   return (
-    <div className="group relative block">
-      {email && (
-        <button
-          onClick={(event) => {
-            event.preventDefault();
-            wishlist.toggle(product.id);
-          }}
-          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          aria-pressed={wishlisted}
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-on-surface shadow-sm hover:text-primary transition-colors"
-        >
-          <Heart size={16} fill={wishlisted ? "currentColor" : "none"} className={wishlisted ? "text-primary" : ""} />
-        </button>
+    <article className="group surface-card relative flex h-full flex-col overflow-hidden rounded-lg transition hover:-translate-y-0.5 hover:shadow-float">
+      {discount && (
+        <span className="absolute top-3 left-3 z-10 rounded bg-success-500 px-2 py-1 text-xs font-bold text-white">
+          -{discount}%
+        </span>
       )}
-
-      <Link href={`/products/${product.id}`} className="block">
-        <div className="aspect-[3/4] mb-6 overflow-hidden bg-surface-container-low rounded-sm relative shadow-sm hover:shadow-md transition-shadow duration-300">
-          {product.imageUrls[0] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.imageUrls[0]} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/placeholder-product.jpg" alt="Product placeholder" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" />
+      <button
+        type="button"
+        aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
+        onClick={() => wishlist.toggle(product.id)}
+        className="absolute top-2 right-2 z-10 rounded-full bg-white/95 p-2 text-ink-700 shadow hover:text-danger-500"
+      >
+        <Heart aria-hidden="true" size={18} fill={isSaved ? "currentColor" : "none"} />
+      </button>
+      <Link href={`/products/${product.id}`} className="relative aspect-square overflow-hidden bg-white">
+        <Image
+          src={image}
+          alt={product.title}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          className="object-contain p-5 transition-transform duration-300 group-hover:scale-105"
+        />
+      </Link>
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{product.brand}</p>
+        <Link
+          href={`/products/${product.id}`}
+          className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold text-ink-950 hover:text-brand-600"
+        >
+          {product.title}
+        </Link>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="text-lg font-black">{money(product.price)}</span>
+          {product.compareAtPrice && (
+            <span className="text-sm text-ink-500 line-through">{money(product.compareAtPrice)}</span>
           )}
         </div>
-
-        <div className="text-center">
-          <p className="font-label-caps text-label-caps text-on-surface-variant mb-1 uppercase tracking-widest">{product.categoryName}</p>
-          <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2 font-normal group-hover:text-primary transition-colors">
-            {product.title}
-          </h3>
-          <p className="font-body-md text-body-md text-primary">
-            {formatPrice(product.price)}
-          </p>
-        </div>
-      </Link>
-    </div>
+        <p className="mt-1 text-xs text-ink-500">Local currency available at secure checkout</p>
+        <button
+          type="button"
+          disabled={!product.available || !firstVariant || addToCart.isPending}
+          onClick={() => addToCart.mutate()}
+          className="mt-4 flex h-10 items-center justify-center gap-2 rounded-md bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          <ShoppingCart aria-hidden="true" size={17} />
+          {addToCart.isPending ? "Adding…" : product.available ? "Add to cart" : "Out of stock"}
+        </button>
+      </div>
+    </article>
   );
 }

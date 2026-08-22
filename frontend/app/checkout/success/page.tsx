@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { orderService } from "@/services/orderService";
+import { PackageCheck } from "lucide-react";
 
 export default function CheckoutSuccessPage({
   searchParams,
@@ -20,21 +21,25 @@ export default function CheckoutSuccessPage({
   });
 
   return (
-    <div className="mx-auto max-w-md text-center">
-      <h1 className="font-display mb-3 text-3xl font-semibold text-[var(--color-primary)]">Thank you</h1>
-      <p className="text-[var(--color-ink-muted)]">
+    <main className="container-shell py-20 text-center">
+      <PackageCheck className="mx-auto text-success-500" size={58} />
+      <h1 className="mt-5 text-3xl font-black">Thank you for your order</h1>
+      <p className="mx-auto mt-3 max-w-md text-ink-500">
         Your payment was received. We&apos;ll confirm your order as soon as it&apos;s processed.
       </p>
 
       {order && (
         <p className="mt-4 text-sm">
-          Order status: <span className="font-medium">{order.status}</span>
+          Order status: <span className="font-bold text-brand-600">{order.status}</span>
         </p>
       )}
 
-      <Link href="/orders" className="mt-6 inline-block text-[var(--color-primary)] underline">
+      <Link
+        href="/orders"
+        className="mt-6 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+      >
         View your orders
       </Link>
-    </div>
+    </main>
   );
 }

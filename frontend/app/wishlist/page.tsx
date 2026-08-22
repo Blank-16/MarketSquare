@@ -1,86 +1,101 @@
 "use client";
 
-import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useWishlist } from "@/hooks/useWishlist";
+import { Heart, ShoppingCart, Trash2 } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { cartService } from "@/services/cartService";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { useWishlist } from "@/hooks/useWishlist";
 
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price);
+function money(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 }
 
 export default function WishlistPage() {
+  const email = useAuthStore((state) => state.email);
   const wishlist = useWishlist();
   const queryClient = useQueryClient();
-
   const addToCart = useMutation({
-    mutationFn: (productId: string) => cartService.addItem(productId, 1),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cart"] }),
+    mutationFn: (productId: string) => cartService.addItem(productId, null, 1),
+    onSuccess: (cart) => queryClient.setQueryData(["cart"], cart),
   });
 
-  if (wishlist.items.length === 0) {
+  if (!email)
     return (
-      <div>
-        <h1 className="font-display mb-2 text-3xl font-semibold">Your wishlist</h1>
-        <p className="text-sm text-[var(--color-ink-muted)]">
-          Nothing saved yet.{" "}
-          <Link href="/" className="text-[var(--color-primary)] underline">
-            Browse listings
-          </Link>
-          .
-        </p>
-      </div>
+      <main className="container-shell py-20 text-center">
+        <Heart className="mx-auto text-danger-500" size={48} />
+        <h1 className="mt-5 text-2xl font-black">Sign in to save favorites</h1>
+        <Link
+          href="/login?next=/wishlist"
+          className="mt-5 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+        >
+          Sign in
+        </Link>
+      </main>
     );
-  }
+  if (!wishlist.items.length)
+    return (
+      <main className="container-shell py-20 text-center">
+        <Heart className="mx-auto text-danger-500" size={48} />
+        <h1 className="mt-5 text-2xl font-black">Your wishlist is empty</h1>
+        <p className="mt-2 text-sm text-ink-500">Tap the heart on any product to save it for later.</p>
+        <Link href="/" className="mt-5 inline-block font-bold text-brand-600">
+          Explore the catalog
+        </Link>
+      </main>
+    );
 
   return (
-    <div>
-      <h1 className="font-display mb-6 text-3xl font-semibold">Your wishlist</h1>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <main className="container-shell py-8">
+      <div className="mb-6">
+        <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Saved for later</p>
+        <h1 className="mt-1 text-3xl font-black">Your wishlist</h1>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {wishlist.items.map((item) => (
-          <div
-            key={item.productId}
-            className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]"
-          >
-            <Link href={`/products/${item.productId}`} className="block aspect-square bg-[var(--color-bg)]">
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-sm text-[var(--color-ink-muted)]">
-                  No image yet
-                </div>
-              )}
+          <article key={item.productId} className="surface-card flex flex-col overflow-hidden rounded-lg">
+            <Link href={`/products/${item.productId}`} className="relative aspect-square bg-white">
+              <Image
+                src={item.imageUrl ?? "/placeholder-product.jpg"}
+                alt={item.title}
+                fill
+                sizes="(max-width: 640px) 50vw, 20vw"
+                className="object-contain p-4"
+              />
             </Link>
-
-            <div className="space-y-2 p-4">
-              <Link href={`/products/${item.productId}`} className="font-display block text-lg hover:text-[var(--color-primary)]">
+            <div className="flex flex-1 flex-col p-4">
+              <Link
+                href={`/products/${item.productId}`}
+                className="line-clamp-2 min-h-10 text-sm font-bold hover:text-brand-600"
+              >
                 {item.title}
               </Link>
-              <p className="font-price text-[var(--color-primary-dark)]">{formatPrice(item.price)}</p>
-
-              {!item.inStock && <p className="text-xs text-[var(--color-danger)]">Currently out of stock</p>}
-
-              <div className="flex gap-3 pt-1 text-sm">
-                <button
-                  onClick={() => addToCart.mutate(item.productId)}
-                  disabled={!item.inStock || addToCart.isPending}
-                  className="rounded-md bg-[var(--color-primary)] px-3 py-1.5 text-white hover:bg-[var(--color-primary-dark)] disabled:opacity-60"
-                >
-                  Add to cart
-                </button>
-                <button
-                  onClick={() => wishlist.toggle(item.productId)}
-                  className="text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]"
-                >
-                  Remove
-                </button>
-              </div>
+              <p className="mt-3 text-lg font-black">{money(item.price)}</p>
+              <p
+                className={`mt-1 text-xs font-semibold ${item.inStock ? "text-success-500" : "text-danger-500"}`}
+              >
+                {item.inStock ? "In stock" : "Out of stock"}
+              </p>
+              <button
+                type="button"
+                onClick={() => addToCart.mutate(item.productId)}
+                disabled={!item.inStock || addToCart.isPending}
+                className="mt-4 flex h-10 items-center justify-center gap-2 rounded-md bg-brand-600 text-sm font-bold text-white disabled:bg-slate-300"
+              >
+                <ShoppingCart aria-hidden="true" size={16} /> Add to cart
+              </button>
+              <button
+                type="button"
+                onClick={() => wishlist.toggle(item.productId)}
+                className="mt-3 flex items-center justify-center gap-1 text-xs font-bold text-danger-500"
+              >
+                <Trash2 aria-hidden="true" size={14} /> Remove
+              </button>
             </div>
-          </div>
+          </article>
         ))}
       </div>
-    </div>
+    </main>
   );
 }
