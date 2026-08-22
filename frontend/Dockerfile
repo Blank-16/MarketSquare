@@ -1,22 +1,28 @@
-FROM node:24-alpine AS deps
+FROM node:24-alpine AS dependencies
 WORKDIR /app
 RUN corepack enable
-COPY package.json .npmrc* ./
-RUN pnpm install --no-frozen-lockfile --ignore-scripts
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 
 FROM node:24-alpine AS build
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+RUN corepack enable
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN corepack enable && pnpm build
+ARG NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm build
 
-FROM node:24-alpine
-RUN addgroup -S app && adduser -S app -G app
+FROM node:24-alpine AS runtime
+RUN addgroup -S marketplace && adduser -S marketplace -G marketplace
 WORKDIR /app
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
-USER app
-EXPOSE 3000
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+COPY --from=build --chown=marketplace:marketplace /app/.next/standalone ./
+COPY --from=build --chown=marketplace:marketplace /app/.next/static ./.next/static
+COPY --from=build --chown=marketplace:marketplace /app/public ./public
+USER marketplace
+EXPOSE 3000
 CMD ["node", "server.js"]

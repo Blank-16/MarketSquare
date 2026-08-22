@@ -1,0 +1,8 @@
+aws_region       = "us-east-1"
+environment      = "production"
+certificate_arn  = "arn:aws:acm:us-east-1:123456789012:certificate/replace-me"
+frontend_origin  = "https://shop.example.com"
+backend_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/marketsquare-production-backend@sha256:replace-me"
+frontend_image   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/marketsquare-production-frontend@sha256:replace-me"
+stripe_secret_key     = "set-with-TF_VAR_stripe_secret_key"
+stripe_webhook_secret = "set-with-TF_VAR_stripe_webhook_secret"

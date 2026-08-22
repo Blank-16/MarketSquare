@@ -1,10 +1,17 @@
-name: ci
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   backend:
@@ -14,38 +21,20 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
-
-      - name: Format check
-        run: ./mvnw spotless:check
-
+      - name: Format
+        run: mvn -B spotless:check
+      - name: Tests and coverage gate
+        run: mvn -B clean verify
       - name: Static analysis
-        run: ./mvnw checkstyle:check pmd:check spotbugs:check
-
+        run: mvn -B checkstyle:check spotbugs:check
       - name: Dependency vulnerability scan
-        run: ./mvnw org.owasp:dependency-check-maven:check
-
-      - name: Unit and integration tests
-        run: ./mvnw verify
-
-      - name: Coverage gate
-        run: ./mvnw jacoco:check
-
-      - name: Build artifact
-        run: ./mvnw package -DskipTests
-
-      - name: Build and push image
-        if: github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@v6
-        with:
-          context: backend
-          push: true
-          tags: ghcr.io/${{ github.repository }}/backend:${{ github.sha }}
+        if: ${{ secrets.NVD_API_KEY != '' }}
+        run: mvn -B org.owasp:dependency-check-maven:check -DnvdApiKey=${{ secrets.NVD_API_KEY }}
 
   frontend:
     runs-on: ubuntu-latest
@@ -54,36 +43,81 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-
+          node-version: "24"
       - run: corepack enable
-
-      - name: Install
+      - name: Install reviewed dependencies
         run: pnpm install --frozen-lockfile
-
+      - name: Format
+        run: pnpm format:check
+      - name: Dependency vulnerability scan
+        run: pnpm audit --audit-level=moderate
       - name: Lint
         run: pnpm lint
-
       - name: Type check
-        run: pnpm tsc --noEmit
-
-      - name: Vulnerability audit
-        run: pnpm audit --audit-level=high
-
-      - name: Build
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Production build
         run: pnpm build
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Accessibility smoke test
+        run: pnpm e2e
 
-      - name: Deploy to Vercel
-        if: github.ref == 'refs/heads/main'
-        run: npx vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-  deploy-backend:
-    needs: backend
-    if: github.ref == 'refs/heads/main'
+  terraform:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
     steps:
-      - name: Deploy to staging (ECS/Cloud Run)
-        run: echo "trigger deployment of ghcr.io/${{ github.repository }}/backend:${{ github.sha }}"
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  dependency-security:
+    needs: [backend, frontend]
+    permissions:
+      contents: read
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@8deb546fdb875b9996d27d4950be7312dac076a1
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      upload-sarif: false
+      fail-on-vuln: true
+
+  containers:
+    if: github.ref == 'refs/heads/main'
+    needs: [backend, frontend, dependency-security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

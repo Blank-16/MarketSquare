@@ -1,15 +1,15 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
-WORKDIR /app
+FROM maven:3.9.11-eclipse-temurin-21-alpine AS build
+WORKDIR /workspace
 COPY pom.xml ./
+RUN --mount=type=cache,target=/root/.m2 mvn -B dependency:go-offline
 COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 \
-    apk add --no-cache maven && \
-    mvn -B -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -S marketplace && adduser -S marketplace -G marketplace
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
-USER app
+COPY --from=build --chown=marketplace:marketplace /workspace/target/marketplace-backend-*.jar app.jar
+USER marketplace
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-jar", "app.jar"]
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

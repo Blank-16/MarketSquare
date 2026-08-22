@@ -1,139 +1,141 @@
-# ArtisanAlley — a multi-vendor marketplace
+# MarketSquare
 
-# ArtisanAlley — a multi-vendor marketplace
+MarketSquare is a production-oriented, multi-vendor ecommerce reference application. It combines a dense global storefront with buyer, seller, and marketplace-operations workflows, real Stripe Checkout integration, transactional inventory handling, and an AWS deployment designed for horizontal scaling.
 
-A working reference implementation of the architecture in `BLUEPRINT.md`: Spring Boot 3.5 / Java 21
-backend, Next.js 15 / TypeScript frontend, event-driven checkout saga over RabbitMQ, Stripe
-Checkout, Redis-backed cart and flash-sale-safe inventory reservation, and Flyway-managed
-PostgreSQL — plus wishlists, a "popular in category" shelf backed by a scheduled materialized-view
-refresh, basic keyword search, and public seller storefront profiles with a real, maintained
-average rating and completed-order count.
+The implementation is a modular monolith. This keeps transactions and operations understandable today while preserving event-driven boundaries that can be extracted into services when measured load justifies it.
 
-This is a from-scratch MVP, since audited and revised four times (see "Second pass", "Third
-pass", "Handling concurrent sales at scale", and "Fourth pass" in `DESIGN.md` — bugs found and
-fixed each time, features completed rather than left as schema with no code behind it, a
-dependency-staleness check that caught a genuinely severe bug (unrestricted self-service admin
-registration), a checkout redesign after tracing exactly why the original single-transaction
-design would collapse under real flash-sale contention, and — tracing that redesign itself — a
-set of race conditions in the redesign's own compensation logic, closed with database-level
-optimistic locking rather than application code that just hoped two processes wouldn't collide).
-The frontend build is verified end to end in this environment
-(see **Verification** below); the backend was not compiled here for reasons explained there, so
-treat the Java side as a strong, structurally complete starting point rather than a proven build.
+## Capabilities
 
-## Stack
+- Product discovery with keyword, category, price, sorting, pagination, popular-product shelves, galleries, brands, and SKU variants.
+- Redis-backed carts, quantity management, wishlists, promotion codes, shipping choices, and saved addresses.
+- Stripe Checkout Sessions with idempotency keys, Adaptive Pricing, signed webhooks, optional automatic tax, and refund tracking.
+- Order lifecycle from pending payment through confirmation, processing, shipping, delivery, returns, cancellation, and refund.
+- Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, and seller-scoped fulfillment views.
+- Admin seller moderation, promotions, fulfillment, returns, and refunds.
+- Rotating, hashed refresh sessions; short-lived JWT access tokens; role-based authorization; origin protection; and distributed Redis rate limits.
+- Transactional outbox delivery to RabbitMQ with publisher confirms, retry backoff, dead-letter state, and replica-safe row claiming.
+- Prometheus metrics, structured correlation IDs, graceful shutdown, health checks, immutable container images, and CI security gates.
 
-| Layer | Technology |
-|---|---|
-| Backend | Spring Boot 3.5, Java 21, Spring Security (JWT), Spring Data JPA, Flyway, RabbitMQ, Redis |
-| Frontend | Next.js 15 (App Router), TypeScript strict, Tailwind v4, TanStack Query, Zustand |
-| Database | PostgreSQL 18 |
-| Payments | Stripe Checkout Sessions + webhooks |
-| Infra | Docker Compose (local), GitHub Actions (CI) |
+## Technology
 
-## Project layout
+| Area | Stack |
+| --- | --- |
+| Web | Next.js 15, React 19, strict TypeScript, Tailwind CSS 4, TanStack Query, Zustand |
+| API | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway |
+| Data | PostgreSQL, Redis/Valkey, RabbitMQ |
+| Payments | Stripe Checkout and signed webhooks |
+| Operations | Docker, GitHub Actions, Terraform 1.15, AWS ECS Fargate |
+| AWS data plane | RDS PostgreSQL + RDS Proxy, ElastiCache for Valkey, Amazon MQ |
 
+## Repository layout
+
+```text
+backend/             Spring Boot API and Flyway migrations
+frontend/            Next.js storefront and operations consoles
+infra/terraform/     AWS production infrastructure
+.github/workflows/   verification and container publishing
+docker-compose.yml   local full-stack environment
+DESIGN.md            architecture and consistency decisions
+BLUEPRINT.md         implementation scope and evolution path
 ```
-backend/    Spring Boot API — see backend/src/main/java/com/marketplace
-frontend/   Next.js app — see frontend/app, frontend/components, frontend/services
-docker-compose.yml   Postgres, Redis, RabbitMQ, backend, frontend
-.github/workflows/ci.yml
-```
 
-Backend package structure mirrors the blueprint: `auth`, `catalog`, `cart`, `order`, `payment`,
-`seller`, `review`, `notification`, `common` — each with its own `controller` / `service` /
-`repository` / `dto` / `entity` split. See `DESIGN.md` for the reasoning behind each module
-boundary and the checkout saga.
+## Run locally
 
-## Running locally
+Requirements: Docker with Compose, or Java 21 + Maven and Node.js 24 + Corepack.
 
-1. Copy the env files and fill in real values (Stripe test keys at minimum):
-   ```
+1. Create local configuration:
+
+   ```bash
    cp backend/.env.example backend/.env
    cp frontend/.env.example frontend/.env.local
    ```
-2. Start infrastructure and both apps:
-   ```
+
+2. Add Stripe test credentials to `backend/.env`. Placeholder values allow the application to start, but checkout requires valid Stripe test keys.
+
+3. Start the stack:
+
+   ```bash
    docker compose up --build
    ```
-   - Backend: http://localhost:8080 (Swagger UI at `/swagger-ui.html`)
-   - Frontend: http://localhost:3000
-   - RabbitMQ management UI: http://localhost:15672 (marketplace / marketplace)
 
-3. For iterative backend development outside Docker:
-   ```
-   cd backend
-   docker compose up -d postgres redis rabbitmq   # from repo root
-   ./mvnw spring-boot:run
-   ```
-4. For iterative frontend development:
-   ```
-   cd frontend
-   pnpm install
-   pnpm dev
-   ```
+Services:
 
-### Stripe webhooks locally
+- Storefront: `http://localhost:3000`
+- API: `http://localhost:8080/api/v1`
+- OpenAPI UI: `http://localhost:8080/swagger-ui.html`
+- RabbitMQ management: `http://localhost:15672` (`marketplace` / `marketplace`)
 
-Point the Stripe CLI at the webhook endpoint to exercise the checkout saga end to end:
+For iterative development, start `postgres`, `redis`, and `rabbitmq` with Compose, then run:
+
+```bash
+cd backend
+mvn spring-boot:run
 ```
+
+```bash
+cd frontend
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+```
+
+## Stripe test checkout
+
+Forward Stripe test events to the backend:
+
+```bash
 stripe listen --forward-to localhost:8080/api/v1/payments/webhook
 ```
-Copy the signing secret it prints into `STRIPE_WEBHOOK_SECRET`.
 
-## Testing
+Put the emitted `whsec_...` value in `backend/.env` as `STRIPE_WEBHOOK_SECRET`, restart the backend, and use a Stripe test card in hosted Checkout. Checkout success is finalized by the signed webhook, not by trusting the browser redirect.
 
-```
+## Verification
+
+Backend:
+
+```bash
 cd backend
-./mvnw test                 # unit tests (Mockito) — no external services required
-./mvnw verify                # includes the full-context test; requires docker compose services running
+mvn spotless:check
+mvn clean verify
+mvn checkstyle:check spotbugs:check
 ```
 
-## Verification performed in this environment
+Frontend:
 
-This sandbox has no route to Maven Central, so the backend could not be compiled here — see the
-caveat below. The frontend **was** fully verified here: `npm install`, `npx tsc --noEmit`, `npx
-eslint .`, and `npm run build` (full production build: typecheck, lint, and static generation
-across all 11 routes) all pass cleanly against Next.js 15.5.18 / React 19. A `package-lock.json`
-generated from that verified install is included; regenerate `pnpm-lock.yaml` with `pnpm install`
-if you prefer pnpm (the Dockerfile uses pnpm, matching the blueprint's stack choice).
+```bash
+cd frontend
+corepack pnpm install --frozen-lockfile
+corepack pnpm audit --audit-level=moderate
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm test
+corepack pnpm build
+corepack pnpm exec playwright install chromium
+corepack pnpm e2e
+```
 
-One dependency was intentionally changed from the original blueprint during this verification:
-**Next.js 15.0.3 → 15.5.18**. `npm install` surfaced that 15.0.3 carries a critical, actively
-exploited RCE (CVE-2025-66478, CVSS 10.0) in the App Router's React Server Components protocol;
-15.5.18 is the patched release on the same maintenance-LTS line. This is the "OWASP Dependency-Check
-would have caught this" scenario the blueprint's CI gate exists for, just caught by hand here since
-the sandbox couldn't run the full pipeline.
+Infrastructure:
 
-## Known limitations
+```bash
+cd infra/terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
+```
 
-- **No edge-level admission control for truly extreme, instantaneous bursts.** The Redis-backed
-  reservation gate (see DESIGN.md, "Handling concurrent sales at scale") makes the stock-check
-  itself genuinely safe under very high concurrency, but one application tier still has finite
-  capacity to *accept* connections in the first place. A real Ticketmaster/Supreme-drop-scale event
-  needs a dedicated "virtual waiting room" service shedding load at the edge before requests reach
-  the app at all — that's a separate service, not something this checkout method can provide by
-  itself, and it's documented as the honest next layer rather than built here.
-- **Single Redis instance is a new single point of failure for checkout**, introduced by moving
-  the admission decision onto it. Redis Cluster/Sentinel is the production answer; nothing here
-  sets that up.
-- **Backend not compiled in this environment.** The sandbox that generated this code has no route
-  to Maven Central, so `mvn` could not actually be run here. The backend was written carefully
-  against the Spring Boot 3.3 / jjwt 0.12 / stripe-java 27 APIs, but **run `./mvnw clean verify`
-  locally before relying on it**, and expect to fix minor import/signature issues.
-- **Elasticsearch is not wired up.** `ProductSearchSyncListener` is a deliberate stub — it
-  consumes the real `ProductCatalogEvent` messages from RabbitMQ and logs what it would index,
-  so the event-driven seam is real and demoable even though the search backend itself (category +
-  price + a plain `ILIKE` keyword filter, via Postgres) is the MVP-scope substitute described in
-  `DESIGN.md`.
-- **No image upload pipeline.** The product form takes a raw image URL instead of a pre-signed S3
-  upload, to keep the demo runnable without cloud credentials.
-- **No email provider wired up.** `EmailTemplateService` logs what it would send instead of
-  calling a real SMTP/SES provider.
-- **Order fulfillment is simulated.** There's no shipping-carrier integration; `POST
-  /api/v1/admin/orders/{id}/deliver` marks an order `DELIVERED` directly so the verified-purchase
-  review flow can be demoed.
-- **Rate limiting is in-memory**, correct for a single instance only (documented in the code).
+The CI workflow runs the same gates, enforces an OSV dependency scan, optionally runs OWASP Dependency-Check when `NVD_API_KEY` is configured, and publishes multi-architecture GHCR images with provenance and SBOM attestations after main-branch verification.
 
-None of these are accidents — each is called out in `DESIGN.md` as a scoped-out extension point,
-which is exactly the story to tell an interviewer: what's real, what's stubbed, and why.
+## Production deployment
+
+The Terraform stack provisions two-AZ networking, an HTTPS ALB, WAF, private Fargate services, autoscaling, RDS PostgreSQL with RDS Proxy, clustered Valkey, clustered Amazon MQ, Secrets Manager, ECR, logs, and alarms. It intentionally does not create DNS or the Terraform state bucket because those are organization-level bootstrap resources.
+
+Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The default topology is resilient and intentionally expensive; use smaller, single-AZ resources only in disposable non-production environments.
+
+## Security and operational boundaries
+
+- Never use the example JWT or database credentials in a shared environment.
+- Admin users cannot self-register. Provision the first administrator through a controlled operational process.
+- Product media accepts bounded HTTPS URLs. A production merchandising system should replace this with malware-scanned, pre-signed object uploads and an image CDN.
+- Catalog keyword search currently uses PostgreSQL; the RabbitMQ indexing seam is ready for a dedicated search engine when relevance and query volume demand it.
+- Email delivery and carrier integrations are adapters, not active external integrations. Fulfillment is deliberately simulated in the operations console.
+- Stripe processes payment, but marketplace split payouts, seller KYC, tax registrations, and jurisdiction-specific compliance require a Stripe Connect and legal/compliance rollout.
+- The architecture supports horizontal scaling, but no honest system can claim “millions” from topology alone. Capacity targets must be proven with production-like load tests, failure injection, database sizing, and regional traffic measurements.

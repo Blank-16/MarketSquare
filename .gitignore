@@ -11,7 +11,11 @@ yarn-error.log
 pnpm-debug.log
 .pnpm-store/
 frontend/.next/
+frontend/playwright-report/
+frontend/test-results/
 frontend/out/
+frontend/package-lock.json
+*.tsbuildinfo
 
 # Java / Spring Boot
 backend/target/
@@ -40,3 +44,10 @@ logs/
 
 # Temp files
 tmp/
+
+# Terraform local state and providers
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
