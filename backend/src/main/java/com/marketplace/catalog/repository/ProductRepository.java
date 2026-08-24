@@ -4,6 +4,7 @@ import com.marketplace.catalog.entity.Product;
 import com.marketplace.catalog.entity.ProductStatus;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
+
+  @Query("select distinct p from Product p left join fetch p.images where p.id = :productId")
+  Optional<Product> findCartProductById(@Param("productId") UUID productId);
 
   @Query(
       "select p from Product p where p.status = 'PUBLISHED' "

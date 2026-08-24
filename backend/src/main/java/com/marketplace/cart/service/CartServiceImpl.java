@@ -66,7 +66,7 @@ public class CartServiceImpl implements CartService {
   public CartResponse addItem(UUID buyerId, UUID productId, UUID variantId, int quantity) {
     Product product =
         productRepository
-            .findById(productId)
+            .findCartProductById(productId)
             .orElseThrow(
                 () ->
                     new ResourceNotFoundException(
