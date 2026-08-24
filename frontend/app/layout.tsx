@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
@@ -29,12 +30,33 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div id="main-content" className="min-h-[65vh]">
             {children}
           </div>
-          <footer className="mt-14 bg-ink-950 text-white">
-            <div className="container-shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
+          <footer className="mt-16 overflow-hidden bg-ink-950 text-white">
+            <div className="container-shell border-b border-white/10 py-12 sm:py-16">
+              <p className="text-xs font-bold tracking-[0.2em] text-accent-400 uppercase">
+                Make room for something good
+              </p>
+              <div className="mt-4 grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+                <p className="display-title max-w-3xl text-4xl leading-[1.05] sm:text-5xl">
+                  The useful, the beautiful, and the hard to find—all in one square.
+                </p>
+                <div className="lg:justify-self-end">
+                  <p className="max-w-md text-sm leading-6 text-stone-300">
+                    Independent storefronts, clear choices, protected payments, and one dependable checkout.
+                  </p>
+                  <Link
+                    href="/#catalog"
+                    className="mt-5 inline-flex rounded-full bg-accent-400 px-5 py-2.5 text-sm font-black text-ink-950 hover:bg-accent-500"
+                  >
+                    Explore the market
+                  </Link>
+                </div>
+              </div>
+            </div>
+            <div className="container-shell grid gap-10 py-10 sm:grid-cols-2 lg:grid-cols-5">
               <div className="sm:col-span-2">
-                <p className="text-2xl font-black tracking-tight">MarketSquare</p>
-                <p className="mt-3 max-w-md text-sm leading-6 text-slate-300">
-                  A global marketplace built around clear prices, protected payments, and dependable delivery.
+                <p className="display-title text-3xl">MarketSquare</p>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-stone-400">
+                  A modern multi-seller marketplace for thoughtfully made everyday goods.
                 </p>
               </div>
               {[
@@ -65,7 +87,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               ].map(({ heading, links }) => (
                 <div key={heading}>
                   <p className="text-sm font-bold">{heading}</p>
-                  <ul className="mt-4 space-y-3 text-sm text-slate-300">
+                  <ul className="mt-4 space-y-3 text-sm text-stone-400">
                     {links.map(([label, href]) => (
                       <li key={label}>
                         <a href={href} className="hover:text-white">
@@ -77,8 +99,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 </div>
               ))}
             </div>
-            <div className="border-t border-white/10 py-5 text-center text-xs text-slate-400">
-              © {new Date().getFullYear()} MarketSquare. Stripe test-mode payments are used in this demo.
+            <div className="border-t border-white/10 py-5 text-center text-xs text-stone-400">
+              © {new Date().getFullYear()} MarketSquare. Stripe test-mode payments power this demo.
             </div>
           </footer>
         </Providers>

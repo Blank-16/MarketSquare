@@ -36,7 +36,10 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
   if (!seller.data) return null;
 
   return (
-    <section className="mt-6 rounded-lg border border-line bg-brand-50 p-4" aria-label="Seller information">
+    <section
+      className="mt-7 rounded-[1.5rem] border border-brand-100 bg-brand-50 p-5"
+      aria-label="Seller information"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold tracking-wider text-ink-500 uppercase">Sold by</p>
@@ -68,7 +71,7 @@ function ReviewForm({ productId }: { productId: string }) {
 
   return (
     <form
-      className="rounded-lg border border-line bg-slate-50 p-4"
+      className="rounded-[1.25rem] border border-line bg-canvas p-5"
       onSubmit={(event) => {
         event.preventDefault();
         mutation.mutate();
@@ -192,9 +195,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         / <span className="text-ink-700">{item.title}</span>
       </nav>
 
-      <div className="surface-card grid overflow-hidden rounded-xl lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section className="border-b border-line bg-white p-4 sm:p-7 lg:border-r lg:border-b-0">
-          <div className="relative aspect-square overflow-hidden rounded-lg bg-white">
+      <div className="surface-card grid overflow-hidden rounded-[2rem] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="border-b border-line bg-[#ecebe5] p-4 sm:p-7 lg:border-r lg:border-b-0">
+          <div className="relative aspect-square overflow-hidden rounded-[1.5rem] bg-white">
             <Image
               src={activeImageUrl}
               alt={item.title}
@@ -222,10 +225,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </section>
 
         <section className="p-5 sm:p-8">
-          <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">
-            {item.brand || item.categoryName}
-          </p>
-          <h1 className="mt-2 text-2xl leading-tight font-black sm:text-3xl">{item.title}</h1>
+          <p className="eyebrow">{item.brand || item.categoryName}</p>
+          <h1 className="display-title mt-3 text-3xl leading-tight sm:text-4xl">{item.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="flex items-center gap-1 rounded bg-success-500 px-2 py-1 font-bold text-white">
               {averageRating ? averageRating.toFixed(1) : "New"}
@@ -239,8 +240,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </span>
           </div>
 
-          <div className="mt-6 border-y border-line py-5">
-            <p className="text-xs font-bold text-success-500">Special marketplace price</p>
+          <div className="mt-6 rounded-[1.5rem] bg-canvas p-5">
+            <p className="text-[10px] font-black tracking-widest text-success-500 uppercase">Market price</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-3">
               <span className="text-3xl font-black">{money(price)}</span>
               {compareAtPrice && (
@@ -266,7 +267,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                       setSelectedVariantId(variant.id);
                       setQuantity(1);
                     }}
-                    className={`min-w-28 rounded-md border px-4 py-3 text-left text-sm ${selectedVariant?.id === variant.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100" : "border-line bg-white"} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-ink-500`}
+                    className={`min-w-28 rounded-2xl border px-4 py-3 text-left text-sm ${selectedVariant?.id === variant.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100" : "border-line bg-white"} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-ink-500`}
                   >
                     <span className="block font-bold">{variant.name}</span>
                     <span className="mt-0.5 block text-xs">
@@ -295,7 +296,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               value={quantity}
               disabled={!inStock}
               onChange={(event) => setQuantity(Number(event.target.value))}
-              className="h-12 rounded-md border border-line bg-white px-4 font-bold"
+              className="h-12 rounded-full border border-line bg-white px-4 font-bold"
             >
               {Array.from({ length: Math.min(selectedVariant?.stockQuantity ?? 1, 10) }, (_, index) => (
                 <option key={index + 1} value={index + 1}>
@@ -308,7 +309,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 type="button"
                 onClick={() => addToCart.mutate()}
                 disabled={!inStock || addToCart.isPending}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-accent-400 px-6 font-black text-ink-950 hover:bg-accent-500 disabled:bg-slate-300"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent-400 px-6 font-black text-ink-950 hover:bg-accent-500 disabled:bg-slate-300"
               >
                 <ShoppingCart aria-hidden="true" size={20} />{" "}
                 {addToCart.isPending ? "Adding…" : inStock ? "Add to cart" : "Out of stock"}
@@ -316,7 +317,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             ) : (
               <Link
                 href={`/login?next=/products/${id}`}
-                className="flex h-12 flex-1 items-center justify-center rounded-md bg-brand-600 px-6 font-black text-white"
+                className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand-600 px-6 font-black text-white"
               >
                 Sign in to buy
               </Link>
@@ -326,7 +327,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               aria-label={wishlist.isWishlisted(id) ? "Remove from wishlist" : "Add to wishlist"}
               aria-pressed={wishlist.isWishlisted(id)}
               onClick={() => wishlist.toggle(id)}
-              className="grid h-12 w-12 place-items-center rounded-md border border-line bg-white text-danger-500"
+              className="grid h-12 w-12 place-items-center rounded-full border border-line bg-white text-danger-500"
             >
               <Heart
                 aria-hidden="true"
@@ -369,8 +370,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </section>
       </div>
 
-      <section className="surface-card mt-6 rounded-xl p-5 sm:p-8">
-        <h2 className="text-xl font-black">Product details</h2>
+      <section className="surface-card mt-6 rounded-[2rem] p-5 sm:p-8">
+        <p className="eyebrow">Inside the listing</p>
+        <h2 className="display-title mt-2 text-3xl">Product details</h2>
         <p className="mt-4 max-w-4xl whitespace-pre-line text-sm leading-7 text-ink-700">
           {item.description}
         </p>
@@ -388,11 +390,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         )}
       </section>
 
-      <section id="reviews" className="surface-card mt-6 scroll-mt-36 rounded-xl p-5 sm:p-8">
+      <section id="reviews" className="surface-card mt-6 scroll-mt-36 rounded-[2rem] p-5 sm:p-8">
         <div className="mb-5 flex items-end justify-between">
           <div>
-            <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Customer feedback</p>
-            <h2 className="mt-1 text-xl font-black">Ratings & reviews</h2>
+            <p className="eyebrow">Customer feedback</p>
+            <h2 className="display-title mt-2 text-3xl">Ratings & reviews</h2>
           </div>
           <p className="text-sm font-bold">
             {averageRating ? `${averageRating.toFixed(1)} / 5` : "No ratings yet"}

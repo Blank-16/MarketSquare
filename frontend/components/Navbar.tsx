@@ -1,16 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, LogOut, Menu, Search, ShoppingCart, Store, UserRound } from "lucide-react";
+import { BadgePercent, Heart, LogOut, Menu, Search, ShoppingBag, Store, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { cartService } from "@/services/cartService";
-import { authService } from "@/services/authService";
 import { cartItemCount } from "@/lib/commerce";
+import { authService } from "@/services/authService";
+import { cartService } from "@/services/cartService";
 
-const categories = ["Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
+const categoryLinks = [
+  { label: "Home & Living", slug: "home-living" },
+  { label: "Jewelry", slug: "jewelry-accessories" },
+  { label: "Art & Collectibles", slug: "art-collectibles" },
+  { label: "Craft Supplies", slug: "craft-supplies" },
+];
 
 export function Navbar() {
   const router = useRouter();
@@ -51,115 +56,147 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 shadow-sm">
-      <div className="bg-ink-950 py-2 text-center text-xs font-medium text-white">
-        Free standard shipping over $50 · Easy 30-day returns
-      </div>
-      <div className="bg-brand-600 text-white">
-        <div className="container-shell flex h-[72px] items-center gap-3 lg:gap-6">
-          <button
-            type="button"
-            aria-label="Toggle categories"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-            className="rounded-md p-2 hover:bg-white/10 lg:hidden"
-          >
-            <Menu aria-hidden="true" />
-          </button>
-          <Link href="/" className="shrink-0 text-xl font-black tracking-tight sm:text-2xl">
-            Market<span className="text-accent-400">Square</span>
-          </Link>
-          <form
-            onSubmit={submitSearch}
-            role="search"
-            className="order-last flex w-full basis-full sm:order-none sm:basis-auto"
-          >
-            <label htmlFor="site-search" className="sr-only">
-              Search products
-            </label>
-            <input
-              id="site-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search products, brands and categories"
-              className="h-11 min-w-0 flex-1 rounded-l-md border-0 bg-white px-4 text-sm text-ink-950 placeholder:text-ink-500 focus:ring-0"
-            />
-            <button
-              type="submit"
-              className="grid h-11 w-12 place-items-center rounded-r-md bg-accent-400 text-ink-950 hover:bg-accent-500"
-            >
-              <Search aria-hidden="true" size={20} />
-              <span className="sr-only">Search</span>
-            </button>
-          </form>
-          <nav aria-label="Account navigation" className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            <Link
-              href={email ? "/orders" : "/login"}
-              className="hidden rounded-md px-3 py-2 text-sm font-semibold hover:bg-white/10 md:flex md:items-center md:gap-2"
-            >
-              <UserRound aria-hidden="true" size={20} />
-              <span>{email ? "Account" : "Sign in"}</span>
-            </Link>
-            {email && (
-              <button
-                type="button"
-                aria-label="Sign out"
-                disabled={signingOut}
-                onClick={() => void signOut()}
-                className="rounded-md p-2 hover:bg-white/10 disabled:opacity-50"
-              >
-                <LogOut aria-hidden="true" size={20} />
-              </button>
-            )}
-            <Link href="/wishlist" aria-label="Wishlist" className="rounded-md p-2 hover:bg-white/10">
-              <Heart aria-hidden="true" size={21} />
-            </Link>
-            <Link
-              href="/cart"
-              aria-label={`Cart with ${cartCount} items`}
-              className="relative rounded-md p-2 hover:bg-white/10"
-            >
-              <ShoppingCart aria-hidden="true" size={22} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1 text-[10px] font-black text-ink-950">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              )}
-            </Link>
-          </nav>
+    <header className="sticky top-0 z-50 border-b border-line bg-surface/95 shadow-[0_8px_30px_rgb(23_34_28/6%)] backdrop-blur-xl">
+      <div className="bg-ink-950 text-white">
+        <div className="container-shell flex min-h-8 items-center justify-center gap-3 py-1.5 text-center text-[11px] font-bold tracking-wide sm:justify-between">
+          <p className="flex items-center gap-2">
+            <BadgePercent aria-hidden="true" size={14} className="text-accent-400" />
+            WELCOME10 takes 10% off your first $25+ order
+          </p>
+          <p className="hidden text-stone-300 sm:block">Free standard shipping over $50</p>
         </div>
       </div>
-      <div className={`${menuOpen ? "block" : "hidden"} border-b border-line bg-white lg:block`}>
-        <div className="container-shell flex flex-col items-start gap-1 py-2 text-sm lg:h-11 lg:flex-row lg:items-center lg:gap-7 lg:py-0">
-          <Link href="/" className="flex items-center gap-2 px-2 py-2 font-bold text-brand-700">
-            <Menu aria-hidden="true" size={17} /> All categories
+
+      <div className="container-shell flex flex-wrap items-center gap-3 py-3 lg:flex-nowrap lg:gap-6">
+        <button
+          type="button"
+          aria-label="Toggle categories"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-white hover:border-brand-500 lg:hidden"
+        >
+          {menuOpen ? <X aria-hidden="true" size={19} /> : <Menu aria-hidden="true" size={19} />}
+        </button>
+
+        <Link href="/" className="group flex shrink-0 items-center gap-2" aria-label="MarketSquare home">
+          <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-accent-400 text-lg font-black text-ink-950 transition-transform group-hover:-rotate-3">
+            M
+          </span>
+          <span className="display-title text-xl leading-none sm:text-2xl">
+            Market<span className="text-brand-600">Square</span>
+          </span>
+        </Link>
+
+        <form
+          onSubmit={submitSearch}
+          role="search"
+          className="order-3 flex w-full overflow-hidden rounded-2xl border border-line bg-canvas focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 lg:order-none lg:flex-1"
+        >
+          <label htmlFor="site-search" className="sr-only">
+            Search products
+          </label>
+          <Search aria-hidden="true" className="ml-4 self-center text-ink-500" size={19} />
+          <input
+            id="site-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search lamps, prints, jewelry, craft kits…"
+            className="h-12 min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-ink-950 outline-none placeholder:text-ink-500"
+          />
+          <button
+            type="submit"
+            className="m-1.5 rounded-xl bg-brand-600 px-4 text-xs font-black text-white hover:bg-brand-700 sm:px-5"
+          >
+            Search
+          </button>
+        </form>
+
+        <nav aria-label="Account navigation" className="ml-auto flex shrink-0 items-center gap-1.5">
+          <Link
+            href={email ? "/orders" : "/login"}
+            className="flex h-10 items-center gap-2 rounded-full border border-transparent px-2.5 text-sm font-bold hover:border-line hover:bg-white sm:px-3"
+          >
+            <UserRound aria-hidden="true" size={19} />
+            <span className="hidden xl:inline">{email ? "Account" : "Sign in"}</span>
           </Link>
-          {categories.map((category) => (
-            <Link
-              key={category}
-              href={`/?q=${encodeURIComponent(category)}`}
-              className="px-2 py-2 font-medium text-ink-700 hover:text-brand-600"
+          {email && (
+            <button
+              type="button"
+              aria-label="Sign out"
+              disabled={signingOut}
+              onClick={() => void signOut()}
+              className="grid h-10 w-10 place-items-center rounded-full hover:bg-white disabled:opacity-50"
             >
-              {category}
+              <LogOut aria-hidden="true" size={18} />
+            </button>
+          )}
+          <Link
+            href="/wishlist"
+            aria-label="Wishlist"
+            className="grid h-10 w-10 place-items-center rounded-full hover:bg-white"
+          >
+            <Heart aria-hidden="true" size={20} />
+          </Link>
+          <Link
+            href="/cart"
+            aria-label={`Cart with ${cartCount} items`}
+            className="relative flex h-10 items-center gap-2 rounded-full bg-brand-600 px-3 text-white hover:bg-brand-700 sm:px-4"
+          >
+            <ShoppingBag aria-hidden="true" size={19} />
+            <span className="hidden text-sm font-black sm:inline">Cart</span>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1 text-[10px] font-black text-ink-950 ring-2 ring-surface">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+          </Link>
+        </nav>
+      </div>
+
+      <div className={`${menuOpen ? "block" : "hidden"} border-t border-line lg:block`}>
+        <div className="container-shell flex flex-col items-start gap-1 py-2 text-sm lg:h-11 lg:flex-row lg:items-center lg:gap-1 lg:py-0">
+          <Link
+            href="/#categories"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2 rounded-full px-3 py-2 font-black text-brand-700 hover:bg-brand-50"
+          >
+            <Menu aria-hidden="true" size={16} /> Shop all
+          </Link>
+          {categoryLinks.map((category) => (
+            <Link
+              key={category.slug}
+              href={`/?category=${category.slug}#catalog`}
+              onClick={() => setMenuOpen(false)}
+              className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+            >
+              {category.label}
             </Link>
           ))}
+          <Link
+            href="/#catalog"
+            onClick={() => setMenuOpen(false)}
+            className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+          >
+            New arrivals
+          </Link>
           {role !== "ADMIN" && (
             <Link
               href={role === "SELLER" ? "/seller/dashboard" : "/register"}
-              className="flex items-center gap-2 px-2 py-2 font-semibold text-ink-700 lg:ml-auto"
+              className="flex items-center gap-2 rounded-full px-3 py-2 font-bold text-brand-700 hover:bg-brand-50 lg:ml-auto"
             >
-              <Store aria-hidden="true" size={17} />{" "}
+              <Store aria-hidden="true" size={17} />
               {role === "SELLER" ? "Seller center" : "Sell on MarketSquare"}
             </Link>
           )}
           {role === "ADMIN" && (
-            <Link href="/admin" className="px-2 py-2 font-bold text-brand-700 lg:ml-auto">
+            <Link href="/admin" className="rounded-full px-3 py-2 font-black text-brand-700 lg:ml-auto">
               Admin console
             </Link>
           )}
         </div>
       </div>
+
       {signOutError && (
         <p role="alert" className="bg-red-50 px-4 py-2 text-center text-xs font-semibold text-danger-500">
           Sign out failed. Please try again.

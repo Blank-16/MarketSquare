@@ -33,26 +33,26 @@ export default function LoginPage() {
 
   return (
     <main className="container-shell py-10 sm:py-16">
-      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl shadow-float md:grid-cols-[0.9fr_1.1fr]">
-        <section className="hidden bg-gradient-to-br from-brand-700 to-[#301876] p-10 text-white md:flex md:flex-col md:justify-between">
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[2rem] border border-line shadow-float md:grid-cols-[0.9fr_1.1fr]">
+        <section className="paper-grid hidden bg-brand-700 p-10 text-white md:flex md:flex-col md:justify-between">
           <div>
-            <p className="text-2xl font-black">
+            <p className="display-title text-3xl">
               Market<span className="text-accent-400">Square</span>
             </p>
-            <h1 className="mt-14 text-4xl leading-tight font-black">Welcome back to better shopping.</h1>
-            <p className="mt-4 leading-7 text-blue-100">
+            <h1 className="display-title mt-14 text-5xl leading-[1.05]">Welcome back to the square.</h1>
+            <p className="mt-5 leading-7 text-brand-100">
               Track orders, manage returns, save products, and check out faster from your account.
             </p>
           </div>
-          <p className="flex items-center gap-2 text-sm text-blue-100">
+          <p className="flex items-center gap-2 text-sm text-brand-100">
             <ShieldCheck aria-hidden="true" size={18} /> Protected sessions and secure payments
           </p>
         </section>
-        <section className="bg-white p-6 sm:p-10">
+        <section className="bg-surface p-6 sm:p-10">
           <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-600">
             <LockKeyhole aria-hidden="true" />
           </div>
-          <h2 className="mt-5 text-3xl font-black">Sign in</h2>
+          <h2 className="display-title mt-5 text-4xl">Sign in</h2>
           <p className="mt-2 text-sm text-ink-500">Use your MarketSquare buyer, seller, or admin account.</p>
           <form onSubmit={submit} className="mt-8 space-y-5">
             <label className="block text-sm font-bold" htmlFor="email">
@@ -87,7 +87,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="h-12 w-full rounded-md bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
+              className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
             >
               {submitting ? "Signing in…" : "Sign in securely"}
             </button>

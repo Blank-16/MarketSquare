@@ -6,6 +6,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 }
 
 const localServerUrl = `http://127.0.0.1:${port}`;
+const externalBaseUrl = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,14 +14,16 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? localServerUrl,
+    baseURL: externalBaseUrl ?? localServerUrl,
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `node_modules/.bin/next start --hostname 127.0.0.1 --port ${port}`,
-    url: localServerUrl,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: externalBaseUrl
+    ? undefined
+    : {
+        command: `node_modules/.bin/next start --hostname 127.0.0.1 --port ${port}`,
+        url: localServerUrl,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
 });

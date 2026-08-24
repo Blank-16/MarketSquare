@@ -34,9 +34,9 @@ export default function RegisterPage() {
 
   return (
     <main className="container-shell py-10 sm:py-16">
-      <div className="mx-auto max-w-xl rounded-2xl bg-white p-6 shadow-float sm:p-10">
-        <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Join MarketSquare</p>
-        <h1 className="mt-2 text-3xl font-black">Create your account</h1>
+      <div className="mx-auto max-w-xl rounded-[2rem] border border-line bg-surface p-6 shadow-float sm:p-10">
+        <p className="eyebrow">Join MarketSquare</p>
+        <h1 className="display-title mt-3 text-4xl">Create your account</h1>
         <p className="mt-2 text-sm text-ink-500">Start shopping or open a marketplace store.</p>
         <form onSubmit={submit} className="mt-7 space-y-5">
           <fieldset>
@@ -50,7 +50,7 @@ export default function RegisterPage() {
               ).map(({ value, title, body, icon: Icon }) => (
                 <label
                   key={value}
-                  className={`cursor-pointer rounded-lg border p-4 ${role === value ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100" : "border-line"}`}
+                  className={`cursor-pointer rounded-[1.25rem] border p-4 ${role === value ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100" : "border-line"}`}
                 >
                   <input
                     type="radio"
@@ -104,7 +104,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-12 w-full rounded-md bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
+            className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {submitting ? "Creating account…" : "Create account"}
           </button>
