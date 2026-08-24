@@ -65,6 +65,18 @@ Services:
 - OpenAPI UI: `http://localhost:8080/swagger-ui.html`
 - RabbitMQ management: `http://localhost:15672` (`marketplace` / `marketplace`)
 
+Docker Compose also loads an isolated demo catalog with 40 products across the four categories and
+six approved sellers. The demo accounts all use the local-only password `Demo@12345`:
+
+- Buyer: `buyer@demo.marketsquare.local`
+- Admin: `admin@demo.marketsquare.local`
+- Sellers: `hearth@demo.marketsquare.local`, `northstar@demo.marketsquare.local`,
+  `aurelia@demo.marketsquare.local`, `silverline@demo.marketsquare.local`,
+  `canvas@demo.marketsquare.local`, and `makers@demo.marketsquare.local`
+
+The regular application configuration excludes the demo Flyway location, so these accounts and
+listings are not created in production deployments.
+
 For iterative development, start `postgres`, `redis`, and `rabbitmq` with Compose, then run:
 
 ```bash
