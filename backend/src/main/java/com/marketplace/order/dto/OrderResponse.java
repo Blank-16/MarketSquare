@@ -19,5 +19,9 @@ public record OrderResponse(
     String shippingName,
     String shippingAddress,
     String trackingNumber,
+    Instant deliveredAt,
+    Instant returnEligibleUntil,
+    boolean cancellable,
+    boolean returnable,
     String checkoutUrl,
     Instant createdAt) {}

@@ -2,11 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgePercent, Boxes, ShieldCheck, Store, Truck } from "lucide-react";
+import { BadgePercent, Boxes, LifeBuoy, ShieldCheck, Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { orderService } from "@/services/orderService";
 import { promotionService } from "@/services/promotionService";
 import { sellerService } from "@/services/sellerService";
+import { supportService } from "@/services/supportService";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { ApiError } from "@/types/api-error";
 import type { PromotionPayload } from "@/types/promotion";
@@ -19,6 +20,7 @@ export default function AdminPage() {
   const role = useAuthStore((state) => state.role);
   const queryClient = useQueryClient();
   const [tracking, setTracking] = useState<Record<string, string>>({});
+  const [supportReplies, setSupportReplies] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
   const [promotion, setPromotion] = useState<{
     code: string;
@@ -42,6 +44,11 @@ export default function AdminPage() {
   const promotions = useQuery({
     queryKey: ["admin-promotions"],
     queryFn: promotionService.list,
+    enabled: role === "ADMIN",
+  });
+  const supportTickets = useQuery({
+    queryKey: ["admin-support-tickets"],
+    queryFn: () => supportService.listAdmin(),
     enabled: role === "ADMIN",
   });
   const refresh = (key: string) => void queryClient.invalidateQueries({ queryKey: [key] });
@@ -87,6 +94,15 @@ export default function AdminPage() {
     onSuccess: () => refresh("admin-promotions"),
     onError: handleError,
   });
+  const replyToSupport = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "IN_PROGRESS" | "RESOLVED" }) =>
+      supportService.reply(id, supportReplies[id]?.trim() ?? "", status),
+    onSuccess: (_, variables) => {
+      setSupportReplies((current) => ({ ...current, [variables.id]: "" }));
+      refresh("admin-support-tickets");
+    },
+    onError: handleError,
+  });
 
   function handleError(cause: Error) {
     setError(cause instanceof ApiError ? cause.message : "The operation could not be completed.");
@@ -129,7 +145,7 @@ export default function AdminPage() {
         <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Operations</p>
         <h1 className="mt-1 text-3xl font-black">Marketplace admin</h1>
       </div>
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
+      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="surface-card rounded-lg p-5">
           <Store className="text-brand-600" />
           <p className="mt-3 text-2xl font-black">{sellers.data?.totalElements ?? 0}</p>
@@ -144,6 +160,13 @@ export default function AdminPage() {
           <BadgePercent className="text-success-500" />
           <p className="mt-3 text-2xl font-black">{money(capturedValue)}</p>
           <p className="text-xs font-bold text-ink-500">Captured order value</p>
+        </div>
+        <div className="surface-card rounded-lg p-5">
+          <LifeBuoy className="text-accent-500" />
+          <p className="mt-3 text-2xl font-black">
+            {supportTickets.data?.content.filter((ticket) => ticket.status !== "RESOLVED").length ?? 0}
+          </p>
+          <p className="text-xs font-bold text-ink-500">Open support cases shown</p>
         </div>
       </section>
       {error && (
@@ -286,6 +309,78 @@ export default function AdminPage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="surface-card mt-6 rounded-xl p-5">
+        <div>
+          <h2 className="text-xl font-black">Customer support</h2>
+          <p className="text-xs text-ink-500">
+            Review account-linked requests and publish a reply to the customer.
+          </p>
+        </div>
+        <div className="mt-5 divide-y divide-line">
+          {supportTickets.data?.content.map((ticket) => (
+            <article
+              key={ticket.id}
+              className="grid gap-4 py-5 first:pt-0 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-black tracking-wider uppercase">
+                  <span className="text-brand-700">{ticket.category}</span>
+                  <span className="text-ink-500">#{ticket.id.slice(0, 8)}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-ink-700">
+                    {ticket.status.replaceAll("_", " ")}
+                  </span>
+                </div>
+                <h3 className="mt-2 font-black">{ticket.subject}</h3>
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-500">{ticket.message}</p>
+                {ticket.orderId && (
+                  <p className="mt-2 font-mono text-xs text-ink-500">Order #{ticket.orderId.slice(0, 8)}</p>
+                )}
+                {ticket.adminResponse && (
+                  <p className="mt-3 rounded-lg bg-brand-50 p-3 text-sm leading-6">
+                    <strong className="text-brand-700">Current reply:</strong> {ticket.adminResponse}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-bold">
+                  Reply
+                  <textarea
+                    rows={4}
+                    maxLength={5000}
+                    value={supportReplies[ticket.id] ?? ""}
+                    onChange={(event) =>
+                      setSupportReplies((current) => ({ ...current, [ticket.id]: event.target.value }))
+                    }
+                    className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm font-normal"
+                  />
+                </label>
+                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={!supportReplies[ticket.id]?.trim() || replyToSupport.isPending}
+                    onClick={() => replyToSupport.mutate({ id: ticket.id, status: "IN_PROGRESS" })}
+                    className="rounded border border-line px-3 py-2 text-xs font-bold disabled:opacity-40"
+                  >
+                    Reply & keep open
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!supportReplies[ticket.id]?.trim() || replyToSupport.isPending}
+                    onClick={() => replyToSupport.mutate({ id: ticket.id, status: "RESOLVED" })}
+                    className="rounded bg-brand-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
+                  >
+                    Reply & resolve
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+          {supportTickets.data?.content.length === 0 && (
+            <p className="py-8 text-center text-sm text-ink-500">No customer support cases.</p>
+          )}
         </div>
       </section>
 

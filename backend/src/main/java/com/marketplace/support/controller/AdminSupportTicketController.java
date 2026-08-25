@@ -1,0 +1,38 @@
+package com.marketplace.support.controller;
+
+import com.marketplace.support.dto.SupportTicketReplyRequest;
+import com.marketplace.support.dto.SupportTicketResponse;
+import com.marketplace.support.service.SupportTicketService;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/admin/support/tickets")
+public class AdminSupportTicketController {
+
+  private final SupportTicketService ticketService;
+
+  public AdminSupportTicketController(SupportTicketService ticketService) {
+    this.ticketService = ticketService;
+  }
+
+  @GetMapping
+  public Page<SupportTicketResponse> list(@PageableDefault(size = 30) Pageable pageable) {
+    return ticketService.findAll(pageable);
+  }
+
+  @PatchMapping("/{ticketId}")
+  public SupportTicketResponse respond(
+      @PathVariable UUID ticketId, @Valid @RequestBody SupportTicketReplyRequest request) {
+    return ticketService.respond(ticketId, request);
+  }
+}

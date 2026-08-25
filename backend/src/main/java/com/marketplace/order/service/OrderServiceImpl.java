@@ -28,6 +28,7 @@ import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.payment.service.StripeCheckoutResult;
 import com.marketplace.payment.service.StripeCheckoutService;
 import com.marketplace.seller.repository.SellerRepository;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -261,9 +262,13 @@ public class OrderServiceImpl implements OrderService {
     transactionTemplate.executeWithoutResult(
         status -> {
           Order order = findOwnedOrder(orderId, buyerId);
-          if (!order.requestReturn()) {
-            throw new ConflictException(
-                "RETURN_NOT_ALLOWED", "Only delivered orders can be returned");
+          Instant requestedAt = Instant.now();
+          if (!order.requestReturn(requestedAt)) {
+            String message =
+                order.getStatus() == OrderStatus.DELIVERED
+                    ? "The 30-day return window for this order has closed"
+                    : "Only delivered orders can be returned";
+            throw new ConflictException("RETURN_NOT_ALLOWED", message);
           }
           publishStatusChanged(order);
         });
@@ -537,6 +542,10 @@ public class OrderServiceImpl implements OrderService {
         order.getShippingName(),
         order.getShippingAddress(),
         order.getTrackingNumber(),
+        order.getDeliveredAt(),
+        order.getReturnEligibleUntil(),
+        order.canCancelByBuyer(),
+        order.canRequestReturn(Instant.now()),
         checkoutUrl,
         order.getCreatedAt());
   }
@@ -574,6 +583,10 @@ public class OrderServiceImpl implements OrderService {
         order.getShippingName(),
         order.getShippingAddress(),
         order.getTrackingNumber(),
+        order.getDeliveredAt(),
+        order.getReturnEligibleUntil(),
+        false,
+        false,
         null,
         order.getCreatedAt());
   }

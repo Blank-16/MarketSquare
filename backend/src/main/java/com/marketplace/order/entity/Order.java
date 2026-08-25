@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Entity
 @Table(name = "orders")
 public class Order {
+
+  private static final long RETURN_WINDOW_DAYS = 30;
 
   @Id @GeneratedValue private UUID id;
 
@@ -60,6 +63,9 @@ public class Order {
 
   @Column(name = "tracking_number", length = 120)
   private String trackingNumber;
+
+  @Column(name = "delivered_at")
+  private Instant deliveredAt;
 
   @Column(name = "stripe_payment_intent_id")
   private String stripeSessionId;
@@ -183,6 +189,7 @@ public class Order {
       throw new IllegalStateException("Only an active fulfillment can be delivered");
     }
     status = OrderStatus.DELIVERED;
+    deliveredAt = Instant.now();
   }
 
   public void markProcessing() {
@@ -208,12 +215,22 @@ public class Order {
     return true;
   }
 
-  public boolean requestReturn() {
-    if (status != OrderStatus.DELIVERED) {
+  public boolean requestReturn(Instant requestedAt) {
+    if (!canRequestReturn(requestedAt)) {
       return false;
     }
     status = OrderStatus.RETURN_REQUESTED;
     return true;
+  }
+
+  public boolean canCancelByBuyer() {
+    return status == OrderStatus.PENDING || status == OrderStatus.CONFIRMED;
+  }
+
+  public boolean canRequestReturn(Instant requestedAt) {
+    return status == OrderStatus.DELIVERED
+        && deliveredAt != null
+        && !requestedAt.isAfter(deliveredAt.plus(RETURN_WINDOW_DAYS, ChronoUnit.DAYS));
   }
 
   public void markReturned() {
@@ -280,6 +297,14 @@ public class Order {
 
   public String getTrackingNumber() {
     return trackingNumber;
+  }
+
+  public Instant getDeliveredAt() {
+    return deliveredAt;
+  }
+
+  public Instant getReturnEligibleUntil() {
+    return deliveredAt == null ? null : deliveredAt.plus(RETURN_WINDOW_DAYS, ChronoUnit.DAYS);
   }
 
   public String getStripeSessionId() {

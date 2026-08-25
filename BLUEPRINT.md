@@ -9,17 +9,19 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Responsive catalog home, category discovery, search, filters, sorting, and pagination
 - [x] Product detail gallery, price/offer display, SKU selection, availability, and reviews
 - [x] Account registration and login with persistent refresh sessions
+- [x] Account center, address-book management, password rotation, and global session revocation
 - [x] Wishlist and Redis-backed cart
 - [x] Saved shipping addresses and standard/express delivery selection
 - [x] Promotion codes and transparent order totals
 - [x] Stripe-hosted test checkout and signed-webhook confirmation
 - [x] Order history, status timeline, tracking, cancellation, and return request
 - [ ] Localized catalog content and currency presentation beyond Stripe Adaptive Pricing
-- [ ] Customer support case management
+- [x] Account-linked customer support cases and administrator replies
 
 ### Seller experience
 
 - [x] Seller profile onboarding and administrator approval
+- [x] Public approved-seller directory and seller-scoped storefronts
 - [x] Draft product and multi-SKU variant management
 - [x] Price, compare-at price, attributes, inventory, and HTTPS media links
 - [x] Publish/archive workflow
@@ -32,9 +34,11 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Seller approval and suspension
 - [x] Promotion creation and activation
 - [x] Processing, shipment tracking, delivery, return acceptance, and refund controls
+- [x] Persisted delivery time and server-enforced 30-day return eligibility
 - [x] Order/payment audit snapshots and correlation IDs
 - [ ] Fraud-review queue and policy engine
-- [ ] Customer-service tooling and carrier integrations
+- [x] Customer-service case queue and account-visible replies
+- [ ] Carrier integrations and outbound support notifications
 
 ## Engineering scope
 
@@ -44,6 +48,7 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Short access JWTs and hashed, rotating refresh sessions
 - [x] Access/refresh token-type separation
 - [x] Case-normalized email identity and strong password bounds
+- [x] Authenticated password change with refresh-session revocation
 - [x] HttpOnly/Secure/SameSite cookies and cookie-mutation origin checks
 - [x] Distributed endpoint rate limiting
 - [x] Bounded request validation, pagination, and product URL/SKU validation

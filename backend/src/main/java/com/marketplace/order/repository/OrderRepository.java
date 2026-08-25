@@ -18,6 +18,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
   Page<Order> findByBuyerIdAndStatus(UUID buyerId, OrderStatus status, Pageable pageable);
 
+  boolean existsByIdAndBuyerId(UUID id, UUID buyerId);
+
   @Query(
       "select distinct o from Order o join o.items i where i.sellerId = :sellerId order by o.createdAt desc")
   Page<Order> findBySellerId(@Param("sellerId") UUID sellerId, Pageable pageable);

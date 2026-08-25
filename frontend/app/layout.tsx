@@ -64,6 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   heading: "Shop",
                   links: [
                     ["Browse products", "/"],
+                    ["Storefronts", "/stores"],
                     ["Wishlist", "/wishlist"],
                     ["Shopping cart", "/cart"],
                   ],
@@ -72,8 +73,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   heading: "Support",
                   links: [
                     ["Order tracking", "/orders"],
-                    ["Returns", "/orders"],
-                    ["Your account", "/orders"],
+                    ["Shipping & returns", "/help#shipping-returns"],
+                    ["Payments & protection", "/help#payments"],
+                    ["Help center", "/help"],
+                    ["Your account", "/account"],
                   ],
                 },
                 {

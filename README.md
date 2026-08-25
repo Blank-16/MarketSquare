@@ -6,12 +6,14 @@ The implementation is a modular monolith. This keeps transactions and operations
 
 ## Capabilities
 
-- Product discovery with keyword, category, price, sorting, pagination, popular-product shelves, galleries, brands, and SKU variants.
+- Product discovery across titles, brands, descriptions, and categories with price filters, bounded sorting, pagination, popular-product shelves, galleries, and SKU variants.
+- Public approved-seller directory and storefronts with seller-scoped catalogs, reputation, and fulfillment history.
 - Redis-backed carts, quantity management, wishlists, promotion codes, shipping choices, and saved addresses.
 - Stripe Checkout Sessions with idempotency keys, Adaptive Pricing, signed webhooks, optional automatic tax, and refund tracking.
-- Order lifecycle from pending payment through confirmation, processing, shipping, delivery, returns, cancellation, and refund.
-- Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, and seller-scoped fulfillment views.
-- Admin seller moderation, promotions, fulfillment, returns, and refunds.
+- Order lifecycle from pending payment through confirmation, processing, shipping, delivery, enforceable 30-day returns, cancellation, and refund.
+- Buyer account center with address-book management, password rotation, session revocation, and account-linked support cases.
+- Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, public storefronts, and seller-scoped fulfillment views.
+- Admin seller moderation, promotions, fulfillment, returns, refunds, and customer-support replies.
 - Rotating, hashed refresh sessions; short-lived JWT access tokens; role-based authorization; origin protection; and distributed Redis rate limits.
 - Transactional outbox delivery to RabbitMQ with publisher confirms, retry backoff, dead-letter state, and replica-safe row claiming.
 - Prometheus metrics, structured correlation IDs, graceful shutdown, health checks, immutable container images, and CI security gates.
@@ -148,6 +150,6 @@ Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The
 - Admin users cannot self-register. Provision the first administrator through a controlled operational process.
 - Product media accepts bounded HTTPS URLs. A production merchandising system should replace this with malware-scanned, pre-signed object uploads and an image CDN.
 - Catalog keyword search currently uses PostgreSQL; the RabbitMQ indexing seam is ready for a dedicated search engine when relevance and query volume demand it.
-- Email delivery and carrier integrations are adapters, not active external integrations. Fulfillment is deliberately simulated in the operations console.
+- Support replies are available in the authenticated account. Email delivery and carrier integrations are adapters, not active external integrations, so outbound email and fulfillment remain deliberately simulated.
 - Stripe processes payment, but marketplace split payouts, seller KYC, tax registrations, and jurisdiction-specific compliance require a Stripe Connect and legal/compliance rollout.
 - The architecture supports horizontal scaling, but no honest system can claim “millions” from topology alone. Capacity targets must be proven with production-like load tests, failure injection, database sizing, and regional traffic measurements.

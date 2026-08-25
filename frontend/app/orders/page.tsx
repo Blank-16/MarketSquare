@@ -220,7 +220,7 @@ export default function OrdersPage() {
                   </div>
                 </dl>
                 <div className="mt-5 flex flex-wrap justify-end gap-3">
-                  {(["PENDING", "CONFIRMED"] as OrderStatus[]).includes(order.status) && (
+                  {order.cancellable && (
                     <button
                       type="button"
                       onClick={() => action.mutate({ id: order.id, kind: "cancel" })}
@@ -230,7 +230,7 @@ export default function OrdersPage() {
                       Cancel order
                     </button>
                   )}
-                  {order.status === "DELIVERED" && (
+                  {order.returnable && (
                     <button
                       type="button"
                       onClick={() => action.mutate({ id: order.id, kind: "return" })}
@@ -242,7 +242,10 @@ export default function OrdersPage() {
                   )}
                   {order.status === "DELIVERED" && (
                     <span className="flex items-center gap-1 text-xs font-bold text-success-500">
-                      <PackageCheck aria-hidden="true" size={16} /> Delivered
+                      <PackageCheck aria-hidden="true" size={16} />
+                      {order.returnEligibleUntil
+                        ? `Return by ${new Date(order.returnEligibleUntil).toLocaleDateString()}`
+                        : "Delivered"}
                     </span>
                   )}
                 </div>

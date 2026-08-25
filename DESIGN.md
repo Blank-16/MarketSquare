@@ -15,7 +15,7 @@ The backend is a stateless modular monolith deployed as replicated ECS tasks. Pa
 - `promotion` owns coupon policy.
 - `order` owns checkout, order snapshots, fulfillment, returns, and the payment saga.
 - `payment` owns Stripe integration and payment records.
-- `seller`, `review`, `wishlist`, and `notification` own their corresponding workflows.
+- `seller`, `review`, `wishlist`, `support`, and `notification` own their corresponding workflows.
 - `common` contains security, error contracts, request correlation, paging, infrastructure configuration, and the outbox.
 
 Synchronous operations remain in one process while they require a shared database transaction. Cross-consistency-boundary work uses durable events. This avoids premature network boundaries without hiding future service-extraction seams.
@@ -95,6 +95,22 @@ The guarantee is at-least-once. Consumers must remain idempotent because a broke
 ## Product discovery
 
 Current search is a bounded PostgreSQL query over published products with category, keyword, and price filtering. Popular products use a concurrently refreshed materialized view. Read responses use pagination caps and batched associations to prevent unbounded payloads and common N+1 access patterns.
+
+Public catalog queries require both a published listing and an approved seller. Search covers title,
+brand, description, and category name; seller filters power public storefronts without exposing
+draft, archived, pending-seller, or suspended-seller inventory. Client-provided sort fields are
+allowlisted before reaching persistence.
+
+## Account, returns, and support
+
+Saved addresses remain user-owned resources and are managed from both checkout and the account
+center through one shared form contract. Password changes verify the existing password, replace the
+BCrypt hash, and revoke every refresh-session family for the account.
+
+Delivery time is persisted when fulfillment reaches `DELIVERED`. The API calculates return
+eligibility from that timestamp and enforces the 30-day window in the order aggregate; the browser
+does not infer authorization from status alone. Support cases may reference only an order owned by
+the requesting account, and administrator replies remain visible in the authenticated Help Center.
 
 `ProductCatalogEvent` already crosses RabbitMQ through the outbox. A future OpenSearch consumer can build an external index without changing catalog write transactions. Search-engine adoption should follow measured query/relevance requirements, not precede them.
 

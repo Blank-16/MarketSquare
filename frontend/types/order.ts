@@ -33,6 +33,10 @@ export interface Order {
   shippingName: string | null;
   shippingAddress: string | null;
   trackingNumber: string | null;
+  deliveredAt: string | null;
+  returnEligibleUntil: string | null;
+  cancellable: boolean;
+  returnable: boolean;
   checkoutUrl: string | null;
   createdAt: string;
 }
