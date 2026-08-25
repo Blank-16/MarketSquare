@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import type { Page, Product, ProductPayload, Category } from "@/types/catalog";
 
 export interface ProductSearchParams {
+  sellerId?: string;
   categoryId?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -26,6 +27,7 @@ export const productService = {
   search: (params: ProductSearchParams) =>
     api.get<Page<Product>>(
       `/products${buildQuery({
+        sellerId: params.sellerId,
         categoryId: params.categoryId,
         minPrice: params.minPrice,
         maxPrice: params.maxPrice,

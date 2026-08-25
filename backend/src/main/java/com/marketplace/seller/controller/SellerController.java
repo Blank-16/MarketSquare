@@ -5,6 +5,9 @@ import com.marketplace.seller.dto.SellerResponse;
 import com.marketplace.seller.service.SellerService;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,6 +35,16 @@ public class SellerController {
   @GetMapping("/me")
   public SellerResponse me(@AuthenticationPrincipal UUID userId) {
     return sellerService.getByUserId(userId);
+  }
+
+  @GetMapping
+  public Page<SellerResponse> listApproved(
+      @PageableDefault(
+              size = 24,
+              sort = "averageRating",
+              direction = org.springframework.data.domain.Sort.Direction.DESC)
+          Pageable pageable) {
+    return sellerService.findApproved(pageable);
   }
 
   @GetMapping("/{id}")

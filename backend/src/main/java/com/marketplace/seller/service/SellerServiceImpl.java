@@ -6,11 +6,13 @@ import com.marketplace.common.web.PageableSupport;
 import com.marketplace.seller.dto.SellerRegistrationRequest;
 import com.marketplace.seller.dto.SellerResponse;
 import com.marketplace.seller.entity.Seller;
+import com.marketplace.seller.entity.SellerStatus;
 import com.marketplace.seller.repository.SellerRepository;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,13 +51,36 @@ public class SellerServiceImpl implements SellerService {
   @Override
   @Transactional(readOnly = true)
   public SellerResponse getById(UUID sellerId) {
-    return toResponse(findById(sellerId));
+    Seller seller = findById(sellerId);
+    if (seller.getStatus() != SellerStatus.APPROVED) {
+      throw new ResourceNotFoundException(
+          "SELLER_NOT_FOUND", "Seller " + sellerId + " does not exist");
+    }
+    return toResponse(seller);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<SellerResponse> findApproved(Pageable pageable) {
+    Pageable safePageable =
+        PageableSupport.restrictedSort(
+            pageable,
+            java.util.Set.of("storeName", "averageRating", "totalOrders", "createdAt"),
+            Sort.by(Sort.Direction.DESC, "averageRating"));
+    return sellerRepository.findByStatus(SellerStatus.APPROVED, safePageable).map(this::toResponse);
   }
 
   @Override
   @Transactional(readOnly = true)
   public Page<SellerResponse> findAll(Pageable pageable) {
-    return sellerRepository.findAll(PageableSupport.capped(pageable)).map(this::toResponse);
+    return sellerRepository
+        .findAll(
+            PageableSupport.restrictedSort(
+                pageable,
+                java.util.Set.of(
+                    "storeName", "averageRating", "totalOrders", "createdAt", "status"),
+                Sort.by(Sort.Direction.DESC, "createdAt")))
+        .map(this::toResponse);
   }
 
   @Override

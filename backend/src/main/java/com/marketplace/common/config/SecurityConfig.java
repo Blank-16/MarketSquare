@@ -59,7 +59,12 @@ public class SecurityConfig {
                     .accessDeniedHandler(restAccessDeniedHandler))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/api/v1/auth/**", "/api/v1/payments/webhook")
+                auth.requestMatchers(
+                        "/api/v1/auth/register",
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/refresh",
+                        "/api/v1/auth/logout",
+                        "/api/v1/payments/webhook")
                     .permitAll()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
                     .permitAll()
@@ -75,7 +80,7 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/sellers/me")
                     .authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/sellers/*")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/sellers/**")
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/sellers/register")
                     .hasRole("SELLER")

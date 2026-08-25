@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.marketplace.catalog.entity.Category;
 import com.marketplace.catalog.entity.Product;
 import com.marketplace.catalog.repository.ProductRepository;
+import com.marketplace.seller.entity.Seller;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
@@ -45,5 +47,86 @@ class ProductRepositoryTest {
         .singleElement()
         .extracting(image -> image.getUrl())
         .isEqualTo("/images/catalog/ceramic-lamp.webp");
+  }
+
+  @Test
+  void search_matchesBrandAndExcludesSuspendedSellers() {
+    Category category =
+        entityManager.persist(
+            new Category("Search test", "search-test-" + UUID.randomUUID(), null));
+    Seller approvedSeller = new Seller(UUID.randomUUID(), "Approved Store");
+    approvedSeller.approve();
+    entityManager.persist(approvedSeller);
+    Seller suspendedSeller = new Seller(UUID.randomUUID(), "Suspended Store");
+    suspendedSeller.approve();
+    suspendedSeller.suspend();
+    entityManager.persist(suspendedSeller);
+
+    Product visible =
+        new Product(
+            approvedSeller.getId(),
+            category,
+            "Visible product",
+            "Catalog description",
+            new BigDecimal("25.00"),
+            4);
+    visible.setBrand("Distinctive Brand");
+    visible.publish();
+    productRepository.save(visible);
+    Product hidden =
+        new Product(
+            suspendedSeller.getId(),
+            category,
+            "Hidden product",
+            "Catalog description",
+            new BigDecimal("20.00"),
+            4);
+    hidden.setBrand("Distinctive Brand");
+    hidden.publish();
+    productRepository.saveAndFlush(hidden);
+
+    var results =
+        productRepository.search(
+            null, null, null, null, "distinctive brand", PageRequest.of(0, 20));
+
+    assertThat(results.getContent()).containsExactly(visible);
+  }
+
+  @Test
+  void search_filtersPublishedListingsByApprovedSeller() {
+    Category category =
+        entityManager.persist(new Category("Store test", "store-test-" + UUID.randomUUID(), null));
+    Seller firstSeller = new Seller(UUID.randomUUID(), "First Store");
+    firstSeller.approve();
+    entityManager.persist(firstSeller);
+    Seller secondSeller = new Seller(UUID.randomUUID(), "Second Store");
+    secondSeller.approve();
+    entityManager.persist(secondSeller);
+    Product firstProduct =
+        new Product(
+            firstSeller.getId(),
+            category,
+            "First product",
+            "Description",
+            new BigDecimal("10.00"),
+            2);
+    firstProduct.publish();
+    productRepository.save(firstProduct);
+    Product secondProduct =
+        new Product(
+            secondSeller.getId(),
+            category,
+            "Second product",
+            "Description",
+            new BigDecimal("12.00"),
+            2);
+    secondProduct.publish();
+    productRepository.saveAndFlush(secondProduct);
+
+    var results =
+        productRepository.search(
+            firstSeller.getId(), null, null, null, null, PageRequest.of(0, 20));
+
+    assertThat(results.getContent()).containsExactly(firstProduct);
   }
 }

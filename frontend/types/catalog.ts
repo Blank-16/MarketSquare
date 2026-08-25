@@ -8,6 +8,8 @@ export interface Category {
 export interface Product {
   id: string;
   sellerId: string;
+  categoryId: string;
+  categorySlug: string;
   categoryName: string;
   title: string;
   description: string;

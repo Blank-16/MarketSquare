@@ -178,6 +178,34 @@ class ProductServiceImplTest {
     assertThat(response.title()).isEqualTo("Unreleased Mug");
   }
 
+  @Test
+  void getById_hidesArchivedProduct_fromPublicCallers() {
+    UUID productId = UUID.randomUUID();
+    Product archived =
+        new Product(sellerId, category, "Old listing", "desc", new BigDecimal("18.00"), 5);
+    archived.archive();
+    when(productRepository.findById(productId)).thenReturn(Optional.of(archived));
+
+    assertThatThrownBy(() -> productService.getById(productId, null))
+        .isInstanceOf(ResourceNotFoundException.class);
+  }
+
+  @Test
+  void getById_hidesPublishedProduct_whenSellerIsSuspended() throws Exception {
+    UUID productId = UUID.randomUUID();
+    Product product =
+        new Product(sellerId, category, "Suspended listing", "desc", new BigDecimal("18.00"), 5);
+    product.publish();
+    Seller suspendedSeller = new Seller(UUID.randomUUID(), "Suspended Store");
+    setId(suspendedSeller, sellerId);
+    suspendedSeller.suspend();
+    when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+    when(sellerRepository.findById(sellerId)).thenReturn(Optional.of(suspendedSeller));
+
+    assertThatThrownBy(() -> productService.getById(productId, null))
+        .isInstanceOf(ResourceNotFoundException.class);
+  }
+
   /**
    * Product's id is normally assigned by the persistence provider; tests set it via reflection to
    * avoid a full JPA context.

@@ -5,6 +5,8 @@ import com.marketplace.catalog.dto.ProductResponse;
 import com.marketplace.catalog.dto.ProductUpdateRequest;
 import com.marketplace.catalog.service.ProductService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +16,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 @RequestMapping("/api/v1/products")
 public class ProductController {
 
@@ -38,12 +42,13 @@ public class ProductController {
 
   @GetMapping
   public Page<ProductResponse> search(
+      @RequestParam(required = false) UUID sellerId,
       @RequestParam(required = false) UUID categoryId,
-      @RequestParam(required = false) BigDecimal minPrice,
-      @RequestParam(required = false) BigDecimal maxPrice,
-      @RequestParam(required = false) String q,
+      @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minPrice,
+      @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxPrice,
+      @RequestParam(required = false) @Size(max = 120) String q,
       @PageableDefault(size = 20) Pageable pageable) {
-    return productService.search(categoryId, minPrice, maxPrice, q, pageable);
+    return productService.search(sellerId, categoryId, minPrice, maxPrice, q, pageable);
   }
 
   @GetMapping("/popular")

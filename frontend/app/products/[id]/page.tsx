@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ProductCard } from "@/components/ProductCard";
 import { cartService } from "@/services/cartService";
 import { productService } from "@/services/productService";
 import { reviewService } from "@/services/reviewService";
@@ -43,7 +44,12 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold tracking-wider text-ink-500 uppercase">Sold by</p>
-          <p className="mt-1 font-black text-brand-700">{seller.data.storeName}</p>
+          <Link
+            href={`/stores/${seller.data.id}`}
+            className="mt-1 block font-black text-brand-700 hover:underline"
+          >
+            {seller.data.storeName}
+          </Link>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <span className="flex items-center gap-1 rounded bg-success-500 px-2 py-1 font-bold text-white">
@@ -53,6 +59,12 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
           <span className="text-ink-500">{seller.data.totalOrders.toLocaleString()} orders</span>
         </div>
       </div>
+      <Link
+        href={`/stores/${seller.data.id}`}
+        className="mt-4 inline-flex text-xs font-black text-brand-700 hover:underline"
+      >
+        Visit this storefront →
+      </Link>
     </section>
   );
 }
@@ -135,6 +147,17 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   const product = useQuery({ queryKey: ["product", id], queryFn: () => productService.getById(id) });
   const reviews = useQuery({ queryKey: ["reviews", id], queryFn: () => reviewService.listByProduct(id) });
+  const related = useQuery({
+    queryKey: ["related-products", product.data?.categoryId, id],
+    queryFn: () =>
+      productService.search({
+        categoryId: product.data?.categoryId,
+        page: 0,
+        size: 6,
+        sort: "createdAt,desc",
+      }),
+    enabled: Boolean(product.data?.categoryId),
+  });
   const selectedVariant =
     product.data?.variants.find((variant) => variant.id === selectedVariantId) ??
     product.data?.variants.find((variant) => variant.available) ??
@@ -189,7 +212,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           Home
         </Link>{" "}
         /{" "}
-        <Link href={`/?q=${encodeURIComponent(item.categoryName)}`} className="hover:text-brand-600">
+        <Link
+          href={`/?category=${encodeURIComponent(item.categorySlug)}#catalog`}
+          className="hover:text-brand-600"
+        >
           {item.categoryName}
         </Link>{" "}
         / <span className="text-ink-700">{item.title}</span>
@@ -322,19 +348,29 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 Sign in to buy
               </Link>
             )}
-            <button
-              type="button"
-              aria-label={wishlist.isWishlisted(id) ? "Remove from wishlist" : "Add to wishlist"}
-              aria-pressed={wishlist.isWishlisted(id)}
-              onClick={() => wishlist.toggle(id)}
-              className="grid h-12 w-12 place-items-center rounded-full border border-line bg-white text-danger-500"
-            >
-              <Heart
-                aria-hidden="true"
-                size={21}
-                fill={wishlist.isWishlisted(id) ? "currentColor" : "none"}
-              />
-            </button>
+            {email ? (
+              <button
+                type="button"
+                aria-label={wishlist.isWishlisted(id) ? "Remove from wishlist" : "Add to wishlist"}
+                aria-pressed={wishlist.isWishlisted(id)}
+                onClick={() => wishlist.toggle(id)}
+                className="grid h-12 w-12 place-items-center rounded-full border border-line bg-white text-danger-500"
+              >
+                <Heart
+                  aria-hidden="true"
+                  size={21}
+                  fill={wishlist.isWishlisted(id) ? "currentColor" : "none"}
+                />
+              </button>
+            ) : (
+              <Link
+                href={`/login?next=/products/${id}`}
+                aria-label="Sign in to add this product to your wishlist"
+                className="grid h-12 w-12 place-items-center rounded-full border border-line bg-white text-danger-500"
+              >
+                <Heart aria-hidden="true" size={21} />
+              </Link>
+            )}
           </div>
           {addToCart.isSuccess && (
             <p role="status" className="mt-3 text-sm font-bold text-success-500">
@@ -389,6 +425,31 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           </dl>
         )}
       </section>
+
+      {related.data && related.data.content.filter((entry) => entry.id !== id).length > 0 && (
+        <section className="mt-10">
+          <div className="mb-5 flex items-end justify-between">
+            <div>
+              <p className="eyebrow">Keep exploring</p>
+              <h2 className="display-title mt-2 text-3xl">More from {item.categoryName}</h2>
+            </div>
+            <Link
+              href={`/?category=${encodeURIComponent(item.categorySlug)}#catalog`}
+              className="hidden text-sm font-black text-brand-700 hover:underline sm:block"
+            >
+              View category →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {related.data.content
+              .filter((entry) => entry.id !== id)
+              .slice(0, 5)
+              .map((entry) => (
+                <ProductCard key={entry.id} product={entry} compact />
+              ))}
+          </div>
+        </section>
+      )}
 
       <section id="reviews" className="surface-card mt-6 scroll-mt-36 rounded-[2rem] p-5 sm:p-8">
         <div className="mb-5 flex items-end justify-between">

@@ -13,6 +13,7 @@ import com.marketplace.catalog.repository.CategoryRepository;
 import com.marketplace.catalog.repository.ProductRepository;
 import com.marketplace.common.config.RabbitConfig;
 import com.marketplace.common.exception.ConflictException;
+import com.marketplace.common.exception.InvalidRequestException;
 import com.marketplace.common.exception.OwnershipViolationException;
 import com.marketplace.common.exception.ResourceNotFoundException;
 import com.marketplace.common.outbox.DomainEventPublisher;
@@ -22,10 +23,12 @@ import com.marketplace.seller.entity.SellerStatus;
 import com.marketplace.seller.repository.SellerRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -131,17 +134,19 @@ public class ProductServiceImpl implements ProductService {
   @Transactional(readOnly = true)
   public ProductResponse getById(UUID productId, UUID requesterId) {
     Product product = findProduct(productId);
-    boolean isDraft = product.getStatus() == ProductStatus.DRAFT;
-
     boolean requesterIsOwner = false;
     if (requesterId != null) {
       Seller seller = sellerRepository.findByUserId(requesterId).orElse(null);
       requesterIsOwner = seller != null && seller.getId().equals(product.getSellerId());
     }
 
-    if (isDraft && !requesterIsOwner) {
-      // Draft listings are visible only to their owning seller. Archived listings remain
-      // readable so completed orders and reviews retain a stable product reference.
+    boolean publiclyVisible =
+        product.getStatus() == ProductStatus.PUBLISHED
+            && sellerRepository
+                .findById(product.getSellerId())
+                .map(seller -> seller.getStatus() == SellerStatus.APPROVED)
+                .orElse(false);
+    if (!requesterIsOwner && !publiclyVisible) {
       throw new ResourceNotFoundException(
           "PRODUCT_NOT_FOUND", "Product " + productId + " does not exist");
     }
@@ -151,14 +156,24 @@ public class ProductServiceImpl implements ProductService {
   @Override
   @Transactional(readOnly = true)
   public Page<ProductResponse> search(
+      UUID sellerId,
       UUID categoryId,
       BigDecimal minPrice,
       BigDecimal maxPrice,
       String keyword,
       Pageable pageable) {
+    if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+      throw new InvalidRequestException(
+          "INVALID_PRICE_RANGE", "Minimum price cannot be greater than maximum price");
+    }
     String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+    Pageable safePageable =
+        PageableSupport.restrictedSort(
+            pageable,
+            Set.of("createdAt", "price", "title"),
+            Sort.by(Sort.Direction.DESC, "createdAt"));
     return productRepository
-        .search(categoryId, minPrice, maxPrice, normalizedKeyword, PageableSupport.capped(pageable))
+        .search(sellerId, categoryId, minPrice, maxPrice, normalizedKeyword, safePageable)
         .map(this::toResponse);
   }
 
@@ -167,7 +182,12 @@ public class ProductServiceImpl implements ProductService {
   public Page<ProductResponse> findBySeller(UUID userId, Pageable pageable) {
     Seller seller = requireSellerProfile(userId);
     return productRepository
-        .findBySellerId(seller.getId(), PageableSupport.capped(pageable))
+        .findBySellerId(
+            seller.getId(),
+            PageableSupport.restrictedSort(
+                pageable,
+                Set.of("createdAt", "price", "title", "status", "stockQuantity"),
+                Sort.by(Sort.Direction.DESC, "createdAt")))
         .map(this::toResponse);
   }
 
@@ -255,6 +275,8 @@ public class ProductServiceImpl implements ProductService {
     return new ProductResponse(
         product.getId(),
         product.getSellerId(),
+        product.getCategory().getId(),
+        product.getCategory().getSlug(),
         product.getCategory().getName(),
         product.getTitle(),
         product.getDescription(),

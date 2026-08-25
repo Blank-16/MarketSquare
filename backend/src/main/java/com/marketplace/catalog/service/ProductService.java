@@ -30,7 +30,12 @@ public interface ProductService {
   ProductResponse getById(UUID productId, UUID requesterId);
 
   Page<ProductResponse> search(
-      UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice, String keyword, Pageable pageable);
+      UUID sellerId,
+      UUID categoryId,
+      BigDecimal minPrice,
+      BigDecimal maxPrice,
+      String keyword,
+      Pageable pageable);
 
   Page<ProductResponse> findBySeller(UUID sellerId, Pageable pageable);
 

@@ -8,6 +8,8 @@ import java.util.UUID;
 public record ProductResponse(
     UUID id,
     UUID sellerId,
+    UUID categoryId,
+    String categorySlug,
     String categoryName,
     String title,
     String description,

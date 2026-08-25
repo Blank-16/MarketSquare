@@ -45,15 +45,25 @@ export function ProductCard({ product, compact = false }: { product: Product; co
             Save {discount}%
           </span>
         )}
-        <button
-          type="button"
-          aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
-          aria-pressed={isSaved}
-          onClick={() => wishlist.toggle(product.id)}
-          className="absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-black/5 bg-white/90 text-ink-700 shadow-sm backdrop-blur hover:scale-105 hover:text-danger-500"
-        >
-          <Heart aria-hidden="true" size={17} fill={isSaved ? "currentColor" : "none"} />
-        </button>
+        {email ? (
+          <button
+            type="button"
+            aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={isSaved}
+            onClick={() => wishlist.toggle(product.id)}
+            className="absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-black/5 bg-white/90 text-ink-700 shadow-sm backdrop-blur hover:scale-105 hover:text-danger-500"
+          >
+            <Heart aria-hidden="true" size={17} fill={isSaved ? "currentColor" : "none"} />
+          </button>
+        ) : (
+          <Link
+            href={`/login?next=/products/${product.id}`}
+            aria-label="Sign in to add this product to your wishlist"
+            className="absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-black/5 bg-white/90 text-ink-700 shadow-sm backdrop-blur hover:scale-105 hover:text-danger-500"
+          >
+            <Heart aria-hidden="true" size={17} />
+          </Link>
+        )}
         <Link href={`/products/${product.id}`} className="absolute inset-0">
           <Image
             src={image}

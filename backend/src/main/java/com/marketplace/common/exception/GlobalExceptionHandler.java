@@ -1,6 +1,7 @@
 package com.marketplace.common.exception;
 
 import com.marketplace.common.dto.ErrorResponse;
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +42,17 @@ public class GlobalExceptionHandler {
     List<String> details =
         ex.getBindingResult().getFieldErrors().stream()
             .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+            .toList();
+    return ResponseEntity.badRequest()
+        .body(ErrorResponse.of("VALIDATION_FAILED", "Request validation failed", details));
+  }
+
+  @ExceptionHandler(ConstraintViolationException.class)
+  public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+    List<String> details =
+        ex.getConstraintViolations().stream()
+            .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+            .sorted()
             .toList();
     return ResponseEntity.badRequest()
         .body(ErrorResponse.of("VALIDATION_FAILED", "Request validation failed", details));

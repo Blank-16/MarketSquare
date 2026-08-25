@@ -20,12 +20,18 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
   @Query(
       "select p from Product p where p.status = 'PUBLISHED' "
+          + "and exists (select s.id from Seller s where s.id = p.sellerId and s.status = 'APPROVED') "
+          + "and (:sellerId is null or p.sellerId = :sellerId) "
           + "and (:categoryId is null or p.category.id = :categoryId) "
           + "and (:minPrice is null or p.price >= :minPrice) "
           + "and (:maxPrice is null or p.price <= :maxPrice) "
           + "and (cast(:keyword as String) is null "
-          + "or lower(p.title) like lower(concat('%', cast(:keyword as String), '%')))")
+          + "or lower(p.title) like lower(concat('%', cast(:keyword as String), '%')) "
+          + "or lower(p.brand) like lower(concat('%', cast(:keyword as String), '%')) "
+          + "or lower(p.description) like lower(concat('%', cast(:keyword as String), '%')) "
+          + "or lower(p.category.name) like lower(concat('%', cast(:keyword as String), '%')))")
   Page<Product> search(
+      @Param("sellerId") UUID sellerId,
       @Param("categoryId") UUID categoryId,
       @Param("minPrice") BigDecimal minPrice,
       @Param("maxPrice") BigDecimal maxPrice,
@@ -46,6 +52,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
       value =
           "select p.* from products p "
               + "join popular_products pp on pp.product_id = p.id "
+              + "join sellers s on s.id = p.seller_id and s.status = 'APPROVED' "
               + "where (:categoryId is null or pp.category_id = :categoryId) "
               + "and p.status = 'PUBLISHED' "
               + "order by pp.order_count desc "

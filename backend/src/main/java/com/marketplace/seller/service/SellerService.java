@@ -15,6 +15,8 @@ public interface SellerService {
   /** Public storefront lookup, keyed by the seller's own id rather than the owning user's id. */
   SellerResponse getById(UUID sellerId);
 
+  Page<SellerResponse> findApproved(Pageable pageable);
+
   Page<SellerResponse> findAll(Pageable pageable);
 
   void approve(UUID sellerId);
