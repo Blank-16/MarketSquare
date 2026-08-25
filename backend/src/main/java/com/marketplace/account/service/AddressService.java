@@ -51,6 +51,7 @@ public class AddressService {
   @Transactional
   public AddressResponse update(UUID userId, UUID addressId, AddressRequest request) {
     Address address = requireOwned(userId, addressId);
+    boolean makeDefault = request.defaultAddress() || address.isDefaultAddress();
     if (request.defaultAddress()) {
       addressRepository.clearDefault(userId);
     }
@@ -64,7 +65,7 @@ public class AddressService {
         request.postalCode(),
         request.countryCode(),
         request.phone(),
-        request.defaultAddress());
+        makeDefault);
     return toResponse(address);
   }
 

@@ -1,6 +1,7 @@
 package com.marketplace.auth.service;
 
 import com.marketplace.auth.dto.AuthResponse;
+import com.marketplace.auth.dto.ChangePasswordRequest;
 import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.entity.Role;
@@ -74,6 +75,20 @@ public class AuthServiceImpl implements AuthService {
             .findById(jwtService.extractUserId(refreshToken))
             .orElseThrow(InvalidCredentialsException::new);
     return buildAuthResponse(user);
+  }
+
+  @Override
+  @Transactional
+  public void changePassword(UUID userId, ChangePasswordRequest request) {
+    User user = userRepository.findById(userId).orElseThrow(InvalidCredentialsException::new);
+    if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+      throw new InvalidCredentialsException();
+    }
+    if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+      throw new InvalidRegistrationException(
+          "New password must be different from the current password");
+    }
+    user.changePassword(passwordEncoder.encode(request.newPassword()));
   }
 
   private AuthResponse buildAuthResponse(User user) {

@@ -114,7 +114,7 @@ export function Navbar() {
 
         <nav aria-label="Account navigation" className="ml-auto flex shrink-0 items-center gap-1.5">
           <Link
-            href={email ? "/orders" : "/login"}
+            href={email ? "/account" : "/login"}
             className="flex h-10 items-center gap-2 rounded-full border border-transparent px-2.5 text-sm font-bold hover:border-line hover:bg-white sm:px-3"
           >
             <UserRound aria-hidden="true" size={19} />
@@ -179,6 +179,13 @@ export function Navbar() {
             className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
           >
             New arrivals
+          </Link>
+          <Link
+            href="/stores"
+            onClick={() => setMenuOpen(false)}
+            className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+          >
+            Storefronts
           </Link>
           {role !== "ADMIN" && (
             <Link

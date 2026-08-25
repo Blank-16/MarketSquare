@@ -1,6 +1,7 @@
 package com.marketplace.auth.controller;
 
 import com.marketplace.auth.dto.AuthResponse;
+import com.marketplace.auth.dto.ChangePasswordRequest;
 import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.service.AuthService;
@@ -11,8 +12,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Arrays;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -71,13 +74,18 @@ public class AuthController {
   @PostMapping("/logout")
   public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
     readRefreshCookie(request).ifPresent(refreshSessionService::revoke);
-    Cookie expired = new Cookie(REFRESH_COOKIE_NAME, "");
-    expired.setHttpOnly(true);
-    expired.setSecure(secureCookies);
-    expired.setPath("/api/v1/auth");
-    expired.setMaxAge(0);
-    expired.setAttribute("SameSite", "Strict");
-    response.addCookie(expired);
+    expireRefreshCookie(response);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/change-password")
+  public ResponseEntity<Void> changePassword(
+      @AuthenticationPrincipal UUID userId,
+      @Valid @RequestBody ChangePasswordRequest request,
+      HttpServletResponse response) {
+    authService.changePassword(userId, request);
+    refreshSessionService.revokeAll(userId);
+    expireRefreshCookie(response);
     return ResponseEntity.noContent().build();
   }
 
@@ -89,6 +97,16 @@ public class AuthController {
     cookie.setMaxAge(refreshCookieMaxAgeSeconds);
     cookie.setAttribute("SameSite", "Strict");
     response.addCookie(cookie);
+  }
+
+  private void expireRefreshCookie(HttpServletResponse response) {
+    Cookie expired = new Cookie(REFRESH_COOKIE_NAME, "");
+    expired.setHttpOnly(true);
+    expired.setSecure(secureCookies);
+    expired.setPath("/api/v1/auth");
+    expired.setMaxAge(0);
+    expired.setAttribute("SameSite", "Strict");
+    response.addCookie(expired);
   }
 
   private java.util.Optional<String> readRefreshCookie(HttpServletRequest request) {

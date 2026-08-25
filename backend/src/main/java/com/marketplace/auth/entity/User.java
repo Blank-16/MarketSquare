@@ -64,6 +64,10 @@ public class User implements UserDetails {
     return createdAt;
   }
 
+  public void changePassword(String encodedPassword) {
+    this.passwordHash = encodedPassword;
+  }
+
   @Override
   public String getUsername() {
     return email;

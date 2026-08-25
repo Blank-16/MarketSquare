@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.marketplace.auth.dto.ChangePasswordRequest;
 import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.entity.Role;
@@ -17,6 +18,7 @@ import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
 import com.marketplace.common.security.JwtService;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -82,5 +84,35 @@ class AuthServiceImplTest {
 
     assertThat(response.accessToken()).isEqualTo("signed-jwt");
     assertThat(response.role()).isEqualTo("BUYER");
+  }
+
+  @Test
+  void changePassword_replacesHash_whenCurrentPasswordMatches() {
+    UUID userId = UUID.randomUUID();
+    User user = new User("buyer@example.com", "old-hash", Role.BUYER);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("current-passphrase", "old-hash")).thenReturn(true);
+    when(passwordEncoder.matches("different-passphrase", "old-hash")).thenReturn(false);
+    when(passwordEncoder.encode("different-passphrase")).thenReturn("new-hash");
+
+    authService.changePassword(
+        userId, new ChangePasswordRequest("current-passphrase", "different-passphrase"));
+
+    assertThat(user.getPassword()).isEqualTo("new-hash");
+  }
+
+  @Test
+  void changePassword_rejectsIncorrectCurrentPassword() {
+    UUID userId = UUID.randomUUID();
+    User user = new User("buyer@example.com", "old-hash", Role.BUYER);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("incorrect-passphrase", "old-hash")).thenReturn(false);
+
+    assertThatThrownBy(
+            () ->
+                authService.changePassword(
+                    userId,
+                    new ChangePasswordRequest("incorrect-passphrase", "different-passphrase")))
+        .isInstanceOf(InvalidCredentialsException.class);
   }
 }

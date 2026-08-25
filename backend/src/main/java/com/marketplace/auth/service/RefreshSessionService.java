@@ -83,6 +83,11 @@ public class RefreshSessionService {
     }
   }
 
+  @Transactional
+  public void revokeAll(UUID userId) {
+    repository.revokeAllByUserId(userId, Instant.now());
+  }
+
   @Scheduled(cron = "${marketplace.auth.session-cleanup-cron:0 15 3 * * *}")
   @Transactional
   public void purgeExpiredSessions() {

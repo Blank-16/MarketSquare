@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+
+  useEffect(() => {
+    setPasswordChanged(new URLSearchParams(window.location.search).get("passwordChanged") === "1");
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -54,6 +59,11 @@ export default function LoginPage() {
           </div>
           <h2 className="display-title mt-5 text-4xl">Sign in</h2>
           <p className="mt-2 text-sm text-ink-500">Use your MarketSquare buyer, seller, or admin account.</p>
+          {passwordChanged && (
+            <p role="status" className="mt-5 rounded-md bg-brand-50 p-3 text-sm font-semibold text-brand-700">
+              Password updated. Sign in again on this device.
+            </p>
+          )}
           <form onSubmit={submit} className="mt-8 space-y-5">
             <label className="block text-sm font-bold" htmlFor="email">
               Email address

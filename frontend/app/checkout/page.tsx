@@ -4,27 +4,14 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, MapPin, PackageCheck } from "lucide-react";
 import Link from "next/link";
+import { AddressForm } from "@/components/account/AddressForm";
 import { addressService } from "@/services/addressService";
 import { cartService } from "@/services/cartService";
 import { orderService } from "@/services/orderService";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { ApiError } from "@/types/api-error";
-import type { AddressPayload } from "@/types/address";
 import type { CheckoutPayload } from "@/types/order";
 import { estimatedShippingFee } from "@/lib/commerce";
-
-const emptyAddress: AddressPayload = {
-  label: "Home",
-  fullName: "",
-  lineOne: "",
-  lineTwo: null,
-  city: "",
-  region: "",
-  postalCode: "",
-  countryCode: "US",
-  phone: "",
-  defaultAddress: true,
-};
 
 function money(value: number): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -36,7 +23,6 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [shippingMethod, setShippingMethod] = useState<CheckoutPayload["shippingMethod"]>("STANDARD");
   const [showAddressForm, setShowAddressForm] = useState(false);
-  const [form, setForm] = useState<AddressPayload>(emptyAddress);
   const cart = useQuery({ queryKey: ["cart"], queryFn: cartService.getCart, enabled: Boolean(email) });
   const addresses = useQuery({
     queryKey: ["addresses"],
@@ -53,17 +39,11 @@ export default function CheckoutPage() {
   }, [addresses.data, selectedAddressId]);
 
   const createAddress = useMutation({
-    mutationFn: () =>
-      addressService.create({
-        ...form,
-        countryCode: form.countryCode.toUpperCase(),
-        lineTwo: form.lineTwo || null,
-      }),
+    mutationFn: addressService.create,
     onSuccess: (created) => {
       queryClient.setQueryData(["addresses"], [...(addresses.data ?? []), created]);
       setSelectedAddressId(created.id);
       setShowAddressForm(false);
-      setForm(emptyAddress);
     },
   });
   const checkout = useMutation({
@@ -175,65 +155,20 @@ export default function CheckoutPage() {
               {showAddressForm ? "Cancel" : "+ Add a new address"}
             </button>
             {showAddressForm && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  createAddress.mutate();
-                }}
-                className="mt-4 grid gap-3 rounded-lg border border-line bg-slate-50 p-4 sm:grid-cols-2"
-              >
-                {[
-                  { key: "label", label: "Address label", placeholder: "Home" },
-                  { key: "fullName", label: "Full name", placeholder: "Alex Morgan" },
-                  { key: "lineOne", label: "Street address", placeholder: "123 Market Street" },
-                  { key: "lineTwo", label: "Apartment, suite (optional)", placeholder: "Apt 4B" },
-                  { key: "city", label: "City", placeholder: "San Francisco" },
-                  { key: "region", label: "State / region", placeholder: "California" },
-                  { key: "postalCode", label: "Postal code", placeholder: "94105" },
-                  { key: "countryCode", label: "Country code", placeholder: "US" },
-                  { key: "phone", label: "Phone", placeholder: "+1 555 010 1234" },
-                ].map(({ key, label, placeholder }) => (
-                  <label
-                    key={key}
-                    className={`text-sm font-semibold ${key === "lineOne" || key === "lineTwo" ? "sm:col-span-2" : ""}`}
-                  >
-                    {label}
-                    <input
-                      required={key !== "lineTwo"}
-                      maxLength={key === "countryCode" ? 2 : undefined}
-                      value={String(form[key as keyof AddressPayload] ?? "")}
-                      onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
-                      placeholder={placeholder}
-                      className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
-                    />
-                  </label>
-                ))}
-                <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={form.defaultAddress}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, defaultAddress: event.target.checked }))
-                    }
-                    className="accent-brand-600"
-                  />{" "}
-                  Make this my default address
-                </label>
-                {createAddress.isError && (
-                  <p role="alert" className="text-sm font-semibold text-danger-500 sm:col-span-2">
-                    {createAddress.error instanceof ApiError
-                      ? createAddress.error.message
-                      : "Address could not be saved."}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={createAddress.isPending}
-                  className="rounded-md bg-brand-600 px-5 py-2.5 text-sm font-bold text-white sm:col-span-2"
-                >
-                  {createAddress.isPending ? "Saving…" : "Save and use address"}
-                </button>
-              </form>
+              <div className="mt-4">
+                <AddressForm
+                  onSubmit={(payload) => createAddress.mutate(payload)}
+                  busy={createAddress.isPending}
+                  error={
+                    createAddress.isError
+                      ? createAddress.error instanceof ApiError
+                        ? createAddress.error.message
+                        : "Address could not be saved."
+                      : undefined
+                  }
+                  submitLabel="Save and use address"
+                />
+              </div>
             )}
           </section>
 
