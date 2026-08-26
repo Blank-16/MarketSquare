@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgePercent, Boxes, LifeBuoy, ShieldCheck, Store, Truck } from "lucide-react";
 import Link from "next/link";
+import { hasStaffPermission, staffPermissions } from "@/lib/authorization";
 import { orderService } from "@/services/orderService";
 import { promotionService } from "@/services/promotionService";
 import { sellerService } from "@/services/sellerService";
@@ -17,7 +18,8 @@ function money(value: number): string {
 }
 
 export default function AdminPage() {
-  const role = useAuthStore((state) => state.role);
+  const permissions = useAuthStore((state) => state.permissions);
+  const canAccessAdmin = hasStaffPermission(permissions, staffPermissions.adminAccess);
   const queryClient = useQueryClient();
   const [tracking, setTracking] = useState<Record<string, string>>({});
   const [supportReplies, setSupportReplies] = useState<Record<string, string>>({});
@@ -34,22 +36,22 @@ export default function AdminPage() {
   const sellers = useQuery({
     queryKey: ["admin-sellers"],
     queryFn: () => sellerService.listAdmin(),
-    enabled: role === "ADMIN",
+    enabled: hasStaffPermission(permissions, staffPermissions.sellersRead),
   });
   const orders = useQuery({
     queryKey: ["admin-orders"],
     queryFn: () => orderService.listAdmin(),
-    enabled: role === "ADMIN",
+    enabled: hasStaffPermission(permissions, staffPermissions.ordersRead),
   });
   const promotions = useQuery({
     queryKey: ["admin-promotions"],
     queryFn: promotionService.list,
-    enabled: role === "ADMIN",
+    enabled: hasStaffPermission(permissions, staffPermissions.promotionsRead),
   });
   const supportTickets = useQuery({
     queryKey: ["admin-support-tickets"],
     queryFn: () => supportService.listAdmin(),
-    enabled: role === "ADMIN",
+    enabled: hasStaffPermission(permissions, staffPermissions.supportRead),
   });
   const refresh = (key: string) => void queryClient.invalidateQueries({ queryKey: [key] });
   const sellerAction = useMutation({
@@ -121,7 +123,7 @@ export default function AdminPage() {
     });
   }
 
-  if (role !== "ADMIN")
+  if (!canAccessAdmin)
     return (
       <main className="container-shell py-20 text-center">
         <ShieldCheck className="mx-auto text-brand-600" size={48} />

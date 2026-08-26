@@ -7,14 +7,14 @@ import { useRouter } from "next/navigation";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { ApiError } from "@/types/api-error";
-import type { UserRole } from "@/types/auth";
+import type { SelfServiceRole } from "@/types/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("BUYER");
+  const [role, setRole] = useState<SelfServiceRole>("BUYER");
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 

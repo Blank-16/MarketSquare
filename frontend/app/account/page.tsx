@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AddressForm } from "@/components/account/AddressForm";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { hasStaffPermission, staffPermissions } from "@/lib/authorization";
 import { addressService } from "@/services/addressService";
 import { authService } from "@/services/authService";
 import { ApiError } from "@/types/api-error";
@@ -41,7 +42,7 @@ function toPayload(address: Address, defaultAddress = address.defaultAddress): A
 export default function AccountPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { email, role } = useAuthStore();
+  const { email, role, permissions } = useAuthStore();
   const clearSession = useAuthStore((state) => state.clearSession);
   const [addressMode, setAddressMode] = useState<"closed" | "create" | string>("closed");
   const [deleteCandidate, setDeleteCandidate] = useState<string>();
@@ -133,7 +134,7 @@ export default function AccountPage() {
                 title: "Seller center",
                 body: "Listings, stock, and orders",
               }
-            : role === "ADMIN"
+            : hasStaffPermission(permissions, staffPermissions.adminAccess)
               ? { href: "/admin", icon: Store, title: "Admin console", body: "Marketplace operations" }
               : { href: "/stores", icon: Store, title: "Shop storefronts", body: "Browse approved sellers" },
         ].map(({ href, icon: Icon, title, body }) => (

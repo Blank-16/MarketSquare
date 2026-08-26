@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { hasStaffPermission, staffPermissions } from "@/lib/authorization";
 import { cartItemCount } from "@/lib/commerce";
 import { authService } from "@/services/authService";
 import { cartService } from "@/services/cartService";
@@ -24,7 +25,8 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const { email, role } = useAuthStore();
+  const { email, role, permissions } = useAuthStore();
+  const canAccessAdmin = hasStaffPermission(permissions, staffPermissions.adminAccess);
   const clearSession = useAuthStore((state) => state.clearSession);
   const { data: cart } = useQuery({
     queryKey: ["cart"],
@@ -187,7 +189,7 @@ export function Navbar() {
           >
             Storefronts
           </Link>
-          {role !== "ADMIN" && (
+          {!canAccessAdmin && (
             <Link
               href={role === "SELLER" ? "/seller/dashboard" : "/register"}
               className="flex items-center gap-2 rounded-full px-3 py-2 font-bold text-brand-700 hover:bg-brand-50 lg:ml-auto"
@@ -196,7 +198,7 @@ export function Navbar() {
               {role === "SELLER" ? "Seller center" : "Sell on MarketSquare"}
             </Link>
           )}
-          {role === "ADMIN" && (
+          {canAccessAdmin && (
             <Link href="/admin" className="rounded-full px-3 py-2 font-black text-brand-700 lg:ml-auto">
               Admin console
             </Link>

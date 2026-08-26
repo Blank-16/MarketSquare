@@ -1,10 +1,11 @@
 import { create } from "zustand";
-import type { AuthResponse, UserRole } from "@/types/auth";
+import type { AuthResponse, StaffPermission, UserRole } from "@/types/auth";
 
 interface AuthState {
   userId: string | null;
   email: string | null;
   role: UserRole | null;
+  permissions: StaffPermission[];
   accessToken: string | null;
   setSession: (auth: AuthResponse) => void;
   clearSession: () => void;
@@ -19,8 +20,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   userId: null,
   email: null,
   role: null,
+  permissions: [],
   accessToken: null,
   setSession: (auth) =>
-    set({ userId: auth.userId, email: auth.email, role: auth.role, accessToken: auth.accessToken }),
-  clearSession: () => set({ userId: null, email: null, role: null, accessToken: null }),
+    set({
+      userId: auth.userId,
+      email: auth.email,
+      role: auth.role,
+      permissions: auth.permissions,
+      accessToken: auth.accessToken,
+    }),
+  clearSession: () => set({ userId: null, email: null, role: null, permissions: [], accessToken: null }),
 }));

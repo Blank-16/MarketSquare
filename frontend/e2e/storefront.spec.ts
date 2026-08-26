@@ -54,3 +54,14 @@ test("signed-in buyers can reach account and address management", async ({ page 
   await expect(page.getByRole("heading", { name: "Saved delivery addresses" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change password" })).toBeVisible();
 });
+
+test("staff permissions grant access to marketplace operations", async ({ page }) => {
+  test.skip(!liveApiAvailable, "Requires the full marketplace stack");
+  await page.goto("/login?next=/admin");
+  await page.getByLabel("Email address").fill("admin@demo.marketsquare.local");
+  await page.getByLabel("Password").fill("Demo@12345");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { name: "Marketplace admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seller moderation" })).toBeVisible();
+});
