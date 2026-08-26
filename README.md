@@ -14,7 +14,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 - Buyer account center with address-book management, password rotation, session revocation, and account-linked support cases.
 - Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, public storefronts, and seller-scoped fulfillment views.
 - Admin seller moderation, promotions, fulfillment, returns, refunds, and customer-support replies.
-- Rotating, hashed refresh sessions; short-lived JWT access tokens; role-based authorization; origin protection; and distributed Redis rate limits.
+- Rotating, hashed refresh sessions; short-lived JWT access tokens; bounded staff permissions; per-operation administrator authorization; origin protection; and distributed Redis rate limits.
 - Transactional outbox delivery to RabbitMQ with publisher confirms, retry backoff, dead-letter state, and replica-safe row claiming.
 - Prometheus metrics, structured correlation IDs, graceful shutdown, health checks, immutable container images, and CI security gates.
 

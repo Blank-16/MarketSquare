@@ -43,7 +43,7 @@ Flyway is the only production schema evolution mechanism. Hibernate runs with `d
 
 Passwords use BCrypt strength 12. Email identity is normalized and protected by a case-insensitive unique index. Public registration can create buyer and seller accounts, never administrators.
 
-Access tokens are short-lived signed JWTs. The authentication filter parses each credential once and requires an explicit `access` token type plus a known role. Refresh tokens cannot authenticate API requests. Refresh tokens carry unique IDs and are stored only as SHA-256 hashes in PostgreSQL. Rotation revokes the parent session, which limits replay and supports server-side logout.
+Access tokens are short-lived signed JWTs. The authentication filter parses each credential once and requires an explicit `access` token type, a known role, and a bounded permission claim. Staff permissions are converted to Spring Security authorities and checked again at each administrator operation; the broad `ADMIN` role cannot manage administrator accounts, audit access, or platform settings. `SUPER_ADMIN` is reserved for the platform control plane and cannot be created through self-service registration. Refresh tokens cannot authenticate API requests. Refresh tokens carry unique IDs and are stored only as SHA-256 hashes in PostgreSQL. Rotation revokes the parent session, which limits replay and supports server-side logout.
 
 The refresh cookie is HttpOnly, SameSite Strict, path-scoped, and Secure in production. Refresh and logout additionally reject mismatched browser origins. Redis-backed rate limits are shared by every backend replica; authentication and checkout fail closed if the protection store is unavailable, while catalog browsing fails open.
 
