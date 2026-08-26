@@ -1,5 +1,6 @@
 package com.marketplace.common.config;
 
+import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.common.filter.CookieOriginFilter;
 import com.marketplace.common.filter.CorrelationIdFilter;
 import com.marketplace.common.filter.JwtAuthFilter;
@@ -88,8 +89,10 @@ public class SecurityConfig {
                     .hasRole("SELLER")
                     .requestMatchers("/api/v1/products/**")
                     .hasRole("SELLER")
+                    .requestMatchers("/api/v1/platform/**")
+                    .hasAuthority(StaffPermission.ADMINISTRATORS_MANAGE.authority())
                     .requestMatchers("/api/v1/admin/**")
-                    .hasRole("ADMIN")
+                    .hasAuthority(StaffPermission.ADMIN_ACCESS.authority())
                     .anyRequest()
                     .authenticated())
         .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)

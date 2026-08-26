@@ -7,7 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,7 +40,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
       String token = header.substring(BEARER_PREFIX.length());
       try {
         JwtService.AccessPrincipal principal = jwtService.parseAccessToken(token);
-        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + principal.role()));
+        var authorities =
+            Stream.concat(Stream.of("ROLE_" + principal.role()), principal.permissions().stream())
+                .map(SimpleGrantedAuthority::new)
+                .toList();
         var authentication =
             new UsernamePasswordAuthenticationToken(principal.userId(), null, authorities);
         SecurityContextHolder.getContext().setAuthentication(authentication);

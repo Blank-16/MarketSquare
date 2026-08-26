@@ -4,9 +4,9 @@ import com.marketplace.auth.dto.AuthResponse;
 import com.marketplace.auth.dto.ChangePasswordRequest;
 import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
-import com.marketplace.auth.entity.Role;
 import com.marketplace.auth.entity.User;
 import com.marketplace.auth.repository.UserRepository;
+import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.common.exception.EmailAlreadyRegisteredException;
 import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
@@ -38,9 +38,9 @@ public class AuthServiceImpl implements AuthService {
   @Override
   @Transactional
   public AuthResponse register(RegisterRequest request) {
-    if (request.role() == Role.ADMIN) {
+    if (!request.role().isSelfServiceRegistrationAllowed()) {
       throw new InvalidRegistrationException(
-          "Admin accounts cannot be created through self-service registration");
+          "Staff accounts cannot be created through self-service registration");
     }
     String email = normalizeEmail(request.email());
     if (userRepository.existsByEmailIgnoreCase(email)) {
@@ -92,8 +92,12 @@ public class AuthServiceImpl implements AuthService {
   }
 
   private AuthResponse buildAuthResponse(User user) {
-    String accessToken = jwtService.generateAccessToken(user.getId(), user.getRole().name());
-    return new AuthResponse(user.getId(), user.getUsername(), user.getRole().name(), accessToken);
+    var permissions =
+        user.getRole().permissions().stream().map(StaffPermission::authority).sorted().toList();
+    String accessToken =
+        jwtService.generateAccessToken(user.getId(), user.getRole().name(), permissions);
+    return new AuthResponse(
+        user.getId(), user.getUsername(), user.getRole().name(), permissions, accessToken);
   }
 
   private String normalizeEmail(String email) {

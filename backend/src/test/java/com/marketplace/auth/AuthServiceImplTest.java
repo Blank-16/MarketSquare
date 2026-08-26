@@ -12,6 +12,7 @@ import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.entity.Role;
 import com.marketplace.auth.entity.User;
 import com.marketplace.auth.repository.UserRepository;
+import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.auth.service.AuthServiceImpl;
 import com.marketplace.common.exception.EmailAlreadyRegisteredException;
 import com.marketplace.common.exception.InvalidCredentialsException;
@@ -78,12 +79,38 @@ class AuthServiceImplTest {
     User user = new User("buyer@example.com", "hashed", Role.BUYER);
     when(userRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.of(user));
     when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
-    when(jwtService.generateAccessToken(any(), any())).thenReturn("signed-jwt");
+    when(jwtService.generateAccessToken(any(), any(), any())).thenReturn("signed-jwt");
 
     var response = authService.login(new LoginRequest("buyer@example.com", "correct-password"));
 
     assertThat(response.accessToken()).isEqualTo("signed-jwt");
     assertThat(response.role()).isEqualTo("BUYER");
+    assertThat(response.permissions()).isEmpty();
+  }
+
+  @Test
+  void login_returnsBoundedOperationalPermissionsForAdmin() {
+    User user = new User("admin@example.com", "hashed", Role.ADMIN);
+    when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
+    when(jwtService.generateAccessToken(any(), any(), any())).thenReturn("signed-jwt");
+
+    var response = authService.login(new LoginRequest("admin@example.com", "correct-password"));
+
+    assertThat(response.permissions())
+        .contains(StaffPermission.ADMIN_ACCESS.authority())
+        .doesNotContain(StaffPermission.ADMINISTRATORS_MANAGE.authority());
+  }
+
+  @Test
+  void register_rejectsSelfServiceSuperAdminRegistration() {
+    RegisterRequest request =
+        new RegisterRequest("owner@example.com", "password123", Role.SUPER_ADMIN);
+
+    assertThatThrownBy(() -> authService.register(request))
+        .isInstanceOf(InvalidRegistrationException.class);
+
+    verifyNoInteractions(userRepository);
   }
 
   @Test

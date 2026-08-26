@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,11 +33,15 @@ public class AdminPromotionController {
   }
 
   @GetMapping
+  @PreAuthorize(
+      "hasAuthority(T(com.marketplace.auth.security.StaffPermission).PROMOTIONS_READ.authority())")
   public List<PromotionResponse> list() {
     return repository.findAll().stream().map(this::toResponse).toList();
   }
 
   @PostMapping
+  @PreAuthorize(
+      "hasAuthority(T(com.marketplace.auth.security.StaffPermission).PROMOTIONS_MANAGE.authority())")
   @ResponseStatus(HttpStatus.CREATED)
   public PromotionResponse create(@Valid @RequestBody PromotionRequest request) {
     validate(request);
@@ -55,6 +60,8 @@ public class AdminPromotionController {
   }
 
   @PutMapping("/{id}")
+  @PreAuthorize(
+      "hasAuthority(T(com.marketplace.auth.security.StaffPermission).PROMOTIONS_MANAGE.authority())")
   public PromotionResponse update(
       @PathVariable UUID id, @Valid @RequestBody PromotionRequest request) {
     validate(request);
@@ -73,6 +80,8 @@ public class AdminPromotionController {
   }
 
   @DeleteMapping("/{id}")
+  @PreAuthorize(
+      "hasAuthority(T(com.marketplace.auth.security.StaffPermission).PROMOTIONS_MANAGE.authority())")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable UUID id) {
     repository.delete(requirePromotion(id));

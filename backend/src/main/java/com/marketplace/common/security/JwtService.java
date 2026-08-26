@@ -9,26 +9,32 @@ import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Issues and validates access/refresh JWTs. Access tokens are short-lived and carry the role claim;
- * refresh tokens carry only the subject.
+ * Issues and validates access/refresh JWTs. Access tokens carry the role and bounded permission
+ * claims; refresh tokens carry only the subject.
  */
 @Component
 public class JwtService {
 
   private static final String CLAIM_ROLE = "role";
+  private static final String CLAIM_PERMISSIONS = "permissions";
   private static final String CLAIM_TOKEN_TYPE = "type";
   private static final String TOKEN_TYPE_ACCESS = "access";
   private static final String TOKEN_TYPE_REFRESH = "refresh";
-  private static final Set<String> ACCESS_ROLES = Set.of("BUYER", "SELLER", "ADMIN");
+  private static final Set<String> ACCESS_ROLES = Set.of("BUYER", "SELLER", "ADMIN", "SUPER_ADMIN");
+  private static final Pattern AUTHORITY_PATTERN = Pattern.compile("[a-z][a-z0-9:.-]{0,63}");
+  private static final int MAX_AUTHORITIES = 32;
 
   private final SecretKey signingKey;
   private final long accessTokenTtlMinutes;
@@ -43,11 +49,22 @@ public class JwtService {
     this.refreshTokenTtlDays = refreshTokenTtlDays;
   }
 
-  public String generateAccessToken(UUID userId, String role) {
+  public String generateAccessToken(UUID userId, String role, Collection<String> permissions) {
+    if (!ACCESS_ROLES.contains(role)) {
+      throw new IllegalArgumentException("Access token role is not supported");
+    }
+    Set<String> normalizedPermissions = normalizePermissions(permissions);
     Instant now = Instant.now();
     return Jwts.builder()
         .subject(userId.toString())
-        .claims(Map.of(CLAIM_ROLE, role, CLAIM_TOKEN_TYPE, TOKEN_TYPE_ACCESS))
+        .claims(
+            Map.of(
+                CLAIM_ROLE,
+                role,
+                CLAIM_PERMISSIONS,
+                normalizedPermissions.stream().sorted().toList(),
+                CLAIM_TOKEN_TYPE,
+                TOKEN_TYPE_ACCESS))
         .issuedAt(Date.from(now))
         .expiration(Date.from(now.plus(accessTokenTtlMinutes, ChronoUnit.MINUTES)))
         .signWith(signingKey)
@@ -88,12 +105,13 @@ public class JwtService {
     if (!ACCESS_ROLES.contains(role)) {
       throw new InvalidTokenException("Access token has an invalid role");
     }
+    Set<String> permissions = parsePermissions(claims.get(CLAIM_PERMISSIONS));
     String subject = claims.getSubject();
     if (subject == null) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
     try {
-      return new AccessPrincipal(UUID.fromString(subject), role);
+      return new AccessPrincipal(UUID.fromString(subject), role, permissions);
     } catch (IllegalArgumentException ex) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
@@ -130,5 +148,45 @@ public class JwtService {
     }
   }
 
-  public record AccessPrincipal(UUID userId, String role) {}
+  private Set<String> parsePermissions(Object claim) {
+    if (!(claim instanceof Collection<?> permissions)) {
+      throw new InvalidTokenException("Access token permissions are malformed");
+    }
+    try {
+      return normalizePermissions(
+          permissions.stream()
+              .map(
+                  permission -> {
+                    if (!(permission instanceof String value)) {
+                      throw new IllegalArgumentException("Permission must be a string");
+                    }
+                    return value;
+                  })
+              .toList());
+    } catch (IllegalArgumentException ex) {
+      throw new InvalidTokenException("Access token permissions are malformed");
+    }
+  }
+
+  private Set<String> normalizePermissions(Collection<String> permissions) {
+    if (permissions == null || permissions.size() > MAX_AUTHORITIES) {
+      throw new IllegalArgumentException("Access token has too many permissions");
+    }
+    Set<String> normalized = new LinkedHashSet<>();
+    for (String permission : permissions) {
+      if (permission == null || !AUTHORITY_PATTERN.matcher(permission).matches()) {
+        throw new IllegalArgumentException("Access token permission is malformed");
+      }
+      if (!normalized.add(permission)) {
+        throw new IllegalArgumentException("Access token contains duplicate permissions");
+      }
+    }
+    return Set.copyOf(normalized);
+  }
+
+  public record AccessPrincipal(UUID userId, String role, Set<String> permissions) {
+    public AccessPrincipal {
+      permissions = Set.copyOf(permissions);
+    }
+  }
 }

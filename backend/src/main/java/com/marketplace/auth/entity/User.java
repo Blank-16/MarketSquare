@@ -1,5 +1,6 @@
 package com.marketplace.auth.entity;
 
+import com.marketplace.auth.security.StaffPermission;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,8 +9,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
@@ -80,7 +81,13 @@ public class User implements UserDetails {
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+    Collection<GrantedAuthority> authorities = new ArrayList<>();
+    authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
+    role.permissions().stream()
+        .map(StaffPermission::authority)
+        .map(SimpleGrantedAuthority::new)
+        .forEach(authorities::add);
+    return authorities;
   }
 
   @Override
