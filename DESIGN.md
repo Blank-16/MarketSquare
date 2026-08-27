@@ -9,6 +9,7 @@ MarketSquare is designed around four properties: correctness at commerce boundar
 The backend is a stateless modular monolith deployed as replicated ECS tasks. Packages own their domain model and API:
 
 - `auth` owns users and refresh sessions.
+- `administration` owns staff invitations, account lifecycle controls, and control-plane audit events.
 - `account` owns buyer addresses.
 - `catalog` owns products, images, variants, and inventory counters.
 - `cart` owns ephemeral cart state in Redis.
@@ -43,7 +44,13 @@ Flyway is the only production schema evolution mechanism. Hibernate runs with `d
 
 Passwords use BCrypt strength 12. Email identity is normalized and protected by a case-insensitive unique index. Public registration can create buyer and seller accounts, never administrators.
 
-Access tokens are short-lived signed JWTs. The authentication filter parses each credential once and requires an explicit `access` token type, a known role, and a bounded permission claim. Staff permissions are converted to Spring Security authorities and checked again at each administrator operation; the broad `ADMIN` role cannot manage administrator accounts, audit access, or platform settings. `SUPER_ADMIN` is reserved for the platform control plane and cannot be created through self-service registration. Refresh tokens cannot authenticate API requests. Refresh tokens carry unique IDs and are stored only as SHA-256 hashes in PostgreSQL. Rotation revokes the parent session, which limits replay and supports server-side logout.
+Access tokens are short-lived signed JWTs. The authentication filter parses each credential once and requires an explicit `access` token type, a known role, a nonnegative authentication generation, and a bounded permission claim. Staff permissions are converted to Spring Security authorities and checked again at each administrator operation; the broad `ADMIN` role cannot manage administrator accounts, audit access, or platform settings. Staff requests also reload the account's current status, role, permission set, and authentication generation, so disabling an account or changing its authorization takes effect without waiting for an access token to expire. Disablement advances the generation, which prevents pre-disable tokens from becoming valid after reactivation. Buyer traffic avoids that database lookup.
+
+`SUPER_ADMIN` is reserved for the platform control plane and cannot be created through self-service registration. After the first account is provisioned operationally, staff accounts are created through time-bounded, single-use invitations. The opaque activation value is returned only at creation and only its SHA-256 hash is persisted. Invitation acceptance is serialized with a row lock; duplicate email constraints provide the final race boundary. Disablement locks super-administrator rows in stable order, rejects self-disablement, preserves at least one active super administrator, and revokes every refresh-session family for the target account.
+
+Every invitation or lifecycle mutation requires a bounded reason and records actor, target, state transition, request correlation, source IP, and user agent. The application repository exposes no mutation methods for those events, and a PostgreSQL trigger rejects update and delete statements as a second line of defense. These records are an operational audit trail, not a substitute for exporting security logs to separately controlled immutable storage.
+
+Refresh tokens cannot authenticate API requests. Refresh tokens carry unique IDs and are stored only as SHA-256 hashes in PostgreSQL. Rotation revokes the parent session, which limits replay and supports server-side logout. Rotation also rejects disabled accounts and revokes the complete token family.
 
 The refresh cookie is HttpOnly, SameSite Strict, path-scoped, and Secure in production. Refresh and logout additionally reject mismatched browser origins. Redis-backed rate limits are shared by every backend replica; authentication and checkout fail closed if the protection store is unavailable, while catalog browsing fails open.
 

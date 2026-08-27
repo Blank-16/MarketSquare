@@ -72,6 +72,7 @@ six approved sellers. The demo accounts all use the local-only password `Demo@12
 
 - Buyer: `buyer@demo.marketsquare.local`
 - Admin: `admin@demo.marketsquare.local`
+- Super admin: `owner@demo.marketsquare.local`
 - Sellers: `hearth@demo.marketsquare.local`, `northstar@demo.marketsquare.local`,
   `aurelia@demo.marketsquare.local`, `silverline@demo.marketsquare.local`,
   `canvas@demo.marketsquare.local`, and `makers@demo.marketsquare.local`
@@ -147,7 +148,10 @@ Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The
 ## Security and operational boundaries
 
 - Never use the example JWT or database credentials in a shared environment.
-- Admin users cannot self-register. Provision the first administrator through a controlled operational process.
+- Admin users cannot self-register. Provision the first super administrator through a controlled operational process; that account can issue time-bounded, single-use invitations for later staff accounts.
+- Invitation tokens are returned once for manual delivery in the current local workflow, stored only as SHA-256 hashes, and never included in invitation listings or audit records. Production delivery requires an approved transactional-email provider and secret-handling policy.
+- Disabling a staff account revokes its refresh sessions and invalidates existing staff access tokens on their next request. The final active super administrator and the acting account cannot be disabled.
+- Administrator lifecycle changes require a reason and produce database-enforced append-only audit events with actor, target, request correlation, source, and state transition metadata.
 - Product media accepts bounded HTTPS URLs. A production merchandising system should replace this with malware-scanned, pre-signed object uploads and an image CDN.
 - Catalog keyword search currently uses PostgreSQL; the RabbitMQ indexing seam is ready for a dedicated search engine when relevance and query volume demand it.
 - Support replies are available in the authenticated account. Email delivery and carrier integrations are adapters, not active external integrations, so outbound email and fulfillment remain deliberately simulated.

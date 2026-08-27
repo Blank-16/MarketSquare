@@ -46,7 +46,8 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 
 - [x] Role-based API authorization with public-admin registration blocked
 - [x] Signed, bounded staff permissions with per-operation administrator authorization
-- [ ] Super-administrator invitation, lifecycle, MFA, and audit console
+- [x] Super-administrator invitation, lifecycle, immediate session invalidation, and append-only audit APIs
+- [ ] Staff MFA and platform control-plane console
 - [x] Short access JWTs and hashed, rotating refresh sessions
 - [x] Access/refresh token-type separation
 - [x] Case-normalized email identity and strong password bounds
