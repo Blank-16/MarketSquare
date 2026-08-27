@@ -35,6 +35,13 @@ public class User implements UserDetails {
   @Column(nullable = false)
   private Role role;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "account_status", nullable = false, length = 24)
+  private AccountStatus accountStatus;
+
+  @Column(name = "auth_version", nullable = false)
+  private long authVersion;
+
   @CreationTimestamp
   @Column(name = "created_at", updatable = false)
   private Instant createdAt;
@@ -51,6 +58,8 @@ public class User implements UserDetails {
     this.email = email.trim().toLowerCase(Locale.ROOT);
     this.passwordHash = passwordHash;
     this.role = role;
+    this.accountStatus = AccountStatus.ACTIVE;
+    this.authVersion = 0;
   }
 
   public UUID getId() {
@@ -65,8 +74,30 @@ public class User implements UserDetails {
     return createdAt;
   }
 
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
+
+  public AccountStatus getAccountStatus() {
+    return accountStatus;
+  }
+
+  public long getAuthVersion() {
+    return authVersion;
+  }
+
+  public void disable() {
+    accountStatus = AccountStatus.DISABLED;
+    authVersion++;
+  }
+
+  public void reactivate() {
+    accountStatus = AccountStatus.ACTIVE;
+  }
+
   public void changePassword(String encodedPassword) {
     this.passwordHash = encodedPassword;
+    authVersion++;
   }
 
   @Override
@@ -107,6 +138,6 @@ public class User implements UserDetails {
 
   @Override
   public boolean isEnabled() {
-    return true;
+    return accountStatus == AccountStatus.ACTIVE;
   }
 }

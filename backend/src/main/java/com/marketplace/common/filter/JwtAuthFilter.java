@@ -1,6 +1,7 @@
 package com.marketplace.common.filter;
 
 import com.marketplace.common.exception.InvalidTokenException;
+import com.marketplace.common.security.AccessPrincipalVerifier;
 import com.marketplace.common.security.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,8 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Authenticates requests from the Authorization header; the JWT itself is the source of truth, no
- * DB lookup per request.
+ * Authenticates bearer access tokens and delegates account-state verification for principals that
+ * require immediate server-side invalidation.
  */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -24,9 +25,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
   private static final String BEARER_PREFIX = "Bearer ";
 
   private final JwtService jwtService;
+  private final AccessPrincipalVerifier accessPrincipalVerifier;
 
-  public JwtAuthFilter(JwtService jwtService) {
+  public JwtAuthFilter(JwtService jwtService, AccessPrincipalVerifier accessPrincipalVerifier) {
     this.jwtService = jwtService;
+    this.accessPrincipalVerifier = accessPrincipalVerifier;
   }
 
   @Override
@@ -40,6 +43,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
       String token = header.substring(BEARER_PREFIX.length());
       try {
         JwtService.AccessPrincipal principal = jwtService.parseAccessToken(token);
+        if (!accessPrincipalVerifier.isCurrent(principal)) {
+          throw new InvalidTokenException("Access token permissions are no longer current");
+        }
         var authorities =
             Stream.concat(Stream.of("ROLE_" + principal.role()), principal.permissions().stream())
                 .map(SimpleGrantedAuthority::new)

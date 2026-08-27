@@ -4,6 +4,7 @@ insert into users (id, email, password_hash, role)
 values
     ('c0000000-0000-4000-8000-000000000001', 'buyer@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'BUYER'),
     ('c0000000-0000-4000-8000-000000000002', 'admin@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'ADMIN'),
+    ('c0000000-0000-4000-8000-000000000003', 'owner@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'SUPER_ADMIN'),
     ('c1000000-0000-4000-8000-000000000001', 'hearth@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'SELLER'),
     ('c1000000-0000-4000-8000-000000000002', 'northstar@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'SELLER'),
     ('c1000000-0000-4000-8000-000000000003', 'aurelia@demo.marketsquare.local', '$2b$12$zLOzZ8PxKdTx6wFPoK61Duw81NkZMEHVHpVgdwAbfgq26lsjmpGmu', 'SELLER'),

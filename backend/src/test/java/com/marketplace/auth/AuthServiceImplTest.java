@@ -3,6 +3,7 @@ package com.marketplace.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -75,11 +76,23 @@ class AuthServiceImplTest {
   }
 
   @Test
+  void login_rejectsDisabledAccountsWithoutLeakingTheirStatus() {
+    User user = new User("admin@example.com", "hashed", Role.ADMIN);
+    user.disable();
+    when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
+
+    assertThatThrownBy(
+            () -> authService.login(new LoginRequest("admin@example.com", "correct-password")))
+        .isInstanceOf(InvalidCredentialsException.class);
+  }
+
+  @Test
   void login_returnsAccessToken_whenCredentialsAreValid() {
     User user = new User("buyer@example.com", "hashed", Role.BUYER);
     when(userRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.of(user));
     when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
-    when(jwtService.generateAccessToken(any(), any(), any())).thenReturn("signed-jwt");
+    when(jwtService.generateAccessToken(any(), any(), any(), anyLong())).thenReturn("signed-jwt");
 
     var response = authService.login(new LoginRequest("buyer@example.com", "correct-password"));
 
@@ -93,7 +106,7 @@ class AuthServiceImplTest {
     User user = new User("admin@example.com", "hashed", Role.ADMIN);
     when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(user));
     when(passwordEncoder.matches("correct-password", "hashed")).thenReturn(true);
-    when(jwtService.generateAccessToken(any(), any(), any())).thenReturn("signed-jwt");
+    when(jwtService.generateAccessToken(any(), any(), any(), anyLong())).thenReturn("signed-jwt");
 
     var response = authService.login(new LoginRequest("admin@example.com", "correct-password"));
 

@@ -89,6 +89,8 @@ management:
       show-details: when-authorized
 
 marketplace:
+  administration:
+    invitation-ttl-hours: ${ADMIN_INVITATION_TTL_HOURS:24}
   auth:
     secure-cookies: ${COOKIE_SECURE:false}
   jwt:

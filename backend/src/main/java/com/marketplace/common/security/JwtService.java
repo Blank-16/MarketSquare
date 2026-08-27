@@ -29,6 +29,7 @@ public class JwtService {
 
   private static final String CLAIM_ROLE = "role";
   private static final String CLAIM_PERMISSIONS = "permissions";
+  private static final String CLAIM_AUTH_VERSION = "authVersion";
   private static final String CLAIM_TOKEN_TYPE = "type";
   private static final String TOKEN_TYPE_ACCESS = "access";
   private static final String TOKEN_TYPE_REFRESH = "refresh";
@@ -49,9 +50,13 @@ public class JwtService {
     this.refreshTokenTtlDays = refreshTokenTtlDays;
   }
 
-  public String generateAccessToken(UUID userId, String role, Collection<String> permissions) {
+  public String generateAccessToken(
+      UUID userId, String role, Collection<String> permissions, long authVersion) {
     if (!ACCESS_ROLES.contains(role)) {
       throw new IllegalArgumentException("Access token role is not supported");
+    }
+    if (authVersion < 0) {
+      throw new IllegalArgumentException("Access token authentication version is invalid");
     }
     Set<String> normalizedPermissions = normalizePermissions(permissions);
     Instant now = Instant.now();
@@ -63,6 +68,8 @@ public class JwtService {
                 role,
                 CLAIM_PERMISSIONS,
                 normalizedPermissions.stream().sorted().toList(),
+                CLAIM_AUTH_VERSION,
+                authVersion,
                 CLAIM_TOKEN_TYPE,
                 TOKEN_TYPE_ACCESS))
         .issuedAt(Date.from(now))
@@ -106,12 +113,13 @@ public class JwtService {
       throw new InvalidTokenException("Access token has an invalid role");
     }
     Set<String> permissions = parsePermissions(claims.get(CLAIM_PERMISSIONS));
+    long authVersion = parseAuthVersion(claims.get(CLAIM_AUTH_VERSION));
     String subject = claims.getSubject();
     if (subject == null) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
     try {
-      return new AccessPrincipal(UUID.fromString(subject), role, permissions);
+      return new AccessPrincipal(UUID.fromString(subject), role, permissions, authVersion);
     } catch (IllegalArgumentException ex) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
@@ -184,7 +192,15 @@ public class JwtService {
     return Set.copyOf(normalized);
   }
 
-  public record AccessPrincipal(UUID userId, String role, Set<String> permissions) {
+  private long parseAuthVersion(Object claim) {
+    if (!(claim instanceof Number value) || value.longValue() < 0) {
+      throw new InvalidTokenException("Access token authentication version is malformed");
+    }
+    return value.longValue();
+  }
+
+  public record AccessPrincipal(
+      UUID userId, String role, Set<String> permissions, long authVersion) {
     public AccessPrincipal {
       permissions = Set.copyOf(permissions);
     }

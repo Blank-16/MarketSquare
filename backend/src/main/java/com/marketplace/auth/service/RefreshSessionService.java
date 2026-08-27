@@ -2,14 +2,12 @@ package com.marketplace.auth.service;
 
 import com.marketplace.auth.entity.RefreshSession;
 import com.marketplace.auth.repository.RefreshSessionRepository;
+import com.marketplace.auth.repository.UserRepository;
+import com.marketplace.auth.security.SecureTokenService;
 import com.marketplace.common.exception.InvalidTokenException;
 import com.marketplace.common.security.JwtService;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HexFormat;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,15 +18,21 @@ import org.springframework.transaction.annotation.Transactional;
 public class RefreshSessionService {
 
   private final RefreshSessionRepository repository;
+  private final UserRepository userRepository;
   private final JwtService jwtService;
+  private final SecureTokenService secureTokenService;
   private final long ttlDays;
 
   public RefreshSessionService(
       RefreshSessionRepository repository,
+      UserRepository userRepository,
       JwtService jwtService,
+      SecureTokenService secureTokenService,
       @Value("${marketplace.jwt.refresh-token-ttl-days}") long ttlDays) {
     this.repository = repository;
+    this.userRepository = userRepository;
     this.jwtService = jwtService;
+    this.secureTokenService = secureTokenService;
     this.ttlDays = ttlDays;
   }
 
@@ -46,7 +50,7 @@ public class RefreshSessionService {
             tokenId,
             userId,
             familyId,
-            sha256(token),
+            secureTokenService.hash(token),
             Instant.now().plus(ttlDays, ChronoUnit.DAYS)));
     return token;
   }
@@ -60,12 +64,13 @@ public class RefreshSessionService {
             .findForRotation(tokenId)
             .orElseThrow(() -> new InvalidTokenException("Refresh session is not active"));
     Instant now = Instant.now();
+    boolean accountActive =
+        userRepository.findById(session.getUserId()).filter(user -> user.isEnabled()).isPresent();
     if (!session.isActive(now)
-        || !MessageDigest.isEqual(
-            session.getTokenHash().getBytes(StandardCharsets.US_ASCII),
-            sha256(token).getBytes(StandardCharsets.US_ASCII))) {
+        || !secureTokenService.matches(token, session.getTokenHash())
+        || !accountActive) {
       repository.revokeFamily(session.getFamilyId(), now);
-      throw new InvalidTokenException("Refresh session reuse detected");
+      throw new InvalidTokenException("Refresh session is not active");
     }
     session.revoke(now);
     return new Rotation(session.getUserId(), issue(session.getUserId(), session.getFamilyId()));
@@ -92,16 +97,6 @@ public class RefreshSessionService {
   @Transactional
   public void purgeExpiredSessions() {
     repository.deleteByExpiresAtBefore(Instant.now());
-  }
-
-  private String sha256(String value) {
-    try {
-      byte[] digest =
-          MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(digest);
-    } catch (NoSuchAlgorithmException ex) {
-      throw new IllegalStateException("SHA-256 is unavailable", ex);
-    }
   }
 
   public record Rotation(UUID userId, String token) {}

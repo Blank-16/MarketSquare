@@ -24,11 +24,12 @@ class JwtServiceTest {
 
     JwtService.AccessPrincipal principal =
         jwtService.parseAccessToken(
-            jwtService.generateAccessToken(userId, "ADMIN", Set.of("admin:access")));
+            jwtService.generateAccessToken(userId, "ADMIN", Set.of("admin:access"), 3));
 
     assertThat(principal.userId()).isEqualTo(userId);
     assertThat(principal.role()).isEqualTo("ADMIN");
     assertThat(principal.permissions()).containsExactly("admin:access");
+    assertThat(principal.authVersion()).isEqualTo(3);
   }
 
   @Test
@@ -36,7 +37,7 @@ class JwtServiceTest {
     assertThatThrownBy(
             () ->
                 jwtService.generateAccessToken(
-                    UUID.randomUUID(), "UNKNOWN", Set.of("admin:access")))
+                    UUID.randomUUID(), "UNKNOWN", Set.of("admin:access"), 0))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -45,7 +46,7 @@ class JwtServiceTest {
     assertThatThrownBy(
             () ->
                 jwtService.generateAccessToken(
-                    UUID.randomUUID(), "ADMIN", Set.of("INVALID AUTHORITY")))
+                    UUID.randomUUID(), "ADMIN", Set.of("INVALID AUTHORITY"), 0))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

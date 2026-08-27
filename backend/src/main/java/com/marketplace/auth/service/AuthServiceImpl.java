@@ -60,7 +60,9 @@ public class AuthServiceImpl implements AuthService {
     Optional<User> candidate =
         userRepository.findByEmailIgnoreCase(normalizeEmail(request.email()));
     String passwordHash = candidate.map(User::getPassword).orElse(dummyPasswordHash);
-    if (!passwordEncoder.matches(request.password(), passwordHash) || candidate.isEmpty()) {
+    if (!passwordEncoder.matches(request.password(), passwordHash)
+        || candidate.isEmpty()
+        || !candidate.orElseThrow().isEnabled()) {
       throw new InvalidCredentialsException();
     }
     User user = candidate.orElseThrow();
@@ -74,6 +76,9 @@ public class AuthServiceImpl implements AuthService {
         userRepository
             .findById(jwtService.extractUserId(refreshToken))
             .orElseThrow(InvalidCredentialsException::new);
+    if (!user.isEnabled()) {
+      throw new InvalidCredentialsException();
+    }
     return buildAuthResponse(user);
   }
 
@@ -95,7 +100,8 @@ public class AuthServiceImpl implements AuthService {
     var permissions =
         user.getRole().permissions().stream().map(StaffPermission::authority).sorted().toList();
     String accessToken =
-        jwtService.generateAccessToken(user.getId(), user.getRole().name(), permissions);
+        jwtService.generateAccessToken(
+            user.getId(), user.getRole().name(), permissions, user.getAuthVersion());
     return new AuthResponse(
         user.getId(), user.getUsername(), user.getRole().name(), permissions, accessToken);
   }
