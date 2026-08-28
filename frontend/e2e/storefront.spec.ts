@@ -65,3 +65,41 @@ test("staff permissions grant access to marketplace operations", async ({ page }
   await expect(page.getByRole("heading", { name: "Marketplace admin" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Seller moderation" })).toBeVisible();
 });
+
+test("super administrators can complete the staff invitation lifecycle", async ({ page }) => {
+  test.skip(!liveApiAvailable, "Requires the full marketplace stack");
+  test.setTimeout(90_000);
+  const email = `browser-control-${Date.now()}@demo.marketsquare.local`;
+
+  await page.goto("/login?next=/platform");
+  await page.getByLabel("Email address").fill("owner@demo.marketsquare.local");
+  await page.getByLabel("Password").fill("Demo@12345");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page.getByRole("heading", { name: "Administrator accounts" })).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(
+    accessibility.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? "")),
+  ).toEqual([]);
+
+  await page.getByLabel("Staff email").fill(email);
+  await page.getByLabel("Business reason").fill("Verify the browser invitation lifecycle");
+  await page.getByRole("button", { name: "Issue secure invitation" }).click();
+  const activationPath = await page.getByLabel("Administrator activation link").inputValue();
+  expect(activationPath).toMatch(/^\/staff\/invitations\/accept#token=/);
+
+  await page.goto(activationPath);
+  await page.getByLabel("Password", { exact: true }).fill("BrowserControl!2026");
+  await page.getByLabel("Confirm password").fill("BrowserControl!2026");
+  await page.getByRole("button", { name: "Activate administrator account" }).click();
+  await expect(page.getByRole("heading", { name: "Your administrator account is ready." })).toBeVisible();
+  await expect(page).not.toHaveURL(/token=/);
+
+  await page.goto("/platform");
+  const administratorRow = page.getByRole("row").filter({ hasText: email });
+  await expect(administratorRow).toBeVisible();
+  await administratorRow.getByRole("button", { name: "Disable" }).click();
+  await page.getByLabel(`Reason to disable ${email}`).fill("Close the browser verification account");
+  await page.getByRole("button", { name: "Confirm disablement" }).click();
+  await expect(administratorRow.getByText("Disabled", { exact: true })).toBeVisible();
+});

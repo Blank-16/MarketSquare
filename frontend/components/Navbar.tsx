@@ -27,6 +27,7 @@ export function Navbar() {
   const [signOutError, setSignOutError] = useState(false);
   const { email, role, permissions } = useAuthStore();
   const canAccessAdmin = hasStaffPermission(permissions, staffPermissions.adminAccess);
+  const canManagePlatform = hasStaffPermission(permissions, staffPermissions.administratorsManage);
   const clearSession = useAuthStore((state) => state.clearSession);
   const { data: cart } = useQuery({
     queryKey: ["cart"],
@@ -199,9 +200,16 @@ export function Navbar() {
             </Link>
           )}
           {canAccessAdmin && (
-            <Link href="/admin" className="rounded-full px-3 py-2 font-black text-brand-700 lg:ml-auto">
-              Admin console
-            </Link>
+            <div className="flex flex-col gap-1 lg:ml-auto lg:flex-row">
+              <Link href="/admin" className="rounded-full px-3 py-2 font-black text-brand-700">
+                Operations
+              </Link>
+              {canManagePlatform && (
+                <Link href="/platform" className="rounded-full bg-ink-950 px-3 py-2 font-black text-white">
+                  Platform control
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </div>

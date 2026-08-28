@@ -7,8 +7,10 @@ interface AuthState {
   role: UserRole | null;
   permissions: StaffPermission[];
   accessToken: string | null;
+  sessionReady: boolean;
   setSession: (auth: AuthResponse) => void;
   clearSession: () => void;
+  markSessionReady: () => void;
 }
 
 /**
@@ -22,6 +24,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   role: null,
   permissions: [],
   accessToken: null,
+  sessionReady: false,
   setSession: (auth) =>
     set({
       userId: auth.userId,
@@ -29,6 +32,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       role: auth.role,
       permissions: auth.permissions,
       accessToken: auth.accessToken,
+      sessionReady: true,
     }),
-  clearSession: () => set({ userId: null, email: null, role: null, permissions: [], accessToken: null }),
+  clearSession: () =>
+    set({
+      userId: null,
+      email: null,
+      role: null,
+      permissions: [],
+      accessToken: null,
+      sessionReady: true,
+    }),
+  markSessionReady: () => set({ sessionReady: true }),
 }));
