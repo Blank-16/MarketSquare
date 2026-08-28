@@ -127,6 +127,8 @@ The Next.js App Router application separates transport services, shared commerce
 
 The interface provides loading, empty, error, disabled, and out-of-stock states. Forms use semantic labels and bounded browser validation. Keyboard focus, reduced motion, skip navigation, responsive layouts, and an automated axe smoke test form the accessibility baseline.
 
+The restricted `/platform` route composes separate administrator-directory, invitation, and audit modules instead of extending the marketplace-operations page. One-time activation links place their opaque token in the URL fragment, which browsers do not transmit in HTTP requests or referrer headers; the acceptance screen reads the fragment into memory and immediately removes it from browser history before calling the API.
+
 Security headers are emitted by Next.js, including CSP, HSTS, frame denial, MIME sniffing protection, and a restricted permissions policy. Seller media bypasses the server image optimizer and loads directly over HTTPS, avoiding an arbitrary-host server-side fetch path.
 
 ## AWS deployment
