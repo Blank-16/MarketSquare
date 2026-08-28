@@ -1,5 +1,7 @@
 package com.marketplace.common.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.marketplace.common.dto.ErrorResponse;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -29,9 +32,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
           Long.class);
 
   private final StringRedisTemplate redisTemplate;
+  private final ObjectMapper objectMapper;
 
-  public RateLimitFilter(StringRedisTemplate redisTemplate) {
+  public RateLimitFilter(StringRedisTemplate redisTemplate, ObjectMapper objectMapper) {
     this.redisTemplate = redisTemplate;
+    this.objectMapper = objectMapper;
   }
 
   @Override
@@ -52,12 +57,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
       if (count != null && count > tier.limit) {
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", String.valueOf(WINDOW.toSeconds()));
-        response.setContentType("application/problem+json");
-        response
-            .getWriter()
-            .write(
-                "{\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,"
-                    + "\"detail\":\"Request limit exceeded; retry shortly.\"}");
+        writeError(
+            response,
+            "RATE_LIMIT_EXCEEDED",
+            "Request limit exceeded. Please wait before trying again.");
         return;
       }
     } catch (RuntimeException ex) {
@@ -67,12 +70,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         log.error("distributed rate limiter unavailable for critical endpoint", ex);
         response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
         response.setHeader("Retry-After", "30");
-        response.setContentType("application/problem+json");
-        response
-            .getWriter()
-            .write(
-                "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,"
-                    + "\"detail\":\"Request protection is temporarily unavailable; retry shortly.\"}");
+        writeError(
+            response,
+            "REQUEST_PROTECTION_UNAVAILABLE",
+            "Request protection is temporarily unavailable. Please try again shortly.");
         return;
       }
     }
@@ -82,8 +83,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
   private RateLimitTier classify(HttpServletRequest request) {
     String method = request.getMethod();
     String uri = request.getRequestURI();
-    if ("POST".equalsIgnoreCase(method) && uri.startsWith("/api/v1/auth/")) {
-      return RateLimitTier.AUTH;
+    if ("POST".equalsIgnoreCase(method)) {
+      if (uri.equals("/api/v1/auth/login")) {
+        return RateLimitTier.AUTH_LOGIN;
+      }
+      if (uri.equals("/api/v1/auth/register")) {
+        return RateLimitTier.AUTH_REGISTRATION;
+      }
+      if (uri.equals("/api/v1/auth/refresh") || uri.equals("/api/v1/auth/logout")) {
+        return RateLimitTier.AUTH_SESSION;
+      }
+      if (uri.equals("/api/v1/auth/admin-invitations/accept")) {
+        return RateLimitTier.AUTH_INVITATION;
+      }
+      if (uri.startsWith("/api/v1/auth/")) {
+        return RateLimitTier.AUTH_SENSITIVE;
+      }
     }
     if ("POST".equalsIgnoreCase(method) && uri.equals("/api/v1/orders")) {
       return RateLimitTier.CHECKOUT;
@@ -95,8 +110,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
     return null;
   }
 
+  private void writeError(HttpServletResponse response, String code, String message)
+      throws IOException {
+    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    objectMapper.writeValue(response.getWriter(), ErrorResponse.of(code, message, List.of()));
+  }
+
   private enum RateLimitTier {
-    AUTH(10),
+    AUTH_LOGIN(10),
+    AUTH_REGISTRATION(10),
+    AUTH_SESSION(60),
+    AUTH_INVITATION(10),
+    AUTH_SENSITIVE(10),
     CHECKOUT(5),
     BROWSE(300);
 
