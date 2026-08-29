@@ -5,12 +5,11 @@ import com.marketplace.auth.dto.ChangePasswordRequest;
 import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.entity.User;
+import com.marketplace.auth.mfa.MfaEnrollmentStatusReader;
 import com.marketplace.auth.repository.UserRepository;
-import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.common.exception.EmailAlreadyRegisteredException;
 import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
-import com.marketplace.common.security.JwtService;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,14 +23,19 @@ public class AuthServiceImpl implements AuthService {
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
-  private final JwtService jwtService;
+  private final AuthenticatedSessionFactory sessionFactory;
+  private final MfaEnrollmentStatusReader mfaStatusReader;
   private final String dummyPasswordHash;
 
   public AuthServiceImpl(
-      UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      AuthenticatedSessionFactory sessionFactory,
+      MfaEnrollmentStatusReader mfaStatusReader) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
-    this.jwtService = jwtService;
+    this.sessionFactory = sessionFactory;
+    this.mfaStatusReader = mfaStatusReader;
     this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
   }
 
@@ -70,12 +74,8 @@ public class AuthServiceImpl implements AuthService {
   }
 
   @Override
-  public AuthResponse refresh(String refreshToken) {
-    jwtService.requireTokenType(refreshToken, true);
-    User user =
-        userRepository
-            .findById(jwtService.extractUserId(refreshToken))
-            .orElseThrow(InvalidCredentialsException::new);
+  public AuthResponse refresh(UUID userId) {
+    User user = userRepository.findById(userId).orElseThrow(InvalidCredentialsException::new);
     if (!user.isEnabled()) {
       throw new InvalidCredentialsException();
     }
@@ -97,13 +97,7 @@ public class AuthServiceImpl implements AuthService {
   }
 
   private AuthResponse buildAuthResponse(User user) {
-    var permissions =
-        user.getRole().permissions().stream().map(StaffPermission::authority).sorted().toList();
-    String accessToken =
-        jwtService.generateAccessToken(
-            user.getId(), user.getRole().name(), permissions, user.getAuthVersion());
-    return new AuthResponse(
-        user.getId(), user.getUsername(), user.getRole().name(), permissions, accessToken);
+    return sessionFactory.create(user, mfaStatusReader.isEnabled(user.getId()), null);
   }
 
   private String normalizeEmail(String email) {

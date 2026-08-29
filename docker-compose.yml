@@ -63,6 +63,7 @@ services:
       SPRING_RABBITMQ_USERNAME: marketplace
       SPRING_RABBITMQ_PASSWORD: marketplace
       JWT_SECRET: local-development-secret-must-be-at-least-32-bytes-long
+      MFA_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       FRONTEND_ORIGIN: http://localhost:3000
       COOKIE_SECURE: "false"
     env_file:

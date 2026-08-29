@@ -1,5 +1,6 @@
 package com.marketplace.common.filter;
 
+import com.marketplace.auth.mfa.MfaAuthorities;
 import com.marketplace.common.exception.InvalidTokenException;
 import com.marketplace.common.security.AccessPrincipalVerifier;
 import com.marketplace.common.security.JwtService;
@@ -46,10 +47,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (!accessPrincipalVerifier.isCurrent(principal)) {
           throw new InvalidTokenException("Access token permissions are no longer current");
         }
-        var authorities =
-            Stream.concat(Stream.of("ROLE_" + principal.role()), principal.permissions().stream())
-                .map(SimpleGrantedAuthority::new)
-                .toList();
+        Stream<String> grantedAuthorities =
+            Stream.concat(Stream.of("ROLE_" + principal.role()), principal.permissions().stream());
+        if (principal.mfaVerified()) {
+          grantedAuthorities =
+              Stream.concat(grantedAuthorities, Stream.of(MfaAuthorities.STEP_UP_VERIFIED));
+        }
+        var authorities = grantedAuthorities.map(SimpleGrantedAuthority::new).toList();
         var authentication =
             new UsernamePasswordAuthenticationToken(principal.userId(), null, authorities);
         SecurityContextHolder.getContext().setAuthentication(authentication);

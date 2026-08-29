@@ -12,7 +12,7 @@ public interface AuthService {
 
   AuthResponse login(LoginRequest request);
 
-  AuthResponse refresh(String refreshToken);
+  AuthResponse refresh(UUID userId);
 
   void changePassword(UUID userId, ChangePasswordRequest request);
 }

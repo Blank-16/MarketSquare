@@ -1,6 +1,8 @@
 package com.marketplace.auth.security;
 
 import com.marketplace.auth.entity.Role;
+import com.marketplace.auth.mfa.MfaCredentialRepository;
+import com.marketplace.auth.mfa.MfaCredentialState;
 import com.marketplace.auth.repository.UserRepository;
 import com.marketplace.common.security.AccessPrincipalVerifier;
 import com.marketplace.common.security.JwtService;
@@ -17,9 +19,12 @@ public class StaffAccessVerifier implements AccessPrincipalVerifier {
   private static final Logger log = LoggerFactory.getLogger(StaffAccessVerifier.class);
 
   private final UserRepository userRepository;
+  private final MfaCredentialRepository mfaCredentialRepository;
 
-  public StaffAccessVerifier(UserRepository userRepository) {
+  public StaffAccessVerifier(
+      UserRepository userRepository, MfaCredentialRepository mfaCredentialRepository) {
     this.userRepository = userRepository;
+    this.mfaCredentialRepository = mfaCredentialRepository;
   }
 
   @Override
@@ -42,7 +47,11 @@ public class StaffAccessVerifier implements AccessPrincipalVerifier {
                     user.getRole().permissions().stream()
                         .map(StaffPermission::authority)
                         .collect(Collectors.toUnmodifiableSet());
-                return currentPermissions.equals(principal.permissions());
+                boolean mfaCredentialCurrent =
+                    !principal.mfaVerified()
+                        || mfaCredentialRepository.existsByUserIdAndStatus(
+                            principal.userId(), MfaCredentialState.ENABLED);
+                return currentPermissions.equals(principal.permissions()) && mfaCredentialCurrent;
               })
           .orElse(false);
     } catch (DataAccessException ex) {

@@ -7,10 +7,12 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +32,7 @@ public class JwtService {
   private static final String CLAIM_ROLE = "role";
   private static final String CLAIM_PERMISSIONS = "permissions";
   private static final String CLAIM_AUTH_VERSION = "authVersion";
+  private static final String CLAIM_MFA_VERIFIED_AT = "mfaVerifiedAt";
   private static final String CLAIM_TOKEN_TYPE = "type";
   private static final String TOKEN_TYPE_ACCESS = "access";
   private static final String TOKEN_TYPE_REFRESH = "refresh";
@@ -40,18 +43,33 @@ public class JwtService {
   private final SecretKey signingKey;
   private final long accessTokenTtlMinutes;
   private final long refreshTokenTtlDays;
+  private final long mfaStepUpTtlMinutes;
+  private final Clock clock;
 
   public JwtService(
       @Value("${marketplace.jwt.secret}") String secret,
       @Value("${marketplace.jwt.access-token-ttl-minutes}") long accessTokenTtlMinutes,
-      @Value("${marketplace.jwt.refresh-token-ttl-days}") long refreshTokenTtlDays) {
+      @Value("${marketplace.jwt.refresh-token-ttl-days}") long refreshTokenTtlDays,
+      @Value("${marketplace.auth.mfa.step-up-ttl-minutes}") long mfaStepUpTtlMinutes,
+      Clock clock) {
     this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     this.accessTokenTtlMinutes = accessTokenTtlMinutes;
     this.refreshTokenTtlDays = refreshTokenTtlDays;
+    this.mfaStepUpTtlMinutes = mfaStepUpTtlMinutes;
+    this.clock = clock;
   }
 
   public String generateAccessToken(
       UUID userId, String role, Collection<String> permissions, long authVersion) {
+    return generateAccessToken(userId, role, permissions, authVersion, null);
+  }
+
+  public String generateAccessToken(
+      UUID userId,
+      String role,
+      Collection<String> permissions,
+      long authVersion,
+      Instant mfaVerifiedAt) {
     if (!ACCESS_ROLES.contains(role)) {
       throw new IllegalArgumentException("Access token role is not supported");
     }
@@ -59,19 +77,21 @@ public class JwtService {
       throw new IllegalArgumentException("Access token authentication version is invalid");
     }
     Set<String> normalizedPermissions = normalizePermissions(permissions);
-    Instant now = Instant.now();
+    Instant now = clock.instant();
+    Map<String, Object> claims = new HashMap<>();
+    claims.put(CLAIM_ROLE, role);
+    claims.put(CLAIM_PERMISSIONS, normalizedPermissions.stream().sorted().toList());
+    claims.put(CLAIM_AUTH_VERSION, authVersion);
+    claims.put(CLAIM_TOKEN_TYPE, TOKEN_TYPE_ACCESS);
+    if (mfaVerifiedAt != null) {
+      if (mfaVerifiedAt.isAfter(now.plusSeconds(30))) {
+        throw new IllegalArgumentException("MFA verification time cannot be in the future");
+      }
+      claims.put(CLAIM_MFA_VERIFIED_AT, mfaVerifiedAt.getEpochSecond());
+    }
     return Jwts.builder()
         .subject(userId.toString())
-        .claims(
-            Map.of(
-                CLAIM_ROLE,
-                role,
-                CLAIM_PERMISSIONS,
-                normalizedPermissions.stream().sorted().toList(),
-                CLAIM_AUTH_VERSION,
-                authVersion,
-                CLAIM_TOKEN_TYPE,
-                TOKEN_TYPE_ACCESS))
+        .claims(claims)
         .issuedAt(Date.from(now))
         .expiration(Date.from(now.plus(accessTokenTtlMinutes, ChronoUnit.MINUTES)))
         .signWith(signingKey)
@@ -79,7 +99,7 @@ public class JwtService {
   }
 
   public String generateRefreshToken(UUID userId) {
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     return Jwts.builder()
         .id(UUID.randomUUID().toString())
         .subject(userId.toString())
@@ -114,12 +134,14 @@ public class JwtService {
     }
     Set<String> permissions = parsePermissions(claims.get(CLAIM_PERMISSIONS));
     long authVersion = parseAuthVersion(claims.get(CLAIM_AUTH_VERSION));
+    boolean mfaVerified = isRecentMfaVerification(claims.get(CLAIM_MFA_VERIFIED_AT));
     String subject = claims.getSubject();
     if (subject == null) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
     try {
-      return new AccessPrincipal(UUID.fromString(subject), role, permissions, authVersion);
+      return new AccessPrincipal(
+          UUID.fromString(subject), role, permissions, authVersion, mfaVerified);
     } catch (IllegalArgumentException ex) {
       throw new InvalidTokenException("Access token subject is malformed");
     }
@@ -148,7 +170,12 @@ public class JwtService {
 
   private Claims parseClaims(String token) {
     try {
-      return Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
+      return Jwts.parser()
+          .clock(() -> Date.from(clock.instant()))
+          .verifyWith(signingKey)
+          .build()
+          .parseSignedClaims(token)
+          .getPayload();
     } catch (ExpiredJwtException ex) {
       throw new InvalidTokenException("Token has expired");
     } catch (JwtException | IllegalArgumentException ex) {
@@ -199,8 +226,27 @@ public class JwtService {
     return value.longValue();
   }
 
+  private boolean isRecentMfaVerification(Object claim) {
+    if (claim == null) {
+      return false;
+    }
+    if (!(claim instanceof Number value) || value.longValue() < 0) {
+      throw new InvalidTokenException("Access token MFA verification time is malformed");
+    }
+    Instant verifiedAt = Instant.ofEpochSecond(value.longValue());
+    Instant now = clock.instant();
+    if (verifiedAt.isAfter(now.plusSeconds(30))) {
+      throw new InvalidTokenException("Access token MFA verification time is malformed");
+    }
+    return !verifiedAt.isBefore(now.minus(mfaStepUpTtlMinutes, ChronoUnit.MINUTES));
+  }
+
   public record AccessPrincipal(
-      UUID userId, String role, Set<String> permissions, long authVersion) {
+      UUID userId, String role, Set<String> permissions, long authVersion, boolean mfaVerified) {
+    public AccessPrincipal(UUID userId, String role, Set<String> permissions, long authVersion) {
+      this(userId, role, permissions, authVersion, false);
+    }
+
     public AccessPrincipal {
       permissions = Set.copyOf(permissions);
     }

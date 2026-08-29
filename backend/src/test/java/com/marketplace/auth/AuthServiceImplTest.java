@@ -12,9 +12,11 @@ import com.marketplace.auth.dto.LoginRequest;
 import com.marketplace.auth.dto.RegisterRequest;
 import com.marketplace.auth.entity.Role;
 import com.marketplace.auth.entity.User;
+import com.marketplace.auth.mfa.MfaEnrollmentStatusReader;
 import com.marketplace.auth.repository.UserRepository;
 import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.auth.service.AuthServiceImpl;
+import com.marketplace.auth.service.AuthenticatedSessionFactory;
 import com.marketplace.common.exception.EmailAlreadyRegisteredException;
 import com.marketplace.common.exception.InvalidCredentialsException;
 import com.marketplace.common.exception.InvalidRegistrationException;
@@ -34,12 +36,18 @@ class AuthServiceImplTest {
   @Mock private UserRepository userRepository;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private JwtService jwtService;
+  @Mock private MfaEnrollmentStatusReader mfaStatusReader;
 
   private AuthServiceImpl authService;
 
   @BeforeEach
   void setUp() {
-    authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtService);
+    authService =
+        new AuthServiceImpl(
+            userRepository,
+            passwordEncoder,
+            new AuthenticatedSessionFactory(jwtService),
+            mfaStatusReader);
   }
 
   @Test

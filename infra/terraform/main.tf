@@ -205,6 +205,11 @@ resource "random_password" "jwt" {
   special = false
 }
 
+resource "random_password" "mfa_encryption" {
+  length  = 32
+  special = false
+}
+
 resource "random_password" "redis" {
   length  = 48
   special = false
@@ -224,6 +229,7 @@ resource "aws_secretsmanager_secret_version" "application" {
   secret_id = aws_secretsmanager_secret.application.id
   secret_string = jsonencode({
     jwt_secret            = random_password.jwt.result
+    mfa_encryption_key     = base64encode(random_password.mfa_encryption.result)
     redis_password        = random_password.redis.result
     rabbitmq_password     = random_password.mq.result
     stripe_secret_key     = var.stripe_secret_key
@@ -561,6 +567,7 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "SPRING_REDIS_PASSWORD", valueFrom = "${aws_secretsmanager_secret.application.arn}:redis_password::" },
       { name = "SPRING_RABBITMQ_PASSWORD", valueFrom = "${aws_secretsmanager_secret.application.arn}:rabbitmq_password::" },
       { name = "JWT_SECRET", valueFrom = "${aws_secretsmanager_secret.application.arn}:jwt_secret::" },
+      { name = "MFA_ENCRYPTION_KEY", valueFrom = "${aws_secretsmanager_secret.application.arn}:mfa_encryption_key::" },
       { name = "STRIPE_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.application.arn}:stripe_secret_key::" },
       { name = "STRIPE_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.application.arn}:stripe_webhook_secret::" }
     ],

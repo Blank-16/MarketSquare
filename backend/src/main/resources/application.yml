@@ -93,6 +93,9 @@ marketplace:
     invitation-ttl-hours: ${ADMIN_INVITATION_TTL_HOURS:24}
   auth:
     secure-cookies: ${COOKIE_SECURE:false}
+    mfa:
+      encryption-key: ${MFA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      step-up-ttl-minutes: ${MFA_STEP_UP_TTL_MINUTES:10}
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-256-bit-secret-in-production-environment}
     access-token-ttl-minutes: 15

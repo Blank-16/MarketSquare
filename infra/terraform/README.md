@@ -9,6 +9,7 @@ This Terraform root deploys the MarketSquare production topology. It creates bil
 - An ACM certificate in the selected region
 - Immutable frontend and backend image URIs, preferably ECR digest references
 - Stripe secret and webhook-signing keys
+- A generated 256-bit key used to encrypt staff TOTP seeds
 - An existing S3 state bucket with versioning enabled
 
 The state bucket is a bootstrap resource and is not created by this root. Secrets and generated passwords are present in Terraform state, so restrict state access and use an encrypted bucket.

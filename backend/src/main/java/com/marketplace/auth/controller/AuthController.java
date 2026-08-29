@@ -68,7 +68,7 @@ public class AuthController {
             .orElseThrow(() -> new InvalidTokenException("No refresh token present"));
     RefreshSessionService.Rotation rotation = refreshSessionService.rotate(refreshToken);
     attachRefreshCookie(response, rotation.token());
-    return ResponseEntity.ok(authService.refresh(rotation.token()));
+    return ResponseEntity.ok(authService.refresh(rotation.userId()));
   }
 
   @PostMapping("/logout")

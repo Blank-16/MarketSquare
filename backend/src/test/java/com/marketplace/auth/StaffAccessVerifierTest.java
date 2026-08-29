@@ -6,6 +6,8 @@ import static org.mockito.Mockito.when;
 
 import com.marketplace.auth.entity.Role;
 import com.marketplace.auth.entity.User;
+import com.marketplace.auth.mfa.MfaCredentialRepository;
+import com.marketplace.auth.mfa.MfaCredentialState;
 import com.marketplace.auth.repository.UserRepository;
 import com.marketplace.auth.security.StaffAccessVerifier;
 import com.marketplace.auth.security.StaffPermission;
@@ -23,16 +25,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class StaffAccessVerifierTest {
 
   @Mock private UserRepository userRepository;
+  @Mock private MfaCredentialRepository mfaCredentialRepository;
 
   @Test
   void buyerAccessDoesNotAddADatabaseRead() {
-    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository);
+    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository, mfaCredentialRepository);
 
     assertThat(
             verifier.isCurrent(
                 new JwtService.AccessPrincipal(UUID.randomUUID(), "BUYER", Set.of(), 0)))
         .isTrue();
-    verifyNoInteractions(userRepository);
+    verifyNoInteractions(userRepository, mfaCredentialRepository);
   }
 
   @Test
@@ -41,7 +44,7 @@ class StaffAccessVerifierTest {
     User user = new User("admin@example.com", "hash", Role.ADMIN);
     user.disable();
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository);
+    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository, mfaCredentialRepository);
     Set<String> permissions =
         Role.ADMIN.permissions().stream()
             .map(StaffPermission::authority)
@@ -56,7 +59,7 @@ class StaffAccessVerifierTest {
     UUID userId = UUID.randomUUID();
     when(userRepository.findById(userId))
         .thenReturn(Optional.of(new User("admin@example.com", "hash", Role.ADMIN)));
-    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository);
+    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository, mfaCredentialRepository);
 
     assertThat(
             verifier.isCurrent(
@@ -72,13 +75,32 @@ class StaffAccessVerifierTest {
     user.disable();
     user.reactivate();
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository);
+    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository, mfaCredentialRepository);
     Set<String> permissions =
         Role.ADMIN.permissions().stream()
             .map(StaffPermission::authority)
             .collect(Collectors.toUnmodifiableSet());
 
     assertThat(verifier.isCurrent(new JwtService.AccessPrincipal(userId, "ADMIN", permissions, 0)))
+        .isFalse();
+  }
+
+  @Test
+  void steppedUpAccessFailsImmediatelyAfterCredentialRemoval() {
+    UUID userId = UUID.randomUUID();
+    when(userRepository.findById(userId))
+        .thenReturn(Optional.of(new User("owner@example.com", "hash", Role.SUPER_ADMIN)));
+    when(mfaCredentialRepository.existsByUserIdAndStatus(userId, MfaCredentialState.ENABLED))
+        .thenReturn(false);
+    StaffAccessVerifier verifier = new StaffAccessVerifier(userRepository, mfaCredentialRepository);
+    Set<String> permissions =
+        Role.SUPER_ADMIN.permissions().stream()
+            .map(StaffPermission::authority)
+            .collect(Collectors.toUnmodifiableSet());
+
+    assertThat(
+            verifier.isCurrent(
+                new JwtService.AccessPrincipal(userId, "SUPER_ADMIN", permissions, 0, true)))
         .isFalse();
   }
 }

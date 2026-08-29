@@ -1,5 +1,6 @@
 package com.marketplace.common.config;
 
+import com.marketplace.auth.mfa.MfaAuthorities;
 import com.marketplace.auth.security.StaffPermission;
 import com.marketplace.common.filter.CookieOriginFilter;
 import com.marketplace.common.filter.CorrelationIdFilter;
@@ -12,6 +13,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -91,9 +94,19 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/products/**")
                     .hasRole("SELLER")
                     .requestMatchers("/api/v1/platform/**")
-                    .hasAuthority(StaffPermission.ADMINISTRATORS_MANAGE.authority())
+                    .access(
+                        AuthorizationManagers.allOf(
+                            AuthorityAuthorizationManager.hasAuthority(
+                                StaffPermission.ADMINISTRATORS_MANAGE.authority()),
+                            AuthorityAuthorizationManager.hasAuthority(
+                                MfaAuthorities.STEP_UP_VERIFIED)))
                     .requestMatchers("/api/v1/admin/**")
-                    .hasAuthority(StaffPermission.ADMIN_ACCESS.authority())
+                    .access(
+                        AuthorizationManagers.allOf(
+                            AuthorityAuthorizationManager.hasAuthority(
+                                StaffPermission.ADMIN_ACCESS.authority()),
+                            AuthorityAuthorizationManager.hasAuthority(
+                                MfaAuthorities.STEP_UP_VERIFIED)))
                     .anyRequest()
                     .authenticated())
         .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
