@@ -21,6 +21,8 @@ export interface AuthResponse {
   role: UserRole;
   permissions: StaffPermission[];
   accessToken: string;
+  mfaEnabled: boolean;
+  mfaVerified: boolean;
 }
 
 export interface RegisterPayload {

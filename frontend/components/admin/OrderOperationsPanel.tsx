@@ -1,0 +1,150 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Truck } from "lucide-react";
+import { adminErrorMessage, formatMoney } from "@/components/admin/adminPresentation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { hasStaffPermission, staffPermissions } from "@/lib/authorization";
+import { orderService } from "@/services/orderService";
+
+type OrderOperation = "process" | "ship" | "deliver" | "acceptReturn" | "refund";
+
+export function OrderOperationsPanel() {
+  const permissions = useAuthStore((state) => state.permissions);
+  const queryClient = useQueryClient();
+  const [tracking, setTracking] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string>();
+  const orders = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: () => orderService.listAdmin(),
+    enabled: hasStaffPermission(permissions, staffPermissions.ordersRead),
+  });
+  const action = useMutation({
+    mutationFn: ({ id, operation }: { id: string; operation: OrderOperation }) => {
+      if (operation === "ship") return orderService.ship(id, tracking[id] ?? "");
+      return orderService[operation](id);
+    },
+    onMutate: () => setError(undefined),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-orders"] }),
+    onError: (cause: Error) => setError(adminErrorMessage(cause)),
+  });
+
+  if (!hasStaffPermission(permissions, staffPermissions.ordersRead)) return null;
+
+  return (
+    <section className="surface-card mt-6 overflow-hidden rounded-xl">
+      <div className="border-b border-line p-5">
+        <h2 className="text-xl font-black">Fulfillment and returns</h2>
+        <p className="text-xs text-ink-500">Move paid orders through fulfillment, returns, and refunds.</p>
+      </div>
+      {error && (
+        <p role="alert" className="m-5 rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+          {error}
+        </p>
+      )}
+      <div className="divide-y divide-line">
+        {orders.data?.content.map((order) => (
+          <div key={order.id} className="grid gap-3 p-5 text-sm lg:grid-cols-[120px_1fr_120px_2fr]">
+            <div>
+              <p className="font-mono font-bold">#{order.id.slice(0, 8)}</p>
+              <p className="mt-1 text-xs text-ink-500">{new Date(order.createdAt).toLocaleDateString()}</p>
+            </div>
+            <div>
+              <p className="font-bold">{order.shippingName ?? "No address"}</p>
+              <p className="mt-1 text-xs text-ink-500">
+                {order.items.length} lines · {formatMoney(order.total)}
+              </p>
+            </div>
+            <span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-center text-xs font-black">
+              {order.status.replaceAll("_", " ")}
+            </span>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {order.status === "CONFIRMED" && (
+                <ActionButton
+                  label="Start processing"
+                  disabled={action.isPending}
+                  onClick={() => action.mutate({ id: order.id, operation: "process" })}
+                />
+              )}
+              {["CONFIRMED", "PROCESSING"].includes(order.status) && (
+                <>
+                  <input
+                    aria-label={`Tracking number for ${order.id}`}
+                    value={tracking[order.id] ?? ""}
+                    onChange={(event) =>
+                      setTracking((current) => ({ ...current, [order.id]: event.target.value }))
+                    }
+                    placeholder="Tracking number"
+                    className="h-9 w-40 rounded border border-line px-2"
+                  />
+                  <button
+                    type="button"
+                    disabled={!tracking[order.id]?.trim() || action.isPending}
+                    onClick={() => action.mutate({ id: order.id, operation: "ship" })}
+                    className="flex items-center gap-1 rounded bg-brand-600 px-3 py-2 font-bold text-white disabled:opacity-50"
+                  >
+                    <Truck aria-hidden="true" size={15} /> Ship
+                  </button>
+                </>
+              )}
+              {order.status === "SHIPPED" && (
+                <ActionButton
+                  label="Mark delivered"
+                  disabled={action.isPending}
+                  emphasized
+                  onClick={() => action.mutate({ id: order.id, operation: "deliver" })}
+                />
+              )}
+              {order.status === "RETURN_REQUESTED" && (
+                <ActionButton
+                  label="Accept return"
+                  disabled={action.isPending}
+                  onClick={() => action.mutate({ id: order.id, operation: "acceptReturn" })}
+                />
+              )}
+              {order.status === "RETURNED" && (
+                <ActionButton
+                  label="Issue refund"
+                  disabled={action.isPending}
+                  dark
+                  onClick={() => action.mutate({ id: order.id, operation: "refund" })}
+                />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ActionButton({
+  label,
+  disabled,
+  onClick,
+  emphasized = false,
+  dark = false,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  emphasized?: boolean;
+  dark?: boolean;
+}) {
+  const color = dark
+    ? "bg-ink-950 text-white"
+    : emphasized
+      ? "bg-success-500 text-white"
+      : "border border-line";
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`rounded px-3 py-2 font-bold disabled:opacity-50 ${color}`}
+    >
+      {label}
+    </button>
+  );
+}

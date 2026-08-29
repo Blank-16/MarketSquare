@@ -64,10 +64,17 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       message: "Request failed",
       details: [],
     };
+    if (response.status === 403 && isMfaProtectedPath(path)) {
+      useAuthStore.getState().requireMfaVerification();
+    }
     throw new ApiError(response.status, body);
   }
 
   return (await safeJson(response)) as T;
+}
+
+function isMfaProtectedPath(path: string): boolean {
+  return path.startsWith("/admin/") || path.startsWith("/platform/");
 }
 
 async function tryRefresh(): Promise<boolean> {

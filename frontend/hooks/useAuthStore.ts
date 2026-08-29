@@ -7,9 +7,12 @@ interface AuthState {
   role: UserRole | null;
   permissions: StaffPermission[];
   accessToken: string | null;
+  mfaEnabled: boolean;
+  mfaVerified: boolean;
   sessionReady: boolean;
   setSession: (auth: AuthResponse) => void;
   clearSession: () => void;
+  requireMfaVerification: () => void;
   markSessionReady: () => void;
 }
 
@@ -24,6 +27,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   role: null,
   permissions: [],
   accessToken: null,
+  mfaEnabled: false,
+  mfaVerified: false,
   sessionReady: false,
   setSession: (auth) =>
     set({
@@ -32,6 +37,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       role: auth.role,
       permissions: auth.permissions,
       accessToken: auth.accessToken,
+      mfaEnabled: auth.mfaEnabled,
+      mfaVerified: auth.mfaVerified,
       sessionReady: true,
     }),
   clearSession: () =>
@@ -41,7 +48,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       role: null,
       permissions: [],
       accessToken: null,
+      mfaEnabled: false,
+      mfaVerified: false,
       sessionReady: true,
     }),
+  requireMfaVerification: () => set({ mfaVerified: false }),
   markSessionReady: () => set({ sessionReady: true }),
 }));
