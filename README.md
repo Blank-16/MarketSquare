@@ -15,6 +15,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 - Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, public storefronts, and seller-scoped fulfillment views.
 - Admin seller moderation, promotions, fulfillment, returns, refunds, and customer-support replies.
 - Restricted super-admin control plane for staff invitations, account disablement/reactivation, and append-only audit review.
+- Mandatory staff TOTP enrollment, replay-resistant step-up verification, and single-use recovery codes before privileged controls.
 - Rotating, hashed refresh sessions; short-lived JWT access tokens; bounded staff permissions; per-operation administrator authorization; origin protection; and distributed Redis rate limits.
 - Transactional outbox delivery to RabbitMQ with publisher confirms, retry backoff, dead-letter state, and replica-safe row claiming.
 - Prometheus metrics, structured correlation IDs, graceful shutdown, health checks, immutable container images, and CI security gates.
@@ -81,6 +82,11 @@ six approved sellers. The demo accounts all use the local-only password `Demo@12
 The regular application configuration excludes the demo Flyway location, so these accounts and
 listings are not created in production deployments.
 
+Opening `/admin` or `/platform` after a staff login starts authenticator enrollment. The QR code is
+generated in the browser, and the ten recovery codes are displayed only after the first code is
+verified. Save those codes before continuing; each code can be used once and cannot be displayed
+again.
+
 For iterative development, start `postgres`, `redis`, and `rabbitmq` with Compose, then run:
 
 ```bash
@@ -129,6 +135,11 @@ corepack pnpm exec playwright install chromium
 corepack pnpm e2e
 ```
 
+With the Compose stack running, set `E2E_BASE_URL=http://localhost:3000` to include live catalog,
+buyer, and staff-access scenarios. The administrator-invitation lifecycle is intentionally opt-in:
+set `E2E_OWNER_TOTP_SECRET` only in the test process when the demo owner has already enrolled that
+exact local authenticator secret. Do not commit the seed or put it in shared CI logs.
+
 Infrastructure:
 
 ```bash
@@ -149,6 +160,9 @@ Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The
 ## Security and operational boundaries
 
 - Never use the example JWT or database credentials in a shared environment.
+- `MFA_ENCRYPTION_KEY` must decode to exactly 32 random bytes. Generate it with
+  `openssl rand -base64 32`, store it in the environment's secret manager, and back it up before
+  enrolling staff; replacing the key makes existing encrypted TOTP seeds unreadable.
 - Admin users cannot self-register. Provision the first super administrator through a controlled operational process; that account can issue time-bounded, single-use invitations for later staff accounts.
 - Invitation tokens are returned once for manual delivery in the current local workflow, stored only as SHA-256 hashes, and never included in invitation listings or audit records. Production delivery requires an approved transactional-email provider and secret-handling policy.
 - Disabling a staff account revokes its refresh sessions and invalidates existing staff access tokens on their next request. The final active super administrator and the acting account cannot be disabled.

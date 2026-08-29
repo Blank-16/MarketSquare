@@ -48,6 +48,15 @@ Access tokens are short-lived signed JWTs. The authentication filter parses each
 
 `SUPER_ADMIN` is reserved for the platform control plane and cannot be created through self-service registration. After the first account is provisioned operationally, staff accounts are created through time-bounded, single-use invitations. The opaque activation value is returned only at creation and only its SHA-256 hash is persisted. Invitation acceptance is serialized with a row lock; duplicate email constraints provide the final race boundary. Disablement locks super-administrator rows in stable order, rejects self-disablement, preserves at least one active super administrator, and revokes every refresh-session family for the target account.
 
+Staff accounts must enroll RFC 6238 TOTP before entering marketplace operations or the platform
+control plane. TOTP seeds are encrypted at rest with AES-256-GCM and per-record nonces; the
+encryption key is supplied through the deployment secret manager. Verification accepts only the
+current 30-second counter and its immediate neighbors, persists the last accepted counter to reject
+replay, and blocks an account for 15 minutes after ten failures. Enrollment returns ten high-entropy
+recovery codes once, persists only their SHA-256 hashes, and consumes each code atomically. A
+successful factor adds a ten-minute claim to a newly signed access token, while the staff verifier
+still reloads the enabled MFA credential so removal invalidates stepped-up tokens immediately.
+
 Every invitation or lifecycle mutation requires a bounded reason and records actor, target, state transition, request correlation, source IP, and user agent. The application repository exposes no mutation methods for those events, and a PostgreSQL trigger rejects update and delete statements as a second line of defense. These records are an operational audit trail, not a substitute for exporting security logs to separately controlled immutable storage.
 
 Refresh tokens cannot authenticate API requests. Refresh tokens carry unique IDs and are stored only as SHA-256 hashes in PostgreSQL. Rotation revokes the parent session, which limits replay and supports server-side logout. Rotation also rejects disabled accounts and revokes the complete token family.
@@ -128,6 +137,11 @@ The Next.js App Router application separates transport services, shared commerce
 The interface provides loading, empty, error, disabled, and out-of-stock states. Forms use semantic labels and bounded browser validation. Keyboard focus, reduced motion, skip navigation, responsive layouts, and an automated axe smoke test form the accessibility baseline.
 
 The restricted `/platform` route composes separate administrator-directory, invitation, and audit modules instead of extending the marketplace-operations page. One-time activation links place their opaque token in the URL fragment, which browsers do not transmit in HTTP requests or referrer headers; the acceptance screen reads the fragment into memory and immediately removes it from browser history before calling the API.
+
+Both privileged routes share a staff MFA boundary composed from independent enrollment, step-up,
+and recovery-code modules. Privileged queries are not mounted until the in-memory session contains
+a recent factor. A protected API rejection clears only that factor state, preserving the signed-in
+identity while returning the operator to step-up verification.
 
 Security headers are emitted by Next.js, including CSP, HSTS, frame denial, MIME sniffing protection, and a restricted permissions policy. Seller media bypasses the server image optimizer and loads directly over HTTPS, avoiding an arbitrary-host server-side fetch path.
 
