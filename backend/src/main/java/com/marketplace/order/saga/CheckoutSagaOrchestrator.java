@@ -6,6 +6,7 @@ import com.marketplace.catalog.repository.ProductVariantRepository;
 import com.marketplace.catalog.service.InventoryReservationService;
 import com.marketplace.common.config.RabbitConfig;
 import com.marketplace.common.outbox.DomainEventPublisher;
+import com.marketplace.fraud.service.FraudAssessmentService;
 import com.marketplace.order.entity.Order;
 import com.marketplace.order.entity.OrderItem;
 import com.marketplace.order.event.OrderStatusChanged;
@@ -41,6 +42,7 @@ public class CheckoutSagaOrchestrator {
   private final InventoryReservationService inventoryReservationService;
   private final DomainEventPublisher eventPublisher;
   private final StripeCheckoutService stripeCheckoutService;
+  private final FraudAssessmentService fraudAssessmentService;
   private final TransactionTemplate transactionTemplate;
 
   public CheckoutSagaOrchestrator(
@@ -51,6 +53,7 @@ public class CheckoutSagaOrchestrator {
       InventoryReservationService inventoryReservationService,
       DomainEventPublisher eventPublisher,
       StripeCheckoutService stripeCheckoutService,
+      FraudAssessmentService fraudAssessmentService,
       PlatformTransactionManager transactionManager) {
     this.orderRepository = orderRepository;
     this.productRepository = productRepository;
@@ -59,6 +62,7 @@ public class CheckoutSagaOrchestrator {
     this.inventoryReservationService = inventoryReservationService;
     this.eventPublisher = eventPublisher;
     this.stripeCheckoutService = stripeCheckoutService;
+    this.fraudAssessmentService = fraudAssessmentService;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
   }
 
@@ -150,6 +154,7 @@ public class CheckoutSagaOrchestrator {
     if (!order.confirm()) {
       return OrderOutcome.ALREADY_PROCESSED;
     }
+    fraudAssessmentService.assessCapturedOrder(order);
     creditSellers(order);
     publishStatusChanged(order.getId(), order.getBuyerId(), "CONFIRMED");
     return OrderOutcome.processed(order);

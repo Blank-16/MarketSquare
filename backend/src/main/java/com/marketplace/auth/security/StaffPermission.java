@@ -6,6 +6,8 @@ public enum StaffPermission {
   SELLERS_MANAGE("admin:sellers:manage"),
   ORDERS_READ("admin:orders:read"),
   ORDERS_MANAGE("admin:orders:manage"),
+  FRAUD_READ("admin:fraud:read"),
+  FRAUD_MANAGE("admin:fraud:manage"),
   PROMOTIONS_READ("admin:promotions:read"),
   PROMOTIONS_MANAGE("admin:promotions:manage"),
   SUPPORT_READ("admin:support:read"),

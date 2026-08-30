@@ -12,6 +12,7 @@ import com.marketplace.catalog.repository.ProductRepository;
 import com.marketplace.catalog.repository.ProductVariantRepository;
 import com.marketplace.catalog.service.InventoryReservationService;
 import com.marketplace.common.outbox.DomainEventPublisher;
+import com.marketplace.fraud.service.FraudAssessmentService;
 import com.marketplace.order.entity.Order;
 import com.marketplace.order.entity.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
@@ -41,6 +42,7 @@ class CheckoutSagaOrchestratorTest {
   @Mock private InventoryReservationService inventoryReservationService;
   @Mock private DomainEventPublisher eventPublisher;
   @Mock private StripeCheckoutService stripeCheckoutService;
+  @Mock private FraudAssessmentService fraudAssessmentService;
   @Mock private PlatformTransactionManager transactionManager;
   @Mock private TransactionStatus transactionStatus;
 
@@ -57,6 +59,7 @@ class CheckoutSagaOrchestratorTest {
             inventoryReservationService,
             eventPublisher,
             stripeCheckoutService,
+            fraudAssessmentService,
             transactionManager);
     lenient().when(transactionManager.getTransaction(any())).thenReturn(transactionStatus);
   }
@@ -84,6 +87,7 @@ class CheckoutSagaOrchestratorTest {
     // two order lines, same seller — credited exactly once, not twice
     verify(sellerRepository, org.mockito.Mockito.times(1)).save(seller);
     org.junit.jupiter.api.Assertions.assertEquals(1, seller.getTotalOrders());
+    verify(fraudAssessmentService).assessCapturedOrder(order);
     verify(eventPublisher).publish(any(String.class), any(String.class), any(Object.class));
   }
 

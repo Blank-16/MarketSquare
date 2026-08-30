@@ -16,6 +16,7 @@ import com.marketplace.common.exception.PaymentInitiationException;
 import com.marketplace.common.exception.ResourceNotFoundException;
 import com.marketplace.common.outbox.DomainEventPublisher;
 import com.marketplace.common.web.PageableSupport;
+import com.marketplace.fraud.service.FraudReviewLifecycle;
 import com.marketplace.order.dto.CheckoutRequest;
 import com.marketplace.order.dto.OrderItemResponse;
 import com.marketplace.order.dto.OrderResponse;
@@ -57,6 +58,7 @@ public class OrderServiceImpl implements OrderService {
   private final AddressService addressService;
   private final SellerRepository sellerRepository;
   private final DomainEventPublisher eventPublisher;
+  private final FraudReviewLifecycle fraudReviewLifecycle;
 
   public OrderServiceImpl(
       OrderRepository orderRepository,
@@ -68,6 +70,7 @@ public class OrderServiceImpl implements OrderService {
       AddressService addressService,
       SellerRepository sellerRepository,
       DomainEventPublisher eventPublisher,
+      FraudReviewLifecycle fraudReviewLifecycle,
       PlatformTransactionManager transactionManager) {
     this.orderRepository = orderRepository;
     this.productRepository = productRepository;
@@ -78,6 +81,7 @@ public class OrderServiceImpl implements OrderService {
     this.addressService = addressService;
     this.sellerRepository = sellerRepository;
     this.eventPublisher = eventPublisher;
+    this.fraudReviewLifecycle = fraudReviewLifecycle;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
   }
 
@@ -235,6 +239,7 @@ public class OrderServiceImpl implements OrderService {
                 throw new ConflictException(
                     "ORDER_NOT_CANCELLABLE", "This order can no longer be cancelled");
               }
+              fraudReviewLifecycle.closeForOrderCancellation(orderId);
               releaseDatabaseStock(order.getItems());
               publishStatusChanged(order);
               return new OrderCancellation(
@@ -546,6 +551,7 @@ public class OrderServiceImpl implements OrderService {
         order.getReturnEligibleUntil(),
         order.canCancelByBuyer(),
         order.canRequestReturn(Instant.now()),
+        order.isFulfillmentOnHold(),
         checkoutUrl,
         order.getCreatedAt());
   }
@@ -587,6 +593,7 @@ public class OrderServiceImpl implements OrderService {
         order.getReturnEligibleUntil(),
         false,
         false,
+        order.isFulfillmentOnHold(),
         null,
         order.getCreatedAt());
   }

@@ -23,5 +23,6 @@ public record OrderResponse(
     Instant returnEligibleUntil,
     boolean cancellable,
     boolean returnable,
+    boolean fulfillmentOnHold,
     String checkoutUrl,
     Instant createdAt) {}

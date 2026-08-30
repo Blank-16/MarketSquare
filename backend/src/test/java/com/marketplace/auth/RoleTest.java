@@ -15,6 +15,8 @@ class RoleTest {
             StaffPermission.ADMIN_ACCESS,
             StaffPermission.SELLERS_MANAGE,
             StaffPermission.ORDERS_MANAGE,
+            StaffPermission.FRAUD_READ,
+            StaffPermission.FRAUD_MANAGE,
             StaffPermission.PROMOTIONS_MANAGE,
             StaffPermission.SUPPORT_MANAGE)
         .doesNotContain(StaffPermission.ADMINISTRATORS_MANAGE);

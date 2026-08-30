@@ -67,6 +67,9 @@ public class Order {
   @Column(name = "delivered_at")
   private Instant deliveredAt;
 
+  @Column(name = "fulfillment_hold", nullable = false)
+  private boolean fulfillmentOnHold;
+
   @Column(name = "stripe_payment_intent_id")
   private String stripeSessionId;
 
@@ -183,6 +186,7 @@ public class Order {
   }
 
   public void markDelivered() {
+    requireFulfillmentReleased();
     if (status != OrderStatus.SHIPPED
         && status != OrderStatus.PROCESSING
         && status != OrderStatus.CONFIRMED) {
@@ -193,6 +197,7 @@ public class Order {
   }
 
   public void markProcessing() {
+    requireFulfillmentReleased();
     if (status != OrderStatus.CONFIRMED) {
       throw new IllegalStateException("Only a confirmed order can enter processing");
     }
@@ -200,6 +205,7 @@ public class Order {
   }
 
   public void markShipped(String trackingNumber) {
+    requireFulfillmentReleased();
     if (status != OrderStatus.CONFIRMED && status != OrderStatus.PROCESSING) {
       throw new IllegalStateException("Only a confirmed or processing order can ship");
     }
@@ -212,7 +218,36 @@ public class Order {
       return false;
     }
     status = OrderStatus.CANCELLED;
+    fulfillmentOnHold = false;
     return true;
+  }
+
+  public void placeFulfillmentHold() {
+    if (status != OrderStatus.CONFIRMED) {
+      throw new IllegalStateException("Only a confirmed order can be held for review");
+    }
+    fulfillmentOnHold = true;
+  }
+
+  public void approveFraudReview() {
+    if (status != OrderStatus.CONFIRMED || !fulfillmentOnHold) {
+      throw new IllegalStateException("The order is not awaiting fraud review");
+    }
+    fulfillmentOnHold = false;
+  }
+
+  public void rejectFraudReview() {
+    if (status != OrderStatus.CONFIRMED || !fulfillmentOnHold) {
+      throw new IllegalStateException("The order is not awaiting fraud review");
+    }
+    status = OrderStatus.CANCELLED;
+    fulfillmentOnHold = false;
+  }
+
+  private void requireFulfillmentReleased() {
+    if (fulfillmentOnHold) {
+      throw new IllegalStateException("Fraud review must be resolved before fulfillment");
+    }
   }
 
   public boolean requestReturn(Instant requestedAt) {
@@ -297,6 +332,10 @@ public class Order {
 
   public String getTrackingNumber() {
     return trackingNumber;
+  }
+
+  public boolean isFulfillmentOnHold() {
+    return fulfillmentOnHold;
   }
 
   public Instant getDeliveredAt() {

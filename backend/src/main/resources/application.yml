@@ -113,6 +113,11 @@ marketplace:
     relay-delay-ms: 500
   cart:
     ttl-minutes: 30
+  fraud:
+    review-threshold: ${FRAUD_REVIEW_THRESHOLD:50}
+    high-value-threshold: ${FRAUD_HIGH_VALUE_THRESHOLD:500.00}
+    new-account-hours: ${FRAUD_NEW_ACCOUNT_HOURS:24}
+    high-quantity-threshold: ${FRAUD_HIGH_QUANTITY_THRESHOLD:8}
 
 logging:
   pattern:

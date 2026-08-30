@@ -15,6 +15,8 @@ public enum Role {
           StaffPermission.SELLERS_MANAGE,
           StaffPermission.ORDERS_READ,
           StaffPermission.ORDERS_MANAGE,
+          StaffPermission.FRAUD_READ,
+          StaffPermission.FRAUD_MANAGE,
           StaffPermission.PROMOTIONS_READ,
           StaffPermission.PROMOTIONS_MANAGE,
           StaffPermission.SUPPORT_READ,

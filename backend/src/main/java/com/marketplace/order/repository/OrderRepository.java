@@ -3,6 +3,7 @@ package com.marketplace.order.repository;
 import com.marketplace.order.entity.Order;
 import com.marketplace.order.entity.OrderStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
   Page<Order> findByBuyerIdAndStatus(UUID buyerId, OrderStatus status, Pageable pageable);
 
   boolean existsByIdAndBuyerId(UUID id, UUID buyerId);
+
+  long countByBuyerIdAndStatusInAndIdNot(
+      UUID buyerId, Collection<OrderStatus> statuses, UUID excludedOrderId);
 
   @Query(
       "select distinct o from Order o join o.items i where i.sellerId = :sellerId order by o.createdAt desc")

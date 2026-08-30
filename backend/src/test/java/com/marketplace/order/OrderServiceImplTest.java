@@ -22,6 +22,7 @@ import com.marketplace.catalog.service.InventoryReservationService;
 import com.marketplace.common.exception.ConflictException;
 import com.marketplace.common.exception.PaymentInitiationException;
 import com.marketplace.common.outbox.DomainEventPublisher;
+import com.marketplace.fraud.service.FraudReviewLifecycle;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.order.service.OrderServiceImpl;
 import com.marketplace.payment.service.StripeCheckoutService;
@@ -51,6 +52,7 @@ class OrderServiceImplTest {
   @Mock private AddressService addressService;
   @Mock private SellerRepository sellerRepository;
   @Mock private DomainEventPublisher eventPublisher;
+  @Mock private FraudReviewLifecycle fraudReviewLifecycle;
   @Mock private TransactionStatus transactionStatus;
 
   private OrderServiceImpl orderService;
@@ -70,6 +72,7 @@ class OrderServiceImplTest {
             addressService,
             sellerRepository,
             eventPublisher,
+            fraudReviewLifecycle,
             transactionManager);
     // lenient(): the empty-cart test returns before any TransactionTemplate usage at all, so
     // this stub goes unexercised there — without lenient(), Mockito's strict stubbing would
