@@ -16,6 +16,7 @@ The backend is a stateless modular monolith deployed as replicated ECS tasks. Pa
 - `promotion` owns coupon policy.
 - `order` owns checkout, order snapshots, fulfillment, returns, and the payment saga.
 - `payment` owns Stripe integration and payment records.
+- `fraud` owns deterministic risk assessment, review evidence, manual decisions, and refund-retry queries.
 - `seller`, `review`, `wishlist`, `support`, and `notification` own their corresponding workflows.
 - `common` contains security, error contracts, request correlation, paging, infrastructure configuration, and the outbox.
 
@@ -100,6 +101,38 @@ No database transaction is held open across a Stripe network call. A stale-order
 
 Stripe's webhook is authoritative. The success redirect is informational and cannot confirm an order. Refund calls use idempotency keys and store the Stripe refund identifier.
 
+## Fraud assessment and fulfillment holds
+
+The checkout saga assesses an order immediately after the signed payment outcome confirms it. The
+rules engine receives an immutable context assembled from the order, buyer-account age, previous
+captured orders, shipping method, and aggregate quantity. It emits a bounded score, policy version,
+and normalized evidence records. This keeps policy evaluation independent of persistence and makes
+each historical decision explainable after thresholds change.
+
+Version `rules-v1` assigns points for high order value, a recently created account, express shipping,
+high item quantity, and the buyer's first captured order. Thresholds that define value, age, quantity,
+and review admission come from validated configuration. The score is a deterministic prioritization
+mechanism, not a statistical probability. A qualifying assessment persists the review, signals, and
+order fulfillment hold in the same database transaction. Processing, shipment, and delivery methods
+enforce the hold in the order aggregate rather than relying on hidden browser controls.
+
+Approval locks the review, records the actor and reason, clears the hold, and appends an administrator
+audit event atomically. Rejection uses a short compensating workflow:
+
+1. Lock and reject the review, cancel the order, restore PostgreSQL inventory, and write audit/outbox
+   records in one transaction.
+2. Request the full Stripe refund outside that transaction with the order-derived idempotency key.
+3. Release Redis admission inventory on a best-effort basis, then mark the order `REFUNDED` in a final
+   short transaction.
+
+Stripe failure leaves the review `REJECTED` and order `CANCELLED`, which prevents fulfillment and
+preserves an idempotent retry. A dedicated query returns only rejected reviews whose order is still
+cancelled, so provider retries remain visible after a browser reload without mixing completed refunds
+into the active queue. Redis compensation failure cannot suppress a successful payment refund because
+PostgreSQL remains authoritative. Buyer cancellation closes a pending review in the cancellation
+transaction. Review decisions require `admin:fraud:manage`, reads require `admin:fraud:read`, and the
+shared MFA boundary protects both capabilities.
+
 ## Transactional outbox
 
 Publishing directly after a database commit creates a dual-write gap. Domain event producers instead insert an `outbox_events` row in the same transaction as the domain change.
@@ -166,6 +199,8 @@ Application tasks have no broad AWS task permissions. Only the ECS execution rol
 | --- | --- |
 | Duplicate Stripe webhook | Payment/order state transitions are idempotent. |
 | Stripe unavailable during session creation | Pending order is compensated and inventory is released. |
+| Stripe unavailable during a fraud rejection | Order remains cancelled and the review stays visible in the idempotent refund-retry queue. |
+| Redis unavailable after a fraud refund | PostgreSQL inventory remains restored; the cache error is logged and cannot prevent refund finalization. |
 | RabbitMQ unavailable | Outbox rows retry with backoff; domain commits remain durable. |
 | Relay replica crash | Locked rows become available after transaction rollback. |
 | Redis unavailable on login/checkout | Request fails with 503 rather than bypassing critical protection. |
@@ -186,4 +221,4 @@ Scaling decisions should follow telemetry:
 
 ## Deliberate boundaries
 
-Carrier APIs, outbound email, seller media ingestion, marketplace payouts, tax registration, fraud operations, and a dedicated search engine are integration seams rather than pretend implementations. These areas require provider credentials, policies, and operational ownership that cannot be made production-ready with code scaffolding alone.
+Carrier APIs, outbound email, seller media ingestion, marketplace payouts, tax registration, external device/identity intelligence, and a dedicated search engine are integration seams rather than pretend implementations. These areas require provider credentials, policies, and operational ownership that cannot be made production-ready with code scaffolding alone.

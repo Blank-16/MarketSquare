@@ -36,7 +36,7 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Processing, shipment tracking, delivery, return acceptance, and refund controls
 - [x] Persisted delivery time and server-enforced 30-day return eligibility
 - [x] Order/payment audit snapshots and correlation IDs
-- [ ] Fraud-review queue and policy engine
+- [x] Fraud-review queue and policy engine
 - [x] Customer-service case queue and account-visible replies
 - [ ] Carrier integrations and outbound support notifications
 

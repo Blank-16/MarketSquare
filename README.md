@@ -10,6 +10,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 - Public approved-seller directory and storefronts with seller-scoped catalogs, reputation, and fulfillment history.
 - Redis-backed carts, quantity management, wishlists, promotion codes, shipping choices, and saved addresses.
 - Stripe Checkout Sessions with idempotency keys, Adaptive Pricing, signed webhooks, optional automatic tax, and refund tracking.
+- Versioned post-payment risk assessment with persisted evidence, fulfillment holds, permission-gated manual review, audited decisions, and durable refund retries.
 - Order lifecycle from pending payment through confirmation, processing, shipping, delivery, enforceable 30-day returns, cancellation, and refund.
 - Buyer account center with address-book management, password rotation, session revocation, and account-linked support cases.
 - Seller onboarding, moderated approval, listing/SKU management, inventory, publishing, public storefronts, and seller-scoped fulfillment views.
@@ -110,6 +111,35 @@ stripe listen --forward-to localhost:8080/api/v1/payments/webhook
 
 Put the emitted `whsec_...` value in `backend/.env` as `STRIPE_WEBHOOK_SECRET`, restart the backend, and use a Stripe test card in hosted Checkout. Checkout success is finalized by the signed webhook, not by trusting the browser redirect.
 
+## Fraud review operations
+
+Captured orders are assessed by a deterministic, versioned policy before fulfillment begins. A score
+at or above `FRAUD_REVIEW_THRESHOLD` creates a review and holds fulfillment while leaving the
+customer-facing order in `CONFIRMED`. The stored signal points explain queue priority; they are not a
+probability or proof of fraud.
+
+Staff with `admin:fraud:read` can inspect the pending queue after MFA step-up. Staff with
+`admin:fraud:manage` can approve fulfillment or reject the order after recording a bounded reason.
+Rejection is deliberately confirmed twice in the interface, restores authoritative inventory, and
+requests a full Stripe refund using an order-scoped idempotency key. If the provider call fails, the
+order remains safely cancelled and the same review appears under **Provider retry required** until an
+operator completes the refund. Every original decision is written to the append-only administrator
+audit trail.
+
+The default policy can be tuned without rebuilding the application:
+
+| Variable | Default | Meaning |
+| --- | ---: | --- |
+| `FRAUD_REVIEW_THRESHOLD` | `50` | Minimum policy score that holds fulfillment |
+| `FRAUD_HIGH_VALUE_THRESHOLD` | `500.00` | High-value threshold in the order ledger currency |
+| `FRAUD_NEW_ACCOUNT_HOURS` | `24` | Account-age window treated as a signal |
+| `FRAUD_HIGH_QUANTITY_THRESHOLD` | `8` | Total unit count treated as a signal |
+
+Change thresholds only through a reviewed configuration rollout. Track queue age, approval rate,
+refund-retry age, false-positive feedback, and chargebacks before and after each change. The local
+rules complement, rather than replace, [Stripe Radar rules](https://docs.stripe.com/radar/rules),
+provider-side signals, and a documented dispute-response process.
+
 ## Verification
 
 Backend:
@@ -167,6 +197,7 @@ Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The
 - Invitation tokens are returned once for manual delivery in the current local workflow, stored only as SHA-256 hashes, and never included in invitation listings or audit records. Production delivery requires an approved transactional-email provider and secret-handling policy.
 - Disabling a staff account revokes its refresh sessions and invalidates existing staff access tokens on their next request. The final active super administrator and the acting account cannot be disabled.
 - Administrator lifecycle changes require a reason and produce database-enforced append-only audit events with actor, target, request correlation, source, and state transition metadata.
+- Fraud policy scores prioritize human review and must never be presented as a finding of wrongdoing. Keep thresholds versioned, restrict evidence to authorized staff, and regularly measure false positives and review latency.
 - Product media accepts bounded HTTPS URLs. A production merchandising system should replace this with malware-scanned, pre-signed object uploads and an image CDN.
 - Catalog keyword search currently uses PostgreSQL; the RabbitMQ indexing seam is ready for a dedicated search engine when relevance and query volume demand it.
 - Support replies are available in the authenticated account. Email delivery and carrier integrations are adapters, not active external integrations, so outbound email and fulfillment remain deliberately simulated.
