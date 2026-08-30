@@ -29,9 +29,16 @@ export default function CheckoutSuccessPage({
       </p>
 
       {order && (
-        <p className="mt-4 text-sm">
-          Order status: <span className="font-bold text-brand-600">{order.status}</span>
-        </p>
+        <div className="mt-4 text-sm">
+          <p>
+            Order status: <span className="font-bold text-brand-600">{order.status}</span>
+          </p>
+          {order.fulfillmentOnHold && (
+            <p className="mx-auto mt-3 max-w-md rounded-lg bg-amber-50 p-3 text-amber-950">
+              Payment is confirmed while we complete a routine order verification.
+            </p>
+          )}
+        </div>
       )}
 
       <Link

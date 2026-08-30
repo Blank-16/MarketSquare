@@ -1,7 +1,7 @@
 import { ApiError } from "@/types/api-error";
 
-export function formatMoney(value: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+export function formatMoney(value: number, currency = "USD"): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
 }
 
 export function adminErrorMessage(error: Error): string {

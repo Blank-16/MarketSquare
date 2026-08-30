@@ -268,7 +268,7 @@ export default function SellerDashboardPage() {
               <span>{order.items.map((item) => `${item.quantity}× ${item.title}`).join(", ")}</span>
               <span className="font-bold">{money(order.total)}</span>
               <span className="text-right text-xs font-black text-brand-600">
-                {order.status.replaceAll("_", " ")}
+                {order.fulfillmentOnHold ? "PAYMENT REVIEW" : order.status.replaceAll("_", " ")}
               </span>
             </div>
           ))}

@@ -8,7 +8,9 @@ export type AdminAuditAction =
   | "ADMIN_INVITATION_ACCEPTED"
   | "ADMIN_INVITATION_REVOKED"
   | "ADMIN_DISABLED"
-  | "ADMIN_REACTIVATED";
+  | "ADMIN_REACTIVATED"
+  | "FRAUD_REVIEW_APPROVED"
+  | "FRAUD_REVIEW_REJECTED";
 
 export interface Administrator {
   id: string;

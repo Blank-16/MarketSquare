@@ -7,6 +7,8 @@ export type StaffPermission =
   | "admin:sellers:manage"
   | "admin:orders:read"
   | "admin:orders:manage"
+  | "admin:fraud:read"
+  | "admin:fraud:manage"
   | "admin:promotions:read"
   | "admin:promotions:manage"
   | "admin:support:read"

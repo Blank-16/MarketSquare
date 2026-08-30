@@ -37,6 +37,7 @@ export interface Order {
   returnEligibleUntil: string | null;
   cancellable: boolean;
   returnable: boolean;
+  fulfillmentOnHold: boolean;
   checkoutUrl: string | null;
   createdAt: string;
 }

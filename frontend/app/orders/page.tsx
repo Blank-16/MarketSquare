@@ -147,6 +147,12 @@ export default function OrdersPage() {
                     ))}
                   </ol>
                 )}
+                {order.fulfillmentOnHold && (
+                  <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                    <strong>Payment confirmed.</strong> We&apos;re completing a routine order verification
+                    before fulfillment. No action is required from you.
+                  </p>
+                )}
                 <ul className="divide-y divide-line">
                   {order.items.map((item) => (
                     <li

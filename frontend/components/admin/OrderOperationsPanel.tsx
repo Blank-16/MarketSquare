@@ -60,14 +60,19 @@ export function OrderOperationsPanel() {
               {order.status.replaceAll("_", " ")}
             </span>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {order.status === "CONFIRMED" && (
+              {order.fulfillmentOnHold && (
+                <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-black text-amber-800">
+                  Awaiting risk decision
+                </span>
+              )}
+              {!order.fulfillmentOnHold && order.status === "CONFIRMED" && (
                 <ActionButton
                   label="Start processing"
                   disabled={action.isPending}
                   onClick={() => action.mutate({ id: order.id, operation: "process" })}
                 />
               )}
-              {["CONFIRMED", "PROCESSING"].includes(order.status) && (
+              {!order.fulfillmentOnHold && ["CONFIRMED", "PROCESSING"].includes(order.status) && (
                 <>
                   <input
                     aria-label={`Tracking number for ${order.id}`}
@@ -88,7 +93,7 @@ export function OrderOperationsPanel() {
                   </button>
                 </>
               )}
-              {order.status === "SHIPPED" && (
+              {!order.fulfillmentOnHold && order.status === "SHIPPED" && (
                 <ActionButton
                   label="Mark delivered"
                   disabled={action.isPending}
@@ -96,14 +101,14 @@ export function OrderOperationsPanel() {
                   onClick={() => action.mutate({ id: order.id, operation: "deliver" })}
                 />
               )}
-              {order.status === "RETURN_REQUESTED" && (
+              {!order.fulfillmentOnHold && order.status === "RETURN_REQUESTED" && (
                 <ActionButton
                   label="Accept return"
                   disabled={action.isPending}
                   onClick={() => action.mutate({ id: order.id, operation: "acceptReturn" })}
                 />
               )}
-              {order.status === "RETURNED" && (
+              {!order.fulfillmentOnHold && order.status === "RETURNED" && (
                 <ActionButton
                   label="Issue refund"
                   disabled={action.isPending}

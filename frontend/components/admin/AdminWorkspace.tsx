@@ -1,6 +1,7 @@
 "use client";
 
 import { OperationsOverview } from "@/components/admin/OperationsOverview";
+import { FraudReviewPanel } from "@/components/admin/FraudReviewPanel";
 import { OrderOperationsPanel } from "@/components/admin/OrderOperationsPanel";
 import { PromotionManagementPanel } from "@/components/admin/PromotionManagementPanel";
 import { SellerModerationPanel } from "@/components/admin/SellerModerationPanel";
@@ -15,6 +16,7 @@ export function AdminWorkspace() {
       </div>
       <OperationsOverview />
       <SellerModerationPanel />
+      <FraudReviewPanel />
       <OrderOperationsPanel />
       <SupportOperationsPanel />
       <PromotionManagementPanel />

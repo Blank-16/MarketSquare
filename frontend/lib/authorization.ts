@@ -6,6 +6,8 @@ export const staffPermissions = {
   sellersManage: "admin:sellers:manage",
   ordersRead: "admin:orders:read",
   ordersManage: "admin:orders:manage",
+  fraudRead: "admin:fraud:read",
+  fraudManage: "admin:fraud:manage",
   promotionsRead: "admin:promotions:read",
   promotionsManage: "admin:promotions:manage",
   supportRead: "admin:support:read",
