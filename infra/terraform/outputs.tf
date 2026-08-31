@@ -16,3 +16,13 @@ output "application_secret_arn" {
   value     = aws_secretsmanager_secret.application.arn
   sensitive = true
 }
+
+output "operations_alarm_topic_arn" {
+  description = "SNS topic used by CloudWatch alarms and external incident-management integrations."
+  value       = aws_sns_topic.operations.arn
+}
+
+output "operations_dashboard_name" {
+  description = "CloudWatch dashboard containing the first-response service and data-plane signals."
+  value       = aws_cloudwatch_dashboard.operations.dashboard_name
+}

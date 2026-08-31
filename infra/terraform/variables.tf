@@ -73,3 +73,41 @@ variable "mq_instance_type" {
   type    = string
   default = "mq.m7g.large"
 }
+
+variable "alert_routing" {
+  description = "Required production alert destinations and the HTTPS runbook linked from every alarm."
+  type = object({
+    notification_emails          = set(string)
+    additional_alarm_action_arns = set(string)
+    runbook_url                  = string
+  })
+
+  validation {
+    condition = (
+      length(var.alert_routing.notification_emails) > 0 ||
+      length(var.alert_routing.additional_alarm_action_arns) > 0
+    )
+    error_message = "Configure at least one email or additional alarm action ARN."
+  }
+
+  validation {
+    condition = alltrue([
+      for email in var.alert_routing.notification_emails :
+      can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", email))
+    ])
+    error_message = "Every alert notification email must be syntactically valid."
+  }
+
+  validation {
+    condition = alltrue([
+      for arn in var.alert_routing.additional_alarm_action_arns :
+      can(regex("^arn:[^:]+:[^:]+:[^:]*:[^:]*:.+$", arn))
+    ])
+    error_message = "Every additional alarm action must be a syntactically valid ARN."
+  }
+
+  validation {
+    condition     = can(regex("^https://[^\\s]+$", var.alert_routing.runbook_url))
+    error_message = "The operations runbook URL must use HTTPS."
+  }
+}

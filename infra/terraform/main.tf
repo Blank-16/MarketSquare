@@ -229,7 +229,7 @@ resource "aws_secretsmanager_secret_version" "application" {
   secret_id = aws_secretsmanager_secret.application.id
   secret_string = jsonencode({
     jwt_secret            = random_password.jwt.result
-    mfa_encryption_key     = base64encode(random_password.mfa_encryption.result)
+    mfa_encryption_key    = base64encode(random_password.mfa_encryption.result)
     redis_password        = random_password.redis.result
     rabbitmq_password     = random_password.mq.result
     stripe_secret_key     = var.stripe_secret_key
@@ -685,17 +685,4 @@ resource "aws_wafv2_web_acl" "main" {
 resource "aws_wafv2_web_acl_association" "main" {
   resource_arn = aws_lb.main.arn
   web_acl_arn  = aws_wafv2_web_acl.main.arn
-}
-
-resource "aws_cloudwatch_metric_alarm" "backend_5xx" {
-  alarm_name          = "${local.prefix}-backend-5xx"
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 2
-  metric_name         = "HTTPCode_Target_5XX_Count"
-  namespace           = "AWS/ApplicationELB"
-  period              = 60
-  statistic           = "Sum"
-  threshold           = 10
-  treat_missing_data  = "notBreaching"
-  dimensions          = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.backend.arn_suffix }
 }

@@ -6,3 +6,8 @@ backend_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/marketsquare-pr
 frontend_image   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/marketsquare-production-frontend@sha256:replace-me"
 stripe_secret_key     = "set-with-TF_VAR_stripe_secret_key"
 stripe_webhook_secret = "set-with-TF_VAR_stripe_webhook_secret"
+alert_routing = {
+  notification_emails          = ["oncall@example.com"]
+  additional_alarm_action_arns = []
+  runbook_url                  = "https://github.com/example/marketsquare/blob/main/docs/operations/alerts.md"
+}

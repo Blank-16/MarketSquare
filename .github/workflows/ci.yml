@@ -79,6 +79,7 @@ jobs:
       - run: terraform fmt -check
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+      - run: terraform test
 
   dependency-security:
     needs: [backend, frontend]
