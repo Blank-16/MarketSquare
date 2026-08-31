@@ -20,6 +20,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 - Rotating, hashed refresh sessions; short-lived JWT access tokens; bounded staff permissions; per-operation administrator authorization; origin protection; and distributed Redis rate limits.
 - Transactional outbox delivery to RabbitMQ with publisher confirms, retry backoff, dead-letter state, and replica-safe row claiming.
 - Prometheus metrics, structured correlation IDs, graceful shutdown, health checks, immutable container images, and CI security gates.
+- Routed CloudWatch service and data-plane alerts, a first-response dashboard, measurable initial SLOs, and an incident runbook.
 
 ## Technology
 
@@ -38,6 +39,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 backend/             Spring Boot API and Flyway migrations
 frontend/            Next.js storefront and operations consoles
 infra/terraform/     AWS production infrastructure
+docs/operations/     Alert activation and incident-response runbooks
 .github/workflows/   verification and container publishing
 docker-compose.yml   local full-stack environment
 DESIGN.md            architecture and consistency decisions
@@ -177,15 +179,16 @@ cd infra/terraform
 terraform fmt -check
 terraform init -backend=false
 terraform validate
+terraform test
 ```
 
 The CI workflow runs the same gates, enforces an OSV dependency scan, optionally runs OWASP Dependency-Check when `NVD_API_KEY` is configured, and publishes multi-architecture GHCR images with provenance and SBOM attestations after main-branch verification.
 
 ## Production deployment
 
-The Terraform stack provisions two-AZ networking, an HTTPS ALB, WAF, private Fargate services, autoscaling, RDS PostgreSQL with RDS Proxy, clustered Valkey, clustered Amazon MQ, Secrets Manager, ECR, logs, and alarms. It intentionally does not create DNS or the Terraform state bucket because those are organization-level bootstrap resources.
+The Terraform stack provisions two-AZ networking, an HTTPS ALB, WAF, private Fargate services, autoscaling, RDS PostgreSQL with RDS Proxy, clustered Valkey, clustered Amazon MQ, Secrets Manager, ECR, logs, routed alarms, and a CloudWatch operations dashboard. It intentionally does not create DNS or the Terraform state bucket because those are organization-level bootstrap resources.
 
-Read [infra/terraform/README.md](infra/terraform/README.md) before applying. The default topology is resilient and intentionally expensive; use smaller, single-AZ resources only in disposable non-production environments.
+Read [infra/terraform/README.md](infra/terraform/README.md) before applying and activate notifications using the [production alert runbook](docs/operations/alerts.md). The default topology is resilient and intentionally expensive; use smaller, single-AZ resources only in disposable non-production environments.
 
 ## Security and operational boundaries
 

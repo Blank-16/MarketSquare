@@ -10,6 +10,7 @@ This Terraform root deploys the MarketSquare production topology. It creates bil
 - Immutable frontend and backend image URIs, preferably ECR digest references
 - Stripe secret and webhook-signing keys
 - A generated 256-bit key used to encrypt staff TOTP seeds
+- At least one staffed alarm destination and an HTTPS copy of the operations runbook
 - An existing S3 state bucket with versioning enabled
 
 The state bucket is a bootstrap resource and is not created by this root. Secrets and generated passwords are present in Terraform state, so restrict state access and use an encrypted bucket.
@@ -41,6 +42,7 @@ export TF_VAR_stripe_webhook_secret='whsec_value'
 ```bash
 terraform fmt -check
 terraform validate
+terraform test
 terraform plan -out=production.tfplan
 terraform apply production.tfplan
 ```
@@ -55,4 +57,6 @@ Create a DNS alias from the storefront hostname to `load_balancer_dns_name`. Con
 - Containers use read-only roots with task-local writable mounts only for `/tmp` and the Next.js cache.
 - ElastiCache and Amazon MQ are private and accept traffic only from application security groups.
 - Terraform enables a deployment circuit breaker, but promotion between environments should still require health and application smoke checks.
-- Add organization-standard DNS, CloudTrail, GuardDuty, Security Hub, centralized log retention, alarm actions, budgets, and backup policies around this application root.
+- CloudWatch service and data-plane alarms route to an encrypted SNS topic and any additional action ARNs in `alert_routing`. Email recipients must confirm their SNS subscriptions before they receive notifications.
+- The operations dashboard and every alarm link to the configured runbook. Validate routing and response ownership by following [the alert activation procedure](../../docs/operations/alerts.md) before launch.
+- Add organization-standard DNS, CloudTrail, GuardDuty, Security Hub, centralized log retention, budgets, and backup policies around this application root.

@@ -189,9 +189,25 @@ Terraform provisions:
 - RDS PostgreSQL 18 with encryption, Multi-AZ, backups, Performance Insights, deletion protection, managed credentials, and RDS Proxy connection pooling;
 - a three-shard Multi-AZ ElastiCache for Valkey 9 cluster with replicas, TLS, authentication, and snapshots;
 - an Amazon MQ RabbitMQ 4.2 Multi-AZ cluster;
-- Secrets Manager, immutable ECR repositories with scan-on-push, CloudWatch logs, Container Insights, and a backend 5xx alarm.
+- Secrets Manager, immutable ECR repositories with scan-on-push, CloudWatch logs, Container Insights, and a first-response operations dashboard;
+- an encrypted SNS notification topic plus fast and sustained service error, latency, target-health, ECS, RDS, Valkey, and RabbitMQ alarms.
 
 Application tasks have no broad AWS task permissions. Only the ECS execution role can read the exact secrets needed during startup. Containers run as non-root and CI publishes provenance and SBOM attestations.
+
+## Service objectives and incident response
+
+The initial availability objective is 99.9% over a rolling 28 days for both frontend and backend ALB
+target groups. Backend p95 target response time is bounded at 750 ms and frontend p95 at one second.
+Fast and sustained error-rate windows catch acute incidents and prolonged budget consumption without
+using absolute error counts that page on ordinary traffic growth. The objectives are intentionally
+service-level: per-journey objectives for browse, cart, login, and checkout require tagged application
+metrics and production traffic measurements before they can be credible.
+
+Terraform requires a staffed email or additional alarm action ARN and an HTTPS runbook URL. Every
+alarm sends both alarm and recovery transitions to those destinations. Missing request metrics do not
+page when a service has no traffic, while missing target-health and data-plane metrics are treated as
+breaching because loss of those signals can hide an outage. The checked-in [operations runbook](docs/operations/alerts.md)
+defines activation, severity, first response, subsystem recovery, and post-incident ownership.
 
 ## Failure behavior
 
@@ -207,6 +223,7 @@ Application tasks have no broad AWS task permissions. Only the ECS execution rol
 | Redis unavailable on catalog browse | Request proceeds because browse availability is preferred. |
 | ECS deployment health failure | Deployment circuit breaker rolls back. |
 | One AZ fails | ALB, ECS, RDS, Valkey, MQ, and NAT topology retains a second-AZ path. |
+| Service or data-plane threshold is breached | CloudWatch sends alarm and recovery transitions to every configured route and links responders to the relevant runbook section. |
 
 ## Scale evolution
 

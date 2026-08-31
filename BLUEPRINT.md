@@ -82,7 +82,7 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Immutable image repositories, dependency audits, SBOM, and provenance in CI
 - [ ] Production load-test targets and capacity results
 - [ ] Disaster-recovery drills and measured RPO/RTO
-- [ ] Alert routing, on-call runbooks, and service-level objectives
+- [x] Alert routing, on-call runbooks, and initial service-level objectives
 
 ## Quality gates
 
@@ -91,7 +91,7 @@ Every change should preserve these gates:
 ```text
 Backend:  Spotless -> compile/tests -> JaCoCo baseline -> Checkstyle -> SpotBugs -> keyed OWASP scan
 Frontend: frozen pnpm install -> moderate dependency audit -> ESLint -> TypeScript -> Vitest -> Next build
-Infra:    Terraform format -> offline init -> validate -> reviewed plan before apply
+Infra:    Terraform format -> offline init -> validate -> mocked plan tests -> reviewed plan before apply
 Images:   multi-architecture build -> registry scan -> SBOM/provenance -> immutable digest deployment
 ```
 
