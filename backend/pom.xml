@@ -18,7 +18,7 @@
     <description>Multi-vendor marketplace backend</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <maven.compiler.release>21</maven.compiler.release>
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <flyway.version>13.2.0</flyway.version>

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Format
         run: mvn -B spotless:check
@@ -80,6 +80,13 @@ jobs:
       - run: terraform init -backend=false -input=false
       - run: terraform validate
       - run: terraform test
+
+  performance-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate load profiles and safety controls
+        run: ./performance/verify.sh
 
   dependency-security:
     needs: [backend, frontend]
