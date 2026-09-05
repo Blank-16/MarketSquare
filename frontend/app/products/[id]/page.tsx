@@ -322,7 +322,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               value={quantity}
               disabled={!inStock}
               onChange={(event) => setQuantity(Number(event.target.value))}
-              className="h-12 rounded-full border border-line bg-white px-4 font-bold"
+              className="h-12 min-w-[100px] cursor-pointer rounded-full border border-line bg-white py-0 pl-5 pr-10 font-bold text-ink-950 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
               {Array.from({ length: Math.min(selectedVariant?.stockQuantity ?? 1, 10) }, (_, index) => (
                 <option key={index + 1} value={index + 1}>
