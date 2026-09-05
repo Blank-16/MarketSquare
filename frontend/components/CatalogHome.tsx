@@ -10,25 +10,25 @@ import { productService } from "@/services/productService";
 
 const categoryVisuals: Record<string, { image: string; detail: string; tone: string; imageTone: string }> = {
   "home-living": {
-    image: "/images/catalog/organic-bedding.webp",
+    image: "/assets/frontend_assets/ceramic_vase.jpg",
     detail: "Lighting, linens & kitchen",
     tone: "bg-[#dfe8dd]",
     imageTone: "bg-[#edf2ea]",
   },
   "jewelry-accessories": {
-    image: "/images/catalog/gold-hoops.webp",
+    image: "/assets/frontend_assets/gold_earrings.jpg",
     detail: "Small-batch finishing",
     tone: "bg-[#f4dfbf]",
     imageTone: "bg-[#fbf1df]",
   },
   "art-collectibles": {
-    image: "/images/catalog/geometric-art.webp",
+    image: "/assets/frontend_assets/abstract_painting.jpg",
     detail: "Prints, objects & studies",
     tone: "bg-[#ddd8e7]",
     imageTone: "bg-[#efedf4]",
   },
   "craft-supplies": {
-    image: "/images/catalog/watercolor-kit.webp",
+    image: "/assets/frontend_assets/watercolor_set.jpg",
     detail: "Tools for making",
     tone: "bg-[#d7e7ea]",
     imageTone: "bg-[#eaf3f4]",
@@ -274,7 +274,7 @@ export function CatalogHome({
               </div>
               <div className="relative min-h-72 bg-[#eceae4]">
                 <Image
-                  src="/images/catalog/leathercraft-kit.webp"
+                  src="/assets/frontend_assets/p_img14.png"
                   alt="Leathercraft tools from the Craft Supplies collection"
                   fill
                   sizes="(max-width: 1024px) 100vw, 60vw"
@@ -401,7 +401,7 @@ export function CatalogHome({
             <button
               type="button"
               disabled={page === 0}
-              onClick={() => setPage((value) => Math.max(0, value - 1))}
+              onClick={() => { setPage((value) => Math.max(0, value - 1)); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
               className="rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-black disabled:opacity-40"
             >
               Previous
@@ -412,7 +412,7 @@ export function CatalogHome({
             <button
               type="button"
               disabled={page + 1 >= products.data.totalPages}
-              onClick={() => setPage((value) => value + 1)}
+              onClick={() => { setPage((value) => value + 1); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
               className="rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-black disabled:opacity-40"
             >
               Next
