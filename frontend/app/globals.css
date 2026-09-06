@@ -1,23 +1,77 @@
 @import "tailwindcss";
 
+:root {
+  /* LIGHT THEME (Artisan Organic) */
+  --base-brand-50: #edf7f0;
+  --base-brand-100: #d7eddd;
+  --base-brand-500: #277452;
+  --base-brand-600: #195f42;
+  --base-brand-700: #124b34;
+  --base-accent-400: #ffb552;
+  --base-accent-500: #f49b28;
+  --base-success-500: #247349;
+  --base-danger-500: #bd3b32;
+  --base-ink-950: #17221c;
+  --base-ink-700: #3f4b44;
+  --base-ink-500: #626d66;
+  --base-line: #dedfd8;
+  --base-canvas: #f4f2eb;
+  --base-surface: #fffefa;
+  --base-shadow-card: 0 1px 2px rgb(23 34 28 / 6%), 0 10px 28px rgb(23 34 28 / 5%);
+  --base-shadow-float: 0 24px 70px rgb(23 34 28 / 16%);
+  
+  --bg-glow: rgb(255 181 82 / 9%);
+  --focus-ring: rgb(39 116 82 / 42%);
+  --selection-bg: #ffdaa7;
+  --selection-text: #17221c;
+  --grid-line: rgb(23 34 28 / 5%);
+}
+
+:root[data-theme="dark"] {
+    /* DARK THEME (Sleek Minimalist) */
+    --base-brand-50: #022c22;
+    --base-brand-100: #064e3b;
+    --base-brand-500: #10b981;
+    --base-brand-600: #059669;
+    --base-brand-700: #047857;
+    --base-accent-400: #fbbf24;
+    --base-accent-500: #f59e0b;
+    --base-success-500: #34d399;
+    --base-danger-500: #f87171;
+    --base-ink-950: #f9fafb;
+    --base-ink-700: #9ca3af;
+    --base-ink-500: #6b7280;
+    --base-line: #262626;
+    --base-canvas: #0a0a0a;
+    --base-surface: #121212;
+    --base-shadow-card: 0 1px 2px rgb(0 0 0 / 50%), 0 10px 28px rgb(0 0 0 / 40%);
+    --base-shadow-float: 0 24px 70px rgb(0 0 0 / 60%);
+    
+    --bg-glow: rgb(255 255 255 / 2%);
+    --focus-ring: rgb(16 185 129 / 40%);
+    --selection-bg: #10b981;
+    --selection-text: #0a0a0a;
+    --grid-line: rgb(255 255 255 / 3%);
+}
+
 @theme {
-  --color-brand-50: #edf7f0;
-  --color-brand-100: #d7eddd;
-  --color-brand-500: #277452;
-  --color-brand-600: #195f42;
-  --color-brand-700: #124b34;
-  --color-accent-400: #ffb552;
-  --color-accent-500: #f49b28;
-  --color-success-500: #247349;
-  --color-danger-500: #bd3b32;
-  --color-ink-950: #17221c;
-  --color-ink-700: #3f4b44;
-  --color-ink-500: #626d66;
-  --color-line: #dedfd8;
-  --color-canvas: #f4f2eb;
-  --color-surface: #fffefa;
-  --shadow-card: 0 1px 2px rgb(23 34 28 / 6%), 0 10px 28px rgb(23 34 28 / 5%);
-  --shadow-float: 0 24px 70px rgb(23 34 28 / 16%);
+  --color-brand-50: var(--base-brand-50);
+  --color-brand-100: var(--base-brand-100);
+  --color-brand-500: var(--base-brand-500);
+  --color-brand-600: var(--base-brand-600);
+  --color-brand-700: var(--base-brand-700);
+  --color-accent-400: var(--base-accent-400);
+  --color-accent-500: var(--base-accent-500);
+  --color-success-500: var(--base-success-500);
+  --color-danger-500: var(--base-danger-500);
+  --color-ink-950: var(--base-ink-950);
+  --color-ink-700: var(--base-ink-700);
+  --color-ink-500: var(--base-ink-500);
+  --color-line: var(--base-line);
+  --color-canvas: var(--base-canvas);
+  --color-surface: var(--base-surface);
+  --shadow-card: var(--base-shadow-card);
+  --shadow-float: var(--base-shadow-float);
 }
 
 * {
@@ -30,7 +84,7 @@ html {
 
 body {
   margin: 0;
-  background: radial-gradient(circle at 8% 4%, rgb(255 181 82 / 9%), transparent 24rem), var(--color-canvas);
+  background: radial-gradient(circle at 8% 4%, var(--bg-glow), transparent 24rem), var(--color-canvas);
   color: var(--color-ink-950);
   font-family:
     "Aptos",
@@ -70,13 +124,13 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid rgb(39 116 82 / 42%);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: #ffdaa7;
-  color: #17221c;
+  background: var(--selection-bg);
+  color: var(--selection-text);
 }
 
 .container-shell {
@@ -98,8 +152,8 @@ textarea {
 
 .paper-grid {
   background-image:
-    linear-gradient(rgb(23 34 28 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(23 34 28 / 5%) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 

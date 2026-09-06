@@ -1,10 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgePercent, Heart, LogOut, Menu, Search, ShoppingBag, Store, UserRound, X } from "lucide-react";
+import {
+  BadgePercent,
+  Heart,
+  LogOut,
+  Menu,
+  Search,
+  ShoppingBag,
+  Store,
+  UserRound,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { hasStaffPermission, staffPermissions } from "@/lib/authorization";
 import { cartItemCount } from "@/lib/commerce";
@@ -116,6 +127,7 @@ export function Navbar() {
         </form>
 
         <nav aria-label="Account navigation" className="ml-auto flex shrink-0 items-center gap-1.5">
+          <ThemeToggle />
           <Link
             href={email ? "/account" : "/login"}
             className="flex h-10 items-center gap-2 rounded-full border border-transparent px-2.5 text-sm font-bold hover:border-line hover:bg-white sm:px-3"

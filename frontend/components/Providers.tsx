@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { api } from "@/lib/api";
@@ -23,5 +24,11 @@ export function Providers({ children }: { children: ReactNode }) {
     void api.restoreSession().finally(markSessionReady);
   }, [markSessionReady]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
+        {children}
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
 }
