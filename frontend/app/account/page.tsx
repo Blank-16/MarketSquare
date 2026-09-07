@@ -335,8 +335,10 @@ export default function AccountPage() {
                 <input
                   type="password"
                   required
-                  minLength={12}
-                  maxLength={128}
+                  minLength={6}
+                  maxLength={16}
+                  pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{6,16}$"
+                  title="Must be 6-16 characters and contain at least one uppercase, lowercase, number, and symbol"
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
@@ -344,7 +346,7 @@ export default function AccountPage() {
                 />
               </label>
               <p className="text-xs leading-5 text-ink-500">
-                Use at least 12 characters and a unique passphrase.
+                Use 6-16 characters with at least one uppercase, lowercase, number, and symbol.
               </p>
               {changePassword.isError && (
                 <p role="alert" className="text-sm font-bold text-danger-500">

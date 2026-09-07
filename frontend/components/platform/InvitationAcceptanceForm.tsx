@@ -114,8 +114,10 @@ export function InvitationAcceptanceForm() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={12}
-            maxLength={128}
+            minLength={6}
+            maxLength={16}
+            pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{6,16}$"
+            title="Must be 6-16 characters and contain at least one uppercase, lowercase, number, and symbol"
             aria-describedby="invited-password-hint"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -123,7 +125,7 @@ export function InvitationAcceptanceForm() {
           />
         </label>
         <p id="invited-password-hint" className="-mt-4 text-xs text-ink-500">
-          12–128 characters
+          6-16 characters. Must contain an uppercase, lowercase, number, and symbol.
         </p>
         <label className="block text-sm font-bold" htmlFor="invited-password-confirmation">
           Confirm password
@@ -132,8 +134,10 @@ export function InvitationAcceptanceForm() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={12}
-            maxLength={128}
+            minLength={6}
+            maxLength={16}
+            pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{6,16}$"
+            title="Must be 6-16 characters and contain at least one uppercase, lowercase, number, and symbol"
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
             className="mt-2 h-12 w-full rounded-xl border border-line px-4 font-normal"
@@ -146,7 +150,7 @@ export function InvitationAcceptanceForm() {
         )}
         <button
           type="submit"
-          disabled={submitting || password.length < 12 || confirmation.length < 12}
+          disabled={submitting || password.length < 6 || confirmation.length < 6}
           className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {submitting ? "Activating account…" : "Activate administrator account"}

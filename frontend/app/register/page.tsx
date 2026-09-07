@@ -86,14 +86,16 @@ export default function RegisterPage() {
               autoComplete="new-password"
               type="password"
               required
-              minLength={12}
-              maxLength={128}
+              minLength={6}
+              maxLength={16}
+              pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{6,16}$"
+              title="Must be 6-16 characters and contain at least one uppercase, lowercase, number, and symbol"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="mt-2 h-12 w-full rounded-md border border-line px-4 font-normal"
             />
             <span className="mt-1 block text-xs font-normal text-ink-500">
-              Use at least 12 characters. A password manager is recommended.
+              Use 6-16 characters with at least one uppercase, lowercase, number, and symbol.
             </span>
           </label>
           {error && (
