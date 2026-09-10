@@ -4,6 +4,7 @@ import com.marketplace.catalog.dto.ProductRequest;
 import com.marketplace.catalog.dto.ProductResponse;
 import com.marketplace.catalog.dto.ProductUpdateRequest;
 import com.marketplace.catalog.service.ProductService;
+import com.marketplace.common.web.PublicCatalogCache;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
@@ -35,27 +36,30 @@ public class ProductController {
   private static final int DEFAULT_POPULAR_LIMIT = 8;
 
   private final ProductService productService;
+  private final PublicCatalogCache publicCatalogCache;
 
-  public ProductController(ProductService productService) {
+  public ProductController(ProductService productService, PublicCatalogCache publicCatalogCache) {
     this.productService = productService;
+    this.publicCatalogCache = publicCatalogCache;
   }
 
   @GetMapping
-  public Page<ProductResponse> search(
+  public ResponseEntity<Page<ProductResponse>> search(
       @RequestParam(required = false) UUID sellerId,
       @RequestParam(required = false) UUID categoryId,
       @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minPrice,
       @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxPrice,
       @RequestParam(required = false) @Size(max = 120) String q,
       @PageableDefault(size = 20) Pageable pageable) {
-    return productService.search(sellerId, categoryId, minPrice, maxPrice, q, pageable);
+    return publicCatalogCache.shared(
+        productService.search(sellerId, categoryId, minPrice, maxPrice, q, pageable));
   }
 
   @GetMapping("/popular")
-  public List<ProductResponse> popular(
+  public ResponseEntity<List<ProductResponse>> popular(
       @RequestParam(required = false) UUID categoryId,
       @RequestParam(defaultValue = "" + DEFAULT_POPULAR_LIMIT) int limit) {
-    return productService.findPopular(categoryId, limit);
+    return publicCatalogCache.shared(productService.findPopular(categoryId, limit));
   }
 
   @GetMapping("/mine")
@@ -65,8 +69,12 @@ public class ProductController {
   }
 
   @GetMapping("/{id}")
-  public ProductResponse getById(@PathVariable UUID id, Authentication authentication) {
-    return productService.getById(id, extractUserId(authentication));
+  public ResponseEntity<ProductResponse> getById(
+      @PathVariable UUID id, Authentication authentication) {
+    UUID requesterId = extractUserId(authentication);
+    ProductResponse product = productService.getById(id, requesterId);
+    // Owners can see their own drafts, so only anonymous responses are safe for shared caches.
+    return requesterId == null ? publicCatalogCache.shared(product) : ResponseEntity.ok(product);
   }
 
   /**
