@@ -9,8 +9,11 @@ spring:
     hikari:
       # Baseline per-instance pool; tune against RDS Proxy metrics and load-test results.
       maximum-pool-size: ${SPRING_DATASOURCE_POOL_SIZE:30}
-      minimum-idle: ${SPRING_DATASOURCE_POOL_MIN_IDLE:10}
+      minimum-idle: ${SPRING_DATASOURCE_POOL_MIN_IDLE:5}
       connection-timeout: 3000
+      # RDS Proxy drops client connections idle for 30 minutes; retire and probe well before that.
+      max-lifetime: 1500000
+      keepalive-time: 300000
 
   jpa:
     hibernate:
@@ -20,6 +23,10 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 64
 
   flyway:
     enabled: true
@@ -32,6 +39,14 @@ spring:
       password: ${SPRING_REDIS_PASSWORD:}
       ssl:
         enabled: ${SPRING_REDIS_SSL_ENABLED:false}
+      # Fail fast: a slow cache must not hold every request thread behind the rate limiter.
+      timeout: 1s
+      connect-timeout: 2s
+      lettuce:
+        cluster:
+          refresh:
+            adaptive: true
+            period: 30s
       repositories:
         enabled: false
 
@@ -67,8 +82,13 @@ server:
     min-response-size: 1024
   tomcat:
     connection-timeout: 5s
-    keep-alive-timeout: 30s
-    max-keep-alive-requests: 1000
+    # Must exceed the ALB idle timeout (60s) or the ALB reuses connections Tomcat already closed.
+    keep-alive-timeout: 65s
+    max-keep-alive-requests: 10000
+    max-connections: 20000
+    accept-count: 1000
+    mbeanregistry:
+      enabled: true
   error:
     include-message: never
     include-binding-errors: never
@@ -87,6 +107,10 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      # Load balancer checks use /actuator/health/readiness, which ignores Redis and RabbitMQ so a
+      # dependency blip degrades features instead of draining every task at once.
+      probes:
+        enabled: true
 
 marketplace:
   administration:
@@ -113,6 +137,13 @@ marketplace:
     relay-delay-ms: 500
   cart:
     ttl-minutes: 30
+  http-cache:
+    browser-max-age-seconds: ${CATALOG_BROWSER_MAX_AGE_SECONDS:10}
+    shared-max-age-seconds: ${CATALOG_SHARED_MAX_AGE_SECONDS:30}
+    stale-while-revalidate-seconds: 60
+    stale-if-error-seconds: 300
+  rate-limit:
+    trust-cloudfront-viewer-address: ${RATE_LIMIT_TRUST_CLOUDFRONT_VIEWER_ADDRESS:false}
   fraud:
     review-threshold: ${FRAUD_REVIEW_THRESHOLD:50}
     high-value-threshold: ${FRAUD_HIGH_VALUE_THRESHOLD:500.00}

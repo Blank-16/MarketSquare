@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
@@ -31,8 +32,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
               + "return count;",
           Long.class);
 
+  private static final String VIEWER_ADDRESS_HEADER = "CloudFront-Viewer-Address";
+
   private final StringRedisTemplate redisTemplate;
   private final ObjectMapper objectMapper;
+
+  /**
+   * Only enable behind CloudFront with an origin that rejects direct traffic. The header is set by
+   * CloudFront and overwrites any client-supplied value; elsewhere it is attacker-controlled.
+   */
+  @Value("${marketplace.rate-limit.trust-cloudfront-viewer-address:false}")
+  private boolean trustViewerAddress;
 
   public RateLimitFilter(StringRedisTemplate redisTemplate, ObjectMapper objectMapper) {
     this.redisTemplate = redisTemplate;
@@ -49,7 +59,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
       return;
     }
 
-    String key = "rate-limit:" + tier.name().toLowerCase() + ":" + request.getRemoteAddr();
+    String key = "rate-limit:" + tier.name().toLowerCase() + ":" + clientAddress(request);
     try {
       Long count =
           redisTemplate.execute(
@@ -78,6 +88,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
       }
     }
     chain.doFilter(request, response);
+  }
+
+  private String clientAddress(HttpServletRequest request) {
+    if (trustViewerAddress) {
+      String viewerAddress = request.getHeader(VIEWER_ADDRESS_HEADER);
+      if (viewerAddress != null && !viewerAddress.isBlank()) {
+        int portSeparator = viewerAddress.lastIndexOf(':');
+        String host = portSeparator > 0 ? viewerAddress.substring(0, portSeparator) : viewerAddress;
+        return host.strip();
+      }
+    }
+    return request.getRemoteAddr();
   }
 
   private RateLimitTier classify(HttpServletRequest request) {
