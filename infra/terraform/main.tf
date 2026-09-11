@@ -103,21 +103,14 @@ resource "aws_route_table_association" "private" {
 
 resource "aws_security_group" "alb" {
   name        = "${local.prefix}-alb"
-  description = "Public HTTPS ingress"
+  description = "HTTPS ingress from CloudFront only"
   vpc_id      = aws_vpc.main.id
   ingress {
-    description = "HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  ingress {
-    description = "HTTP redirect"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTPS from CloudFront origin-facing addresses"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
   egress {
     from_port   = 0
@@ -247,9 +240,11 @@ resource "aws_db_instance" "main" {
   engine                       = "postgres"
   engine_version               = "18.4"
   instance_class               = var.db_instance_class
-  allocated_storage            = 100
-  max_allocated_storage        = 1000
+  allocated_storage            = var.db_allocated_storage
+  max_allocated_storage        = var.db_allocated_storage * 5
   storage_type                 = "gp3"
+  iops                         = var.db_iops
+  storage_throughput           = var.db_storage_throughput
   storage_encrypted            = true
   db_name                      = "marketplace"
   username                     = "marketplace_admin"
@@ -341,8 +336,8 @@ resource "aws_elasticache_replication_group" "main" {
   engine                     = "valkey"
   engine_version             = "9.1"
   parameter_group_name       = "default.valkey9.cluster.on"
-  node_type                  = "cache.r7g.large"
-  num_node_groups            = 3
+  node_type                  = var.redis_node_type
+  num_node_groups            = var.redis_shards
   replicas_per_node_group    = 1
   automatic_failover_enabled = true
   multi_az_enabled           = true
@@ -429,6 +424,8 @@ resource "aws_lb" "main" {
   subnets                    = [for subnet in aws_subnet.public : subnet.id]
   drop_invalid_header_fields = true
   enable_deletion_protection = true
+  enable_http2               = true
+  idle_timeout               = 60
 }
 
 resource "aws_lb_target_group" "frontend" {
@@ -438,10 +435,15 @@ resource "aws_lb_target_group" "frontend" {
   target_type = "ip"
   vpc_id      = aws_vpc.main.id
   health_check {
-    path    = "/"
-    matcher = "200-399"
+    path                = "/"
+    matcher             = "200-399"
+    interval            = 15
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
   }
-  deregistration_delay = 30
+  load_balancing_algorithm_type = "least_outstanding_requests"
+  deregistration_delay          = 30
 }
 
 resource "aws_lb_target_group" "backend" {
@@ -451,24 +453,15 @@ resource "aws_lb_target_group" "backend" {
   target_type = "ip"
   vpc_id      = aws_vpc.main.id
   health_check {
-    path    = "/actuator/health"
-    matcher = "200"
+    path                = "/actuator/health/readiness"
+    matcher             = "200"
+    interval            = 15
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
   }
-  deregistration_delay = 60
-}
-
-resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.main.arn
-  port              = 80
-  protocol          = "HTTP"
-  default_action {
-    type = "redirect"
-    redirect {
-      port        = "443"
-      protocol    = "HTTPS"
-      status_code = "HTTP_301"
-    }
-  }
+  load_balancing_algorithm_type = "least_outstanding_requests"
+  deregistration_delay          = 60
 }
 
 resource "aws_lb_listener" "https" {
@@ -477,9 +470,15 @@ resource "aws_lb_listener" "https" {
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.certificate_arn
+
+  # Requests that bypass CloudFront do not carry the origin secret and never reach a task.
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.frontend.arn
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Forbidden"
+      status_code  = "403"
+    }
   }
 }
 
@@ -492,7 +491,33 @@ resource "aws_lb_listener_rule" "backend" {
   }
   condition {
     path_pattern {
-      values = ["/api/*", "/actuator/health"]
+      values = ["/api/*"]
+    }
+  }
+  condition {
+    http_header {
+      http_header_name = "X-Origin-Verify"
+      values           = [random_password.origin_verify.result]
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "frontend" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 20
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.frontend.arn
+  }
+  condition {
+    path_pattern {
+      values = ["/*"]
+    }
+  }
+  condition {
+    http_header {
+      http_header_name = "X-Origin-Verify"
+      values           = [random_password.origin_verify.result]
     }
   }
 }
@@ -501,8 +526,8 @@ resource "aws_ecs_task_definition" "frontend" {
   family                   = "${local.prefix}-frontend"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 512
-  memory                   = 1024
+  cpu                      = var.frontend_cpu
+  memory                   = var.frontend_memory
   execution_role_arn       = aws_iam_role.ecs_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
   runtime_platform {
@@ -522,7 +547,7 @@ resource "aws_ecs_task_definition" "frontend" {
       { sourceVolume = "frontend-runtime", containerPath = "/app/.next/cache", readOnly = false },
       { sourceVolume = "frontend-runtime", containerPath = "/tmp", readOnly = false }
     ]
-    environment      = [{ name = "NODE_ENV", value = "production" }]
+    environment      = [{ name = "NODE_ENV", value = "production" }, { name = "KEEP_ALIVE_TIMEOUT", value = "65000" }]
     logConfiguration = { logDriver = "awslogs", options = { "awslogs-group" = aws_cloudwatch_log_group.service["frontend"].name, "awslogs-region" = var.aws_region, "awslogs-stream-prefix" = "ecs" } }
   }])
 }
@@ -531,8 +556,8 @@ resource "aws_ecs_task_definition" "backend" {
   family                   = "${local.prefix}-backend"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 1024
-  memory                   = 2048
+  cpu                      = var.backend_cpu
+  memory                   = var.backend_memory
   execution_role_arn       = aws_iam_role.ecs_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
   runtime_platform {
@@ -549,6 +574,7 @@ resource "aws_ecs_task_definition" "backend" {
     environment = [
       { name = "SPRING_DATASOURCE_URL", value = "jdbc:postgresql://${aws_db_proxy.main.endpoint}:5432/marketplace?sslmode=require" },
       { name = "SPRING_DATASOURCE_USERNAME", value = "marketplace_admin" },
+      { name = "SPRING_DATASOURCE_POOL_SIZE", value = tostring(var.backend_db_pool_size) },
       { name = "SPRING_REDIS_HOST", value = aws_elasticache_replication_group.main.configuration_endpoint_address },
       { name = "SPRING_DATA_REDIS_CLUSTER_NODES", value = "${aws_elasticache_replication_group.main.configuration_endpoint_address}:6379" },
       { name = "SPRING_REDIS_PORT", value = "6379" },
@@ -560,6 +586,7 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "FRONTEND_ORIGIN", value = var.frontend_origin },
       { name = "COOKIE_SECURE", value = "true" },
       { name = "SPRINGDOC_ENABLED", value = "false" },
+      { name = "RATE_LIMIT_TRUST_CLOUDFRONT_VIEWER_ADDRESS", value = "true" },
       { name = "STRIPE_AUTOMATIC_TAX_ENABLED", value = "false" }
     ],
     secrets = [
@@ -571,7 +598,7 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "STRIPE_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.application.arn}:stripe_secret_key::" },
       { name = "STRIPE_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.application.arn}:stripe_webhook_secret::" }
     ],
-    healthCheck      = { command = ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health || exit 1"], interval = 30, timeout = 5, retries = 3, startPeriod = 60 },
+    healthCheck      = { command = ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health/liveness || exit 1"], interval = 30, timeout = 5, retries = 3, startPeriod = 60 },
     logConfiguration = { logDriver = "awslogs", options = { "awslogs-group" = aws_cloudwatch_log_group.service["backend"].name, "awslogs-region" = var.aws_region, "awslogs-stream-prefix" = "ecs" } }
   }])
 }
@@ -604,13 +631,16 @@ resource "aws_ecs_service" "service" {
     container_name   = each.key
     container_port   = each.value.port
   }
-  depends_on = [aws_lb_listener.https]
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+  depends_on = [aws_lb_listener_rule.backend, aws_lb_listener_rule.frontend]
 }
 
 resource "aws_appautoscaling_target" "service" {
   for_each           = aws_ecs_service.service
-  max_capacity       = each.key == "backend" ? 30 : 20
-  min_capacity       = each.key == "backend" ? 3 : 2
+  max_capacity       = each.key == "backend" ? var.backend_max_capacity : var.frontend_max_capacity
+  min_capacity       = each.key == "backend" ? var.backend_min_capacity : var.frontend_min_capacity
   resource_id        = "service/${aws_ecs_cluster.main.name}/${each.value.name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"
@@ -629,6 +659,27 @@ resource "aws_appautoscaling_policy" "cpu" {
     scale_out_cooldown = 30
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+  }
+}
+
+resource "aws_appautoscaling_policy" "requests" {
+  for_each           = aws_appautoscaling_target.service
+  name               = "${local.prefix}-${each.key}-requests"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = each.value.resource_id
+  scalable_dimension = each.value.scalable_dimension
+  service_namespace  = each.value.service_namespace
+  target_tracking_scaling_policy_configuration {
+    target_value       = each.key == "backend" ? var.backend_requests_per_target : var.frontend_requests_per_target
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 30
+    predefined_metric_specification {
+      predefined_metric_type = "ALBRequestCountPerTarget"
+      resource_label = join("/", [
+        aws_lb.main.arn_suffix,
+        each.key == "backend" ? aws_lb_target_group.backend.arn_suffix : aws_lb_target_group.frontend.arn_suffix,
+      ])
     }
   }
 }
@@ -659,24 +710,6 @@ resource "aws_wafv2_web_acl" "main" {
     visibility_config {
       cloudwatch_metrics_enabled = true
       metric_name                = "common"
-      sampled_requests_enabled   = true
-    }
-  }
-  rule {
-    name     = "GlobalRateLimit"
-    priority = 20
-    action {
-      block {}
-    }
-    statement {
-      rate_based_statement {
-        limit              = 5000
-        aggregate_key_type = "IP"
-      }
-    }
-    visibility_config {
-      cloudwatch_metrics_enabled = true
-      metric_name                = "rate-limit"
       sampled_requests_enabled   = true
     }
   }

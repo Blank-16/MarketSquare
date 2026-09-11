@@ -1,5 +1,10 @@
+output "cloudfront_domain_name" {
+  description = "Point the storefront hostname at this distribution with an ALIAS or CNAME record."
+  value       = aws_cloudfront_distribution.main.domain_name
+}
+
 output "load_balancer_dns_name" {
-  description = "Create the public DNS alias for this load balancer."
+  description = "Origin only. The load balancer rejects requests that do not come from CloudFront."
   value       = aws_lb.main.dns_name
 }
 

@@ -11,12 +11,12 @@ The initial objectives are measured at the Application Load Balancer. They are d
 to signals the deployed stack produces and must be recalibrated with production-like load tests and
 observed traffic.
 
-| Indicator | Objective | Measurement |
-| --- | --- | --- |
-| Backend availability | 99.9% over a rolling 28 days | Forwarded requests that do not produce a backend target 5xx response |
+| Indicator             | Objective                    | Measurement                                                           |
+| --------------------- | ---------------------------- | --------------------------------------------------------------------- |
+| Backend availability  | 99.9% over a rolling 28 days | Forwarded requests that do not produce a backend target 5xx response  |
 | Frontend availability | 99.9% over a rolling 28 days | Forwarded requests that do not produce a frontend target 5xx response |
-| Backend latency | p95 at or below 750 ms | ALB `TargetResponseTime` for the backend target group |
-| Frontend latency | p95 at or below 1 second | ALB `TargetResponseTime` for the frontend target group |
+| Backend latency       | p95 at or below 750 ms       | ALB `TargetResponseTime` for the backend target group                 |
+| Frontend latency      | p95 at or below 1 second     | ALB `TargetResponseTime` for the frontend target group                |
 
 A 99.9% availability objective permits about 40 minutes and 19 seconds of error budget in 28 days.
 Client 4xx responses are excluded because they do not indicate service failure. The current ALB
@@ -25,10 +25,10 @@ is claimed yet; those objectives require tagged application metrics and producti
 
 ## Severity and ownership
 
-| Severity | Meaning | Response target |
-| --- | --- | --- |
-| P1 | Active customer impact, loss of a serving path, or imminent data-plane exhaustion | Acknowledge within 5 minutes and establish a mitigation plan within 30 minutes |
-| P2 | Sustained degradation or capacity pressure with redundancy still available | Acknowledge within 30 minutes and establish a remediation owner within 4 hours |
+| Severity | Meaning                                                                           | Response target                                                                |
+| -------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| P1       | Active customer impact, loss of a serving path, or imminent data-plane exhaustion | Acknowledge within 5 minutes and establish a mitigation plan within 30 minutes |
+| P2       | Sustained degradation or capacity pressure with redundancy still available        | Acknowledge within 30 minutes and establish a remediation owner within 4 hours |
 
 Response targets guide operations; they are not availability guarantees. Page only an actively
 staffed destination. Treat an unowned or unconfirmed notification route as a deployment blocker.

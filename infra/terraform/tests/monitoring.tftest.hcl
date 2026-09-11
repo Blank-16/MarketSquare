@@ -37,12 +37,18 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "aws" {
+  alias           = "edge"
+  override_during = plan
+}
+
 mock_provider "random" {
   override_during = plan
 }
 
 variables {
   certificate_arn       = "arn:aws:acm:us-east-1:123456789012:certificate/test"
+  edge_certificate_arn  = "arn:aws:acm:us-east-1:123456789012:certificate/edge-test"
   frontend_origin       = "https://shop.example.com"
   backend_image         = "123456789012.dkr.ecr.us-east-1.amazonaws.com/backend@sha256:test"
   frontend_image        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/frontend@sha256:test"
@@ -57,6 +63,11 @@ variables {
 
 run "plans_actionable_monitoring" {
   command = plan
+
+  providers = {
+    aws      = aws
+    aws.edge = aws.edge
+  }
 
   assert {
     condition     = length(aws_sns_topic_subscription.operations_email) == 1
@@ -116,6 +127,11 @@ run "plans_actionable_monitoring" {
 run "rejects_unrouted_alarms" {
   command = plan
 
+  providers = {
+    aws      = aws
+    aws.edge = aws.edge
+  }
+
   variables {
     alert_routing = {
       notification_emails          = []
@@ -130,6 +146,11 @@ run "rejects_unrouted_alarms" {
 run "rejects_invalid_action_arns" {
   command = plan
 
+  providers = {
+    aws      = aws
+    aws.edge = aws.edge
+  }
+
   variables {
     alert_routing = {
       notification_emails          = []
@@ -139,4 +160,33 @@ run "rejects_invalid_action_arns" {
   }
 
   expect_failures = [var.alert_routing]
+}
+
+run "locks_origin_behind_cloudfront" {
+  command = plan
+
+  providers = {
+    aws      = aws
+    aws.edge = aws.edge
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.main.aliases == toset(["shop.example.com"])
+    error_message = "CloudFront must serve the canonical storefront hostname."
+  }
+
+  assert {
+    condition     = length(aws_security_group.alb.ingress) == 1
+    error_message = "The load balancer must accept only CloudFront origin-facing traffic."
+  }
+
+  assert {
+    condition     = aws_cloudfront_cache_policy.public_catalog.max_ttl == 300
+    error_message = "Public catalog responses must have a bounded edge lifetime."
+  }
+
+  assert {
+    condition     = aws_wafv2_web_acl.edge.scope == "CLOUDFRONT"
+    error_message = "Per-client rate limiting must run at the edge where real client addresses are visible."
+  }
 }
