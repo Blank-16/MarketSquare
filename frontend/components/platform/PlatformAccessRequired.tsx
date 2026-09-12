@@ -14,7 +14,7 @@ export function PlatformAccessRequired() {
       </p>
       <Link
         href="/login?next=/platform"
-        className="mt-7 inline-flex rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-700"
+        className="mt-7 inline-flex rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-deep"
       >
         Sign in with an authorized account
       </Link>

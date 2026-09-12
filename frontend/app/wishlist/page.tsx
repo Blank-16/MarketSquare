@@ -55,9 +55,9 @@ export default function WishlistPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {wishlist.items.map((item) => (
           <article key={item.productId} className="surface-card flex flex-col overflow-hidden rounded-lg">
-            <Link href={`/products/${item.productId}`} className="relative aspect-square bg-white">
+            <Link href={`/products/${item.productId}`} className="relative aspect-square bg-surface">
               <Image
-                src={item.imageUrl ?? "/placeholder-product.jpg"}
+                src={item.imageUrl ?? "/placeholder-product.webp"}
                 alt={item.title}
                 fill
                 sizes="(max-width: 640px) 50vw, 20vw"

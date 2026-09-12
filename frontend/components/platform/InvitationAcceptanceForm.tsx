@@ -73,7 +73,7 @@ export function InvitationAcceptanceForm() {
         </p>
         <Link
           href="/login?next=/admin"
-          className="mt-7 inline-flex rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-700"
+          className="mt-7 inline-flex rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-deep"
         >
           Continue to secure sign in
         </Link>
@@ -151,7 +151,7 @@ export function InvitationAcceptanceForm() {
         <button
           type="submit"
           disabled={submitting || password.length < 6 || confirmation.length < 6}
-          className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-50"
+          className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-deep disabled:opacity-50"
         >
           {submitting ? "Activating account…" : "Activate administrator account"}
         </button>

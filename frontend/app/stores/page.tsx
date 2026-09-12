@@ -19,7 +19,7 @@ export default function StoresPage() {
 
   return (
     <main>
-      <section className="border-b border-line bg-ink-950 py-14 text-white sm:py-20">
+      <section className="border-b border-line bg-board py-14 text-white sm:py-20">
         <div className="container-shell">
           <p className="eyebrow !text-accent-400">Independent storefronts</p>
           <h1 className="display-title mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl">
@@ -36,7 +36,7 @@ export default function StoresPage() {
         {stores.isLoading && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-64 animate-pulse rounded-[1.5rem] bg-stone-200" />
+              <div key={index} className="h-64 animate-pulse rounded-[1.5rem] bg-line" />
             ))}
           </div>
         )}

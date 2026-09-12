@@ -12,7 +12,7 @@ export function MfaShell({ eyebrow, title, description, children }: MfaShellProp
   return (
     <main className="container-shell py-10 sm:py-16">
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[2rem] border border-line bg-surface shadow-float lg:grid-cols-[0.82fr_1.18fr]">
-        <section className="paper-grid flex flex-col justify-between bg-ink-950 p-7 text-white sm:p-10">
+        <section className="paper-grid flex flex-col justify-between bg-board p-7 text-white sm:p-10">
           <div>
             <p className="flex items-center gap-2 text-xs font-black tracking-[0.16em] text-accent-400 uppercase">
               <LockKeyhole aria-hidden="true" size={15} /> {eyebrow}

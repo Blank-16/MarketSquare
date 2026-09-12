@@ -24,7 +24,7 @@ export default function ErrorPage({
       <button
         type="button"
         onClick={reset}
-        className="mt-7 rounded-md bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700"
+        className="mt-7 rounded-md bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-deep"
       >
         Try again
       </button>

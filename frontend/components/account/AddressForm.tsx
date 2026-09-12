@@ -81,7 +81,7 @@ export function AddressForm({
             value={String(form[key] ?? "")}
             onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
             placeholder={placeholder}
-            className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+            className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
           />
         </label>
       ))}

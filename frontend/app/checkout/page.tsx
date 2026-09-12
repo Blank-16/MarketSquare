@@ -256,7 +256,7 @@ export default function CheckoutPage() {
             type="button"
             disabled={!selectedAddressId || checkout.isPending}
             onClick={() => checkout.mutate()}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-accent-400 px-5 font-black text-ink-950 hover:bg-accent-500 disabled:bg-slate-300"
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-accent-400 px-5 font-black text-on-accent hover:bg-accent-500 disabled:bg-slate-300"
           >
             <CreditCard aria-hidden="true" size={19} />
             {checkout.isPending ? "Opening Stripe…" : "Continue to payment"}

@@ -9,7 +9,7 @@ import { InvitationManager } from "@/components/platform/InvitationManager";
 export function PlatformWorkspace({ canReadAudit }: { canReadAudit: boolean }) {
   return (
     <main className="container-shell py-8 sm:py-10">
-      <section className="paper-grid overflow-hidden rounded-[2rem] bg-ink-950 text-white shadow-float">
+      <section className="paper-grid overflow-hidden rounded-[2rem] bg-board text-white shadow-float">
         <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="flex items-center gap-2 text-xs font-black tracking-[0.16em] text-accent-400 uppercase">
@@ -25,7 +25,7 @@ export function PlatformWorkspace({ canReadAudit }: { canReadAudit: boolean }) {
           </div>
           <Link
             href="/admin"
-            className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-black text-ink-950"
+            className="inline-flex w-fit items-center gap-2 rounded-full bg-surface px-5 py-3 text-sm font-black text-ink-950"
           >
             Marketplace operations <ArrowRight aria-hidden="true" size={16} />
           </Link>

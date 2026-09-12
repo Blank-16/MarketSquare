@@ -98,7 +98,7 @@ export function InvitationForm() {
         <button
           type="submit"
           disabled={inviteMutation.isPending || !email.trim() || !reason.trim()}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-700 disabled:opacity-50"
+          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-deep disabled:opacity-50"
         >
           <MailPlus aria-hidden="true" size={17} />
           {inviteMutation.isPending ? "Issuing invitation…" : "Issue secure invitation"}
@@ -108,7 +108,7 @@ export function InvitationForm() {
       {activationPath && (
         <div className="border-t border-accent-400 bg-amber-50 p-5">
           <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-400 text-ink-950">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-400 text-on-accent">
               <KeyRound aria-hidden="true" size={18} />
             </span>
             <div className="min-w-0 flex-1">
@@ -131,12 +131,12 @@ export function InvitationForm() {
             aria-label="Administrator activation link"
             value={activationPath}
             onFocus={(event) => event.currentTarget.select()}
-            className="mt-4 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 font-mono text-xs"
+            className="mt-4 h-11 w-full rounded-xl border border-amber-300 bg-surface px-3 font-mono text-xs"
           />
           <button
             type="button"
             onClick={() => void copyActivationLink()}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-ink-950 px-4 py-2 text-xs font-black text-white"
+            className="mt-3 inline-flex items-center gap-2 rounded-full bg-board px-4 py-2 text-xs font-black text-white"
           >
             <Copy aria-hidden="true" size={14} /> Copy complete link
           </button>

@@ -1,57 +1,88 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/instrument-sans/index.css";
 
 :root {
-  /* LIGHT THEME (Artisan Organic) */
-  --base-brand-50: #edf7f0;
-  --base-brand-100: #d7eddd;
-  --base-brand-500: #277452;
-  --base-brand-600: #195f42;
-  --base-brand-700: #124b34;
-  --base-accent-400: #ffb552;
-  --base-accent-500: #f49b28;
-  --base-success-500: #247349;
-  --base-danger-500: #bd3b32;
-  --base-ink-950: #17221c;
-  --base-ink-700: #3f4b44;
-  --base-ink-500: #626d66;
-  --base-line: #dedfd8;
-  --base-canvas: #f4f2eb;
-  --base-surface: #fffefa;
-  --base-shadow-card: 0 1px 2px rgb(23 34 28 / 6%), 0 10px 28px rgb(23 34 28 / 5%);
-  --base-shadow-float: 0 24px 70px rgb(23 34 28 / 16%);
-  
-  --bg-glow: rgb(255 181 82 / 9%);
-  --focus-ring: rgb(39 116 82 / 42%);
-  --selection-bg: #ffdaa7;
-  --selection-text: #17221c;
-  --grid-line: rgb(23 34 28 / 5%);
+  --base-brand-50: #e6ebfb;
+  --base-brand-100: #cdd7f6;
+  --base-brand-500: #3552db;
+  --base-brand-600: #2340c8;
+  --base-brand-700: #1a329f;
+  --base-accent-400: #f6be3b;
+  --base-accent-500: #e9a511;
+  --base-on-accent: #0f1a36;
+  --base-brand-deep: #1a329f;
+  --tint-red: #fbe9e7;
+  --tint-red-line: #efb9b4;
+  --tint-amber: #fdf1d3;
+  --tint-amber-line: #ecd08a;
+  --tint-amber-text: #6b4a00;
+  --tint-green: #dff2e6;
+  --tint-blue: #e3e9fb;
+  --tint-violet: #ebe4f7;
+  --tint-violet-text: #54339b;
+  --tint-orange: #fbe7d6;
+  --tint-orange-text: #8a3f08;
+  --tint-neutral-50: #f2f4f0;
+  --tint-neutral-100: #e8ebe5;
+  --tint-neutral-200: #dde1d8;
+  --tint-neutral-300: #c9cfc3;
+  --base-success-500: #1b7344;
+  --base-danger-500: #b3312b;
+  --base-ink-950: #0f1a36;
+  --base-ink-700: #3a4663;
+  --base-ink-500: #58617e;
+  --base-line: #cbd2c6;
+  --base-canvas: #eff2ec;
+  --base-surface: #fafbf8;
+  --base-board: #101b3d;
+  --base-shadow-card: 0 1px 0 rgb(15 26 54 / 6%);
+  --base-shadow-float: 0 18px 44px rgb(15 26 54 / 20%);
+
+  --bg-glow: rgb(35 64 200 / 7%);
+  --focus-ring: rgb(35 64 200 / 50%);
+  --selection-bg: #f6be3b;
+  --selection-text: #0f1a36;
+  --grid-line: rgb(15 26 54 / 6%);
 }
 
 :root[data-theme="dark"] {
-    /* DARK THEME (Sleek Minimalist) */
-    --base-brand-50: #022c22;
-    --base-brand-100: #064e3b;
-    --base-brand-500: #10b981;
-    --base-brand-600: #059669;
-    --base-brand-700: #047857;
-    --base-accent-400: #fbbf24;
-    --base-accent-500: #f59e0b;
-    --base-success-500: #34d399;
-    --base-danger-500: #f87171;
-    --base-ink-950: #f9fafb;
-    --base-ink-700: #9ca3af;
-    --base-ink-500: #6b7280;
-    --base-line: #262626;
-    --base-canvas: #0a0a0a;
-    --base-surface: #121212;
-    --base-shadow-card: 0 1px 2px rgb(0 0 0 / 50%), 0 10px 28px rgb(0 0 0 / 40%);
-    --base-shadow-float: 0 24px 70px rgb(0 0 0 / 60%);
-    
-    --bg-glow: rgb(255 255 255 / 2%);
-    --focus-ring: rgb(16 185 129 / 40%);
-    --selection-bg: #10b981;
-    --selection-text: #0a0a0a;
-    --grid-line: rgb(255 255 255 / 3%);
+  --base-brand-50: #16224f;
+  --base-brand-100: #1f2f6b;
+  --base-brand-500: #7f94ff;
+  --base-brand-600: #4f6af0;
+  --base-brand-700: #8ca0ff;
+  --base-success-500: #4fd08a;
+  --base-danger-500: #ff8a80;
+  --base-ink-950: #f1f4fa;
+  --base-ink-700: #b4bdd6;
+  --base-ink-500: #8e99ba;
+  --base-line: #26335e;
+  --base-canvas: #0a1128;
+  --base-surface: #111b3a;
+  --base-board: #18265a;
+  --base-brand-deep: #3550e0;
+  --tint-red: #3a1a22;
+  --tint-red-line: #6b2f3a;
+  --tint-amber: #34280e;
+  --tint-amber-line: #6b5217;
+  --tint-amber-text: #f3cf7a;
+  --tint-green: #12301f;
+  --tint-blue: #172457;
+  --tint-violet: #2a1f52;
+  --tint-violet-text: #c3b0f5;
+  --tint-orange: #3a2210;
+  --tint-orange-text: #f5b585;
+  --tint-neutral-50: #162044;
+  --tint-neutral-100: #1b2650;
+  --tint-neutral-200: #222f5e;
+  --tint-neutral-300: #2d3b72;
+  --base-shadow-card: 0 1px 0 rgb(0 0 0 / 40%);
+  --base-shadow-float: 0 18px 44px rgb(0 0 0 / 55%);
+
+  --bg-glow: rgb(127 148 255 / 8%);
+  --focus-ring: rgb(140 160 255 / 55%);
+  --grid-line: rgb(255 255 255 / 4%);
 }
 
 @theme {
@@ -62,6 +93,7 @@
   --color-brand-700: var(--base-brand-700);
   --color-accent-400: var(--base-accent-400);
   --color-accent-500: var(--base-accent-500);
+  --color-on-accent: var(--base-on-accent);
   --color-success-500: var(--base-success-500);
   --color-danger-500: var(--base-danger-500);
   --color-ink-950: var(--base-ink-950);
@@ -70,8 +102,36 @@
   --color-line: var(--base-line);
   --color-canvas: var(--base-canvas);
   --color-surface: var(--base-surface);
+  --color-board: var(--base-board);
+  --color-brand-deep: var(--base-brand-deep);
+
+  /* Legacy palette utilities used by admin and account screens now follow the active theme. */
+  --color-red-50: var(--tint-red);
+  --color-red-200: var(--tint-red-line);
+  --color-amber-50: var(--tint-amber);
+  --color-amber-100: var(--tint-amber);
+  --color-amber-200: var(--tint-amber-line);
+  --color-amber-300: var(--tint-amber-line);
+  --color-amber-500: var(--tint-amber-text);
+  --color-amber-700: var(--tint-amber-text);
+  --color-amber-800: var(--tint-amber-text);
+  --color-amber-900: var(--tint-amber-text);
+  --color-amber-950: var(--tint-amber-text);
+  --color-emerald-50: var(--tint-green);
+  --color-blue-50: var(--tint-blue);
+  --color-purple-50: var(--tint-violet);
+  --color-purple-600: var(--tint-violet-text);
+  --color-purple-700: var(--tint-violet-text);
+  --color-orange-50: var(--tint-orange);
+  --color-orange-700: var(--tint-orange-text);
+  --color-slate-50: var(--tint-neutral-50);
+  --color-slate-100: var(--tint-neutral-100);
+  --color-slate-200: var(--tint-neutral-200);
+  --color-slate-300: var(--tint-neutral-300);
   --shadow-card: var(--base-shadow-card);
   --shadow-float: var(--base-shadow-float);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Arial Narrow", ui-sans-serif, sans-serif;
 }
 
 * {
@@ -84,17 +144,8 @@ html {
 
 body {
   margin: 0;
-  background: radial-gradient(circle at 8% 4%, var(--bg-glow), transparent 24rem), var(--color-canvas);
+  background: radial-gradient(60rem 28rem at 0% -8%, var(--bg-glow), transparent 70%), var(--color-canvas);
   color: var(--color-ink-950);
-  font-family:
-    "Aptos",
-    "Segoe UI Variable",
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
   text-rendering: optimizeLegibility;
 }
 
@@ -144,10 +195,13 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
+/* Condensed signboard lettering. Headlines carry the brand, so the width axis does the work. */
 .display-title {
-  font-family: Georgia, "Times New Roman", ui-serif, serif;
-  font-weight: 500;
-  letter-spacing: -0.045em;
+  font-family: var(--font-display);
+  font-stretch: 72%;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.98;
 }
 
 .paper-grid {
@@ -160,19 +214,112 @@ textarea {
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   color: var(--color-brand-700);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .eyebrow::before {
-  width: 1.75rem;
-  height: 2px;
+  width: 0.5rem;
+  height: 0.5rem;
   background: var(--color-accent-500);
   content: "";
+}
+
+/* The memorable element: a hang tag with a punched hole, used wherever a price or label is shown. */
+.price-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.32rem 0.7rem 0.32rem 1.5rem;
+  background: var(--color-accent-400);
+  clip-path: polygon(0.85rem 0, 100% 0, 100% 100%, 0.85rem 100%, 0 50%);
+  color: var(--color-on-accent);
+  font-family: var(--font-display);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+  transform-origin: 0.68rem 50%;
+}
+
+.price-tag::before {
+  position: absolute;
+  top: 50%;
+  left: 0.6rem;
+  width: 0.34rem;
+  height: 0.34rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.tag-card {
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.tag-card:hover,
+.tag-card:focus-within {
+  border-color: var(--color-brand-600);
+}
+
+.tag-card:hover .price-tag,
+.tag-card:focus-within .price-tag {
+  transform: rotate(-5deg);
+}
+
+/* Pegboard backdrop for the hero stall. The fixed navy keeps it dark in both themes. */
+.board {
+  background-color: var(--color-board);
+  background-image: radial-gradient(circle, rgb(255 255 255 / 16%) 1.4px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+/* Page-load sequence: headline lines rise, then the hang tags drop onto the board. */
+@keyframes line-rise {
+  from {
+    transform: translateY(105%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes tag-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.75rem) rotate(var(--tilt-from, 8deg));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+}
+
+.rise-line {
+  display: block;
+  margin-bottom: -0.08em;
+  padding-bottom: 0.08em;
+  overflow: hidden;
+}
+
+.rise-line > span {
+  display: block;
+  animation: line-rise 720ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+}
+
+.tag-drop {
+  transform-origin: 50% 0;
+  animation: tag-drop 680ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: calc(520ms + var(--i, 0) * 140ms);
 }
 
 .line-clamp-2 {

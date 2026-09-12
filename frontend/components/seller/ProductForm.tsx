@@ -128,7 +128,7 @@ export function ProductForm({
               required
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3 font-normal"
+              className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3 font-normal"
             >
               <option value="">Select a category</option>
               {categories.map((category) => (
@@ -192,7 +192,7 @@ export function ProductForm({
                     value={variant.name}
                     onChange={(event) => updateVariant(index, { name: event.target.value })}
                     placeholder="Black / 128 GB"
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
                 <label className="text-xs font-bold">
@@ -204,7 +204,7 @@ export function ProductForm({
                     value={variant.sku}
                     onChange={(event) => updateVariant(index, { sku: event.target.value })}
                     placeholder="PHONE-BLK-128"
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal uppercase"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal uppercase"
                   />
                 </label>
                 <label className="text-xs font-bold">
@@ -216,7 +216,7 @@ export function ProductForm({
                     max={10000000}
                     value={variant.stockQuantity}
                     onChange={(event) => updateVariant(index, { stockQuantity: Number(event.target.value) })}
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
                 <label className="text-xs font-bold">
@@ -228,7 +228,7 @@ export function ProductForm({
                     step="0.01"
                     value={variant.price}
                     onChange={(event) => updateVariant(index, { price: Number(event.target.value) })}
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
                 <label className="text-xs font-bold">
@@ -243,7 +243,7 @@ export function ProductForm({
                         compareAtPrice: event.target.value ? Number(event.target.value) : null,
                       })
                     }
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -254,7 +254,7 @@ export function ProductForm({
                       value={variant.attributeName}
                       onChange={(event) => updateVariant(index, { attributeName: event.target.value })}
                       placeholder="Color"
-                      className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                      className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-xs font-bold">
@@ -264,7 +264,7 @@ export function ProductForm({
                       value={variant.attributeValue}
                       onChange={(event) => updateVariant(index, { attributeValue: event.target.value })}
                       placeholder="Black"
-                      className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm font-normal"
+                      className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
                     />
                   </label>
                 </div>
@@ -293,14 +293,14 @@ export function ProductForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-line bg-white px-5 py-3 text-sm font-bold"
+          className="rounded-md border border-line bg-surface px-5 py-3 text-sm font-bold"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-700 disabled:opacity-60"
+          className="rounded-md bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-deep disabled:opacity-60"
         >
           {pending ? "Saving…" : submitLabel}
         </button>

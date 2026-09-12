@@ -184,7 +184,7 @@ export function AdministratorDirectory() {
               <button
                 type="submit"
                 disabled={lifecycleMutation.isPending || !reason.trim()}
-                className="rounded-full bg-ink-950 px-5 py-2.5 text-xs font-black text-white disabled:opacity-50"
+                className="rounded-full bg-board px-5 py-2.5 text-xs font-black text-white disabled:opacity-50"
               >
                 {lifecycleMutation.isPending
                   ? "Applying…"

@@ -82,7 +82,7 @@ export function MfaStepUpForm() {
           <button
             type="submit"
             disabled={!isComplete || verification.isPending}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-700 disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-50"
           >
             <KeyRound aria-hidden="true" size={17} />
             {verification.isPending ? "Checking…" : "Unlock controls"}
@@ -114,7 +114,7 @@ function MethodButton({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`rounded-full px-4 py-2 text-xs font-black ${selected ? "bg-white text-ink-950 shadow-card" : "text-ink-500"}`}
+      className={`rounded-full px-4 py-2 text-xs font-black ${selected ? "bg-surface text-ink-950 shadow-card" : "text-ink-500"}`}
     >
       {children}
     </button>

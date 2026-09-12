@@ -138,7 +138,7 @@ function ActionButton({
   dark?: boolean;
 }) {
   const color = dark
-    ? "bg-ink-950 text-white"
+    ? "bg-board text-white"
     : emphasized
       ? "bg-success-500 text-white"
       : "border border-line";

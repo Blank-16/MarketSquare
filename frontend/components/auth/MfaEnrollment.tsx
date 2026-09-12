@@ -62,7 +62,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           type="button"
           disabled={enrollment.isPending}
           onClick={() => enrollment.mutate()}
-          className="mt-7 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-700 disabled:opacity-60"
+          className="mt-7 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-60"
         >
           {enrollment.isPending ? (
             <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
@@ -83,7 +83,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
         Scan the code, or enter the setup key manually, then submit the current six-digit code.
       </p>
       <div className="mt-6 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
-        <div className="w-fit rounded-2xl border border-line bg-white p-3 shadow-card">
+        <div className="w-fit rounded-2xl border border-line bg-surface p-3 shadow-card">
           <QRCodeSVG
             value={enrollment.data.otpAuthUri}
             size={184}
@@ -96,7 +96,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           <p className="text-xs font-black tracking-wider text-ink-500 uppercase">Manual setup key</p>
           <code
             aria-label="Authenticator setup key"
-            className="mt-2 block break-all rounded-lg bg-ink-950 p-3 text-sm font-bold tracking-[0.12em] text-white"
+            className="mt-2 block break-all rounded-lg bg-board p-3 text-sm font-bold tracking-[0.12em] text-white"
           >
             {enrollment.data.secret}
           </code>
@@ -134,7 +134,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           <button
             type="submit"
             disabled={code.length !== 6 || verification.isPending}
-            className="h-12 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-700 disabled:opacity-50"
+            className="h-12 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-50"
           >
             {verification.isPending ? "Verifying…" : "Verify and enable"}
           </button>

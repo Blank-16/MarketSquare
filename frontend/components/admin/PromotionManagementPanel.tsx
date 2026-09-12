@@ -102,7 +102,7 @@ export function PromotionManagementPanel() {
               onChange={(event) =>
                 setDraft((current) => ({ ...current, type: event.target.value as PromotionDraft["type"] }))
               }
-              className="mt-1 h-10 w-full rounded border border-line bg-white px-3"
+              className="mt-1 h-10 w-full rounded border border-line bg-surface px-3"
             >
               <option value="PERCENT">Percent</option>
               <option value="FIXED">Fixed USD</option>

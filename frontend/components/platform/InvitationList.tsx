@@ -101,7 +101,7 @@ export function InvitationList() {
               rows={2}
               value={revokeReason}
               onChange={(event) => setRevokeReason(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-red-200 bg-white px-4 py-3 font-normal"
+              className="mt-2 w-full rounded-xl border border-red-200 bg-surface px-4 py-3 font-normal"
             />
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ export function InvitationList() {
             <button
               type="button"
               onClick={() => setRevokeTarget(undefined)}
-              className="rounded-full border border-line bg-white px-4 py-2.5 text-xs font-black"
+              className="rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-black"
             >
               Cancel
             </button>

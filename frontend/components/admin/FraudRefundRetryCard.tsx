@@ -38,7 +38,7 @@ export function FraudRefundRetryCard({
           type="button"
           disabled={retryPending}
           onClick={onRetry}
-          className="inline-flex items-center gap-2 rounded bg-ink-950 px-4 py-2 text-xs font-black text-white disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded bg-board px-4 py-2 text-xs font-black text-white disabled:opacity-40"
         >
           <RotateCcw aria-hidden="true" size={15} /> Retry full refund
         </button>

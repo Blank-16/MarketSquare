@@ -46,7 +46,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
       </div>
       <p className="mt-6 text-xs font-black tracking-[0.14em] text-brand-700 uppercase">Recovery kit</p>
       <h2 className="display-title mt-2 text-4xl">Keep a secure way back in.</h2>
-      <div aria-label="Recovery codes" className="mt-6 grid gap-2 rounded-xl bg-ink-950 p-5 sm:grid-cols-2">
+      <div aria-label="Recovery codes" className="mt-6 grid gap-2 rounded-xl bg-board p-5 sm:grid-cols-2">
         {codes.map((code) => (
           <code
             key={code}
@@ -91,7 +91,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
         type="button"
         disabled={!confirmed}
         onClick={onContinue}
-        className="mt-5 h-12 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-700 disabled:opacity-50"
+        className="mt-5 h-12 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-50"
       >
         Continue to privileged controls
       </button>

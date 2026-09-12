@@ -39,7 +39,7 @@ export default function LoginPage() {
   return (
     <main className="container-shell py-10 sm:py-16">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[2rem] border border-line shadow-float md:grid-cols-[0.9fr_1.1fr]">
-        <section className="paper-grid hidden bg-brand-700 p-10 text-white md:flex md:flex-col md:justify-between">
+        <section className="paper-grid hidden bg-brand-deep p-10 text-white md:flex md:flex-col md:justify-between">
           <div>
             <p className="display-title text-3xl">
               Market<span className="text-accent-400">Square</span>
@@ -97,7 +97,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-700 disabled:opacity-60"
+              className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-deep disabled:opacity-60"
             >
               {submitting ? "Signing in…" : "Sign in securely"}
             </button>

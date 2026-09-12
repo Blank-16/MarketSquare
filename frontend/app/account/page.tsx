@@ -182,7 +182,7 @@ export default function AccountPage() {
             </div>
           )}
 
-          {addresses.isLoading && <div className="mt-6 h-40 animate-pulse rounded-xl bg-stone-200" />}
+          {addresses.isLoading && <div className="mt-6 h-40 animate-pulse rounded-xl bg-line" />}
           {addresses.isError && (
             <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-bold text-danger-500">
               Your addresses could not be loaded.
@@ -327,7 +327,7 @@ export default function AccountPage() {
                   autoComplete="current-password"
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
-                  className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                  className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
                 />
               </label>
               <label className="block text-sm font-semibold">
@@ -342,7 +342,7 @@ export default function AccountPage() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
-                  className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                  className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
                 />
               </label>
               <p className="text-xs leading-5 text-ink-500">
@@ -358,7 +358,7 @@ export default function AccountPage() {
               <button
                 type="submit"
                 disabled={changePassword.isPending}
-                className="w-full rounded-md bg-ink-950 px-5 py-2.5 text-sm font-black text-white disabled:opacity-60"
+                className="w-full rounded-md bg-board px-5 py-2.5 text-sm font-black text-white disabled:opacity-60"
               >
                 {changePassword.isPending ? "Updating…" : "Update password"}
               </button>

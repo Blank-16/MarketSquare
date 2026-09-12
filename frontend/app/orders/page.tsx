@@ -73,7 +73,7 @@ export default function OrdersPage() {
           <select
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            className="ml-2 h-10 rounded-md border border-line bg-white px-3 font-normal"
+            className="ml-2 h-10 rounded-md border border-line bg-surface px-3 font-normal"
           >
             <option value="">All orders</option>
             {Object.keys(statusStyle).map((status) => (

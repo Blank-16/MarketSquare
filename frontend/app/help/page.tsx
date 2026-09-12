@@ -137,7 +137,7 @@ export default function HelpPage() {
         </div>
       </section>
 
-      <section id="payments" className="scroll-mt-36 bg-ink-950 py-14 text-white">
+      <section id="payments" className="scroll-mt-36 bg-board py-14 text-white">
         <div className="container-shell grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div>
             <p className="text-xs font-black tracking-[0.18em] text-accent-400 uppercase">
@@ -202,7 +202,7 @@ export default function HelpPage() {
                   <select
                     value={category}
                     onChange={(event) => setCategory(event.target.value as SupportCategory)}
-                    className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                    className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
                   >
                     {(["ORDER", "PAYMENT", "RETURN", "ACCOUNT", "PRODUCT", "OTHER"] as const).map((value) => (
                       <option key={value} value={value}>
@@ -216,7 +216,7 @@ export default function HelpPage() {
                   <select
                     value={orderId}
                     onChange={(event) => setOrderId(event.target.value)}
-                    className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                    className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
                   >
                     <option value="">No order selected</option>
                     {orders.data?.content.map((order) => (
@@ -233,7 +233,7 @@ export default function HelpPage() {
                     maxLength={160}
                     value={subject}
                     onChange={(event) => setSubject(event.target.value)}
-                    className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                    className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3"
                   />
                 </label>
                 <label className="text-sm font-semibold sm:col-span-2">
@@ -245,7 +245,7 @@ export default function HelpPage() {
                     rows={5}
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-line bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2"
                   />
                 </label>
                 {createTicket.isError && (

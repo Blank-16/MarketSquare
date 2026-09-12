@@ -114,10 +114,10 @@ export default function CartPage() {
               >
                 <Link
                   href={`/products/${line.productId}`}
-                  className="relative aspect-square overflow-hidden rounded-lg border border-line bg-white"
+                  className="relative aspect-square overflow-hidden rounded-lg border border-line bg-surface"
                 >
                   <Image
-                    src={line.imageUrl ?? "/placeholder-product.jpg"}
+                    src={line.imageUrl ?? "/placeholder-product.webp"}
                     alt={line.title}
                     fill
                     sizes="128px"
@@ -141,7 +141,7 @@ export default function CartPage() {
                     In stock · Eligible for marketplace protection
                   </p>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex h-10 items-center rounded-md border border-line bg-white">
+                    <div className="flex h-10 items-center rounded-md border border-line bg-surface">
                       <button
                         type="button"
                         aria-label="Decrease quantity"
@@ -228,7 +228,7 @@ export default function CartPage() {
               <button
                 type="submit"
                 disabled={!coupon.trim() || applyCoupon.isPending}
-                className="rounded-r-md bg-ink-950 px-4 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-r-md bg-board px-4 text-sm font-bold text-white disabled:opacity-50"
               >
                 Apply
               </button>
@@ -254,7 +254,7 @@ export default function CartPage() {
 
           <Link
             href="/checkout"
-            className="mt-5 flex h-12 items-center justify-center rounded-md bg-accent-400 px-5 font-black text-ink-950 hover:bg-accent-500"
+            className="mt-5 flex h-12 items-center justify-center rounded-md bg-accent-400 px-5 font-black text-on-accent hover:bg-accent-500"
           >
             Proceed to checkout
           </Link>
