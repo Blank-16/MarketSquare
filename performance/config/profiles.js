@@ -59,12 +59,21 @@ function createScenario(exec, rate, environment) {
     gracefulStop: "30s",
     startRate: warmRate,
     stages: [
-      { duration: environment.profile === "baseline" ? "30s" : "1m", target: rate },
       {
-        duration: environment.profile === "baseline" ? "1m" : environment.steadyDuration,
+        duration: environment.profile === "baseline" ? "30s" : "1m",
         target: rate,
       },
-      { duration: environment.profile === "baseline" ? "30s" : "1m", target: 0 },
+      {
+        duration:
+          environment.profile === "baseline"
+            ? "1m"
+            : environment.steadyDuration,
+        target: rate,
+      },
+      {
+        duration: environment.profile === "baseline" ? "30s" : "1m",
+        target: 0,
+      },
     ],
     timeUnit: "1s",
   });

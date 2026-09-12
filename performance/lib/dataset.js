@@ -8,7 +8,11 @@ export function loadCatalogDataset(baseUrl) {
     isProductPage,
     "published product fixtures",
   ).content;
-  const categories = requireJson(`${baseUrl}/categories`, isCategoryList, "category fixtures");
+  const categories = requireJson(
+    `${baseUrl}/categories`,
+    isCategoryList,
+    "category fixtures",
+  );
   const sellers = requireJson(
     `${baseUrl}/sellers?page=0&size=100`,
     isSellerPage,
@@ -16,7 +20,9 @@ export function loadCatalogDataset(baseUrl) {
   ).content;
 
   if (products.length === 0 || sellers.length === 0) {
-    fail("Catalog load testing requires at least one published product and approved seller.");
+    fail(
+      "Catalog load testing requires at least one published product and approved seller.",
+    );
   }
 
   return {

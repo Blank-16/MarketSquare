@@ -2,7 +2,10 @@ export function isCategoryList(value) {
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((category) => isIdentifier(category?.id) && isNonEmptyString(category?.name))
+    value.every(
+      (category) =>
+        isIdentifier(category?.id) && isNonEmptyString(category?.name),
+    )
   );
 }
 

@@ -31,8 +31,10 @@ function formatConsoleSummary(metrics, environment, passed) {
     `Run ${environment.runId} targeted ${environment.targetRps} requests/s against ${environment.deployment}.`,
   ];
   for (const journey of JOURNEYS) {
-    const duration = metrics[`http_req_duration{journey:${journey}}`]?.values?.["p(95)"];
-    const failures = metrics[`http_req_failed{journey:${journey}}`]?.values?.rate;
+    const duration =
+      metrics[`http_req_duration{journey:${journey}}`]?.values?.["p(95)"];
+    const failures =
+      metrics[`http_req_failed{journey:${journey}}`]?.values?.rate;
     lines.push(
       `${journey}: p95=${formatNumber(duration, "ms")} error_rate=${formatPercent(failures)}`,
     );
@@ -43,7 +45,9 @@ function formatConsoleSummary(metrics, environment, passed) {
 
 function thresholdsPassed(metrics) {
   return Object.values(metrics).every((metric) =>
-    Object.values(metric.thresholds || {}).every((threshold) => threshold.ok !== false),
+    Object.values(metric.thresholds || {}).every(
+      (threshold) => threshold.ok !== false,
+    ),
   );
 }
 

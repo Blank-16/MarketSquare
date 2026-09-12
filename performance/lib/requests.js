@@ -27,7 +27,9 @@ export function getJson(url, journey, contract) {
 export function requireJson(url, contract, resourceName) {
   const result = getJson(url, "setup", contract);
   if (!result.contractValid) {
-    fail(`Unable to load ${resourceName}; received HTTP ${result.response.status}.`);
+    fail(
+      `Unable to load ${resourceName}; received HTTP ${result.response.status}.`,
+    );
   }
   return result.body;
 }
