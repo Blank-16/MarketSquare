@@ -8,45 +8,56 @@ import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import { productService } from "@/services/productService";
 
-const categoryVisuals: Record<string, { image: string; detail: string; tone: string; imageTone: string }> = {
+const categoryVisuals: Record<string, { image: string; detail: string }> = {
   "home-living": {
     image: "/assets/frontend_assets/ceramic_vase.jpg",
-    detail: "Lighting, linens & kitchen",
-    tone: "bg-[#dfe8dd]",
-    imageTone: "bg-[#edf2ea]",
+    detail: "Lighting, linens and kitchen",
   },
   "jewelry-accessories": {
     image: "/assets/frontend_assets/gold_earrings.jpg",
     detail: "Small-batch finishing",
-    tone: "bg-[#f4dfbf]",
-    imageTone: "bg-[#fbf1df]",
   },
   "art-collectibles": {
     image: "/assets/frontend_assets/abstract_painting.jpg",
-    detail: "Prints, objects & studies",
-    tone: "bg-[#ddd8e7]",
-    imageTone: "bg-[#efedf4]",
+    detail: "Prints, objects and studies",
   },
-  "craft-supplies": {
-    image: "/assets/frontend_assets/watercolor_set.jpg",
-    detail: "Tools for making",
-    tone: "bg-[#d7e7ea]",
-    imageTone: "bg-[#eaf3f4]",
-  },
+  "craft-supplies": { image: "/assets/frontend_assets/watercolor_set.jpg", detail: "Tools for making" },
 };
 
-const fallbackCategory = {
-  image: "/placeholder-product.jpg",
-  detail: "Explore the collection",
-  tone: "bg-stone-200",
-  imageTone: "bg-stone-100",
-};
+const fallbackCategory = { image: "/placeholder-product.webp", detail: "Explore the collection" };
 
 const benefits = [
   { Icon: Store, title: "Independent stores", body: "One dependable checkout" },
   { Icon: ShieldCheck, title: "Protected payments", body: "Secure Stripe processing" },
   { Icon: Truck, title: "Tracked delivery", body: "Standard and express options" },
   { Icon: RefreshCcw, title: "30-day returns", body: "Simple order-based requests" },
+];
+
+const stallItems = [
+  {
+    src: "/images/catalog/ceramic-lamp.webp",
+    alt: "Sculpted ceramic table lamp",
+    label: "Ceramic lamps",
+    tilt: "-3deg",
+    from: "-9deg",
+    style: "left-[4%] top-[6%] w-[46%]",
+  },
+  {
+    src: "/images/catalog/organic-bedding.webp",
+    alt: "Organic cotton bedding",
+    label: "Bedding",
+    tilt: "2.5deg",
+    from: "9deg",
+    style: "right-[3%] top-[0%] w-[44%]",
+  },
+  {
+    src: "/images/catalog/gold-hoops.webp",
+    alt: "Gold hoop earrings",
+    label: "Jewelry",
+    tilt: "-1.5deg",
+    from: "-8deg",
+    style: "left-[26%] bottom-[2%] w-[40%]",
+  },
 ];
 
 export function CatalogHome({
@@ -96,110 +107,95 @@ export function CatalogHome({
     <main>
       {!initialQuery && (
         <>
-          <section className="paper-grid relative overflow-hidden border-b border-line bg-[#ece9df]">
-            <div className="absolute -top-32 -left-32 h-80 w-80 rounded-full bg-accent-400/25 blur-3xl" />
-            <div className="container-shell relative grid min-h-[560px] items-center gap-10 py-12 lg:grid-cols-[0.88fr_1.12fr] lg:py-16">
-              <div className="relative z-10">
-                <p className="eyebrow">The marketplace, thoughtfully edited</p>
-                <h1 className="display-title mt-5 max-w-2xl text-5xl leading-[0.98] text-ink-950 sm:text-6xl lg:text-7xl">
-                  Find the uncommon. Keep the useful.
+          <section className="board relative overflow-hidden border-b border-line text-white">
+            <div className="container-shell grid min-h-[560px] items-center gap-10 py-12 lg:grid-cols-[1fr_1fr] lg:py-16">
+              <div>
+                <h1 className="display-title text-6xl sm:text-7xl lg:text-8xl">
+                  <span className="rise-line" style={{ "--i": 0 } as React.CSSProperties}>
+                    <span>Find the uncommon.</span>
+                  </span>
+                  <span className="rise-line" style={{ "--i": 1 } as React.CSSProperties}>
+                    <span>Keep the useful.</span>
+                  </span>
                 </h1>
-                <p className="mt-6 max-w-xl text-base leading-7 text-ink-700 sm:text-lg">
-                  Distinctive homeware, jewelry, art, and maker supplies from independent stores— with clear
-                  options and one protected checkout.
+                <p className="mt-6 max-w-xl text-base leading-7 text-stone-200 sm:text-lg">
+                  Homeware, jewelry, art and maker supplies from independent stores, with clear options and
+                  one protected checkout.
                 </p>
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-8 flex flex-wrap items-center gap-3">
                   <a
                     href="#catalog"
-                    className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-brand-700/15 hover:-translate-y-0.5 hover:bg-brand-700"
+                    className="inline-flex items-center gap-2 rounded bg-accent-400 px-6 py-3.5 text-sm font-semibold text-on-accent hover:bg-accent-500"
                   >
-                    Shop the new edit <ArrowRight aria-hidden="true" size={18} />
+                    Shop the latest finds <ArrowRight aria-hidden="true" size={18} />
                   </a>
                   <Link
                     href="/register"
-                    className="inline-flex items-center rounded-full border border-ink-950/20 bg-white/60 px-6 py-3.5 text-sm font-black backdrop-blur hover:bg-white"
+                    className="inline-flex items-center rounded border border-white/40 px-6 py-3.5 text-sm font-semibold hover:bg-white/10"
                   >
                     Open a storefront
                   </Link>
                 </div>
-                <dl className="mt-10 grid max-w-xl grid-cols-3 border-t border-ink-950/15 pt-5">
-                  {[
-                    ["40+", "curated finds"],
-                    ["6", "independent stores"],
-                    ["4", "signature collections"],
-                  ].map(([value, label]) => (
-                    <div key={label}>
-                      <dt className="text-2xl font-black">{value}</dt>
-                      <dd className="mt-1 text-[11px] font-bold tracking-wide text-ink-500 uppercase">
-                        {label}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <p className="mt-6 text-sm text-stone-300">
+                  New here? Code <span className="font-semibold text-white">WELCOME10</span> takes 10% off a
+                  first order of $25 or more.
+                </p>
               </div>
 
-              <div className="relative min-h-[420px] sm:min-h-[500px]">
-                <div className="absolute top-0 right-0 h-[82%] w-[82%] overflow-hidden rounded-[2.5rem] bg-[#e2e6df] shadow-float">
-                  <Image
-                    src="/images/catalog/organic-bedding.webp"
-                    alt="Organic bedding from the Home and Living collection"
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 82vw, 46vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute right-5 bottom-5 left-5 flex items-end justify-between rounded-2xl bg-white/90 p-4 backdrop-blur-md">
-                    <div>
-                      <p className="text-[10px] font-black tracking-[0.18em] text-brand-700 uppercase">
-                        The soft home edit
-                      </p>
-                      <p className="mt-1 text-sm font-black">Natural texture, calmer rooms</p>
+              <div
+                className="relative mx-auto aspect-[1/0.95] w-full max-w-xl"
+                aria-label="A stall of handmade goods"
+              >
+                {stallItems.map((item, index) => (
+                  <figure
+                    key={item.src}
+                    className={`tag-drop absolute ${item.style}`}
+                    style={
+                      { "--i": index, "--tilt": item.tilt, "--tilt-from": item.from } as React.CSSProperties
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-2 left-1/2 z-10 h-3 w-3 -translate-x-1/2 rounded bg-accent-400 ring-2 ring-board"
+                    />
+                    <div className="relative aspect-square overflow-hidden rounded-sm border-4 border-surface bg-surface shadow-float">
+                      <Image
+                        src={item.src}
+                        alt={item.alt}
+                        fill
+                        priority={index === 0}
+                        sizes="(max-width: 1024px) 45vw, 22vw"
+                        className="object-cover"
+                      />
                     </div>
-                    <ArrowRight aria-hidden="true" className="text-brand-600" size={20} />
-                  </div>
-                </div>
-                <div className="absolute bottom-0 left-0 h-[48%] w-[43%] rotate-[-3deg] overflow-hidden rounded-[2rem] border-[8px] border-[#ece9df] bg-white shadow-float transition-transform hover:rotate-0">
-                  <Image
-                    src="/images/catalog/ceramic-lamp.webp"
-                    alt="Sculpted ceramic table lamp"
-                    fill
-                    sizes="(max-width: 1024px) 43vw, 22vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="absolute top-[10%] left-[2%] rounded-2xl bg-accent-400 px-4 py-3 text-ink-950 shadow-lg sm:left-[8%]">
-                  <p className="text-[10px] font-black tracking-widest uppercase">First order</p>
-                  <p className="mt-1 text-lg font-black">10% off</p>
-                  <p className="text-[10px] font-bold">Code WELCOME10</p>
-                </div>
+                    <figcaption className="mt-2 inline-block rounded-sm bg-surface px-2 py-1 text-xs font-semibold text-ink-950">
+                      {item.label}
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
             </div>
           </section>
 
-          <section className="bg-brand-700 text-white" aria-label="Shopping benefits">
-            <div className="container-shell grid grid-cols-2 divide-x divide-y divide-white/10 md:grid-cols-4 md:divide-y-0">
+          <section className="border-b border-line bg-surface" aria-label="Shopping benefits">
+            <ul className="container-shell grid grid-cols-2 gap-x-6 gap-y-4 py-5 md:grid-cols-4">
               {benefits.map(({ Icon, title, body }) => (
-                <div key={title} className="flex items-center gap-3 px-3 py-5 sm:px-5">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-accent-400">
-                    <Icon aria-hidden="true" size={19} />
-                  </span>
+                <li key={title} className="flex items-center gap-3">
+                  <Icon aria-hidden="true" size={22} className="shrink-0 text-brand-700" />
                   <div>
-                    <p className="text-sm font-black">{title}</p>
-                    <p className="mt-0.5 text-[11px] text-brand-100">{body}</p>
+                    <p className="text-sm font-semibold">{title}</p>
+                    <p className="text-xs text-ink-500">{body}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
 
           <section id="categories" className="container-shell scroll-mt-40 py-12 sm:py-16">
             <div className="mb-7 flex items-end justify-between gap-6">
-              <div>
-                <p className="eyebrow">Four corners of the square</p>
-                <h2 className="display-title mt-3 text-3xl sm:text-4xl">Shop by collection</h2>
-              </div>
+              <h2 className="display-title text-4xl sm:text-5xl">Shop by collection</h2>
               <p className="hidden max-w-sm text-right text-sm leading-6 text-ink-500 md:block">
-                Browse focused collections from verified sellers, each with real variants and live inventory.
+                Each collection comes from verified sellers, with real variants and live inventory.
               </p>
             </div>
             <div className="scrollbar-none flex gap-4 overflow-x-auto pb-3 xl:grid xl:grid-cols-5 xl:overflow-visible">
@@ -207,14 +203,10 @@ export function CatalogHome({
                 type="button"
                 aria-pressed={categoryId === undefined}
                 onClick={() => resetPage(() => setCategoryId(undefined))}
-                className={`group relative min-h-56 min-w-44 overflow-hidden rounded-[1.5rem] p-5 text-left text-white xl:min-w-0 ${categoryId === undefined ? "ring-4 ring-accent-400/50" : ""} bg-ink-950`}
+                className={`board relative flex min-h-56 min-w-44 flex-col justify-between rounded-sm p-5 text-left text-white xl:min-w-0 ${categoryId === undefined ? "ring-4 ring-accent-400/60" : ""}`}
               >
-                <div className="paper-grid absolute inset-0 opacity-30" />
-                <span className="relative text-[10px] font-black tracking-[0.18em] text-accent-400 uppercase">
-                  The full market
-                </span>
-                <span className="display-title relative mt-4 block text-3xl leading-none">Shop all</span>
-                <span className="relative mt-20 flex items-center gap-2 text-xs font-bold text-stone-300">
+                <span className="display-title text-4xl">Shop all</span>
+                <span className="flex items-center gap-2 text-sm text-stone-200">
                   Browse every listing <ArrowRight aria-hidden="true" size={15} />
                 </span>
               </button>
@@ -226,20 +218,20 @@ export function CatalogHome({
                     aria-pressed={categoryId === category.id}
                     key={category.id}
                     onClick={() => resetPage(() => setCategoryId(category.id))}
-                    className={`group min-w-56 overflow-hidden rounded-[1.5rem] text-left xl:min-w-0 ${visual.tone} ${categoryId === category.id ? "ring-4 ring-brand-500/30" : ""}`}
+                    className={`tag-card min-w-56 overflow-hidden text-left xl:min-w-0 ${categoryId === category.id ? "ring-4 ring-brand-600/40" : ""}`}
                   >
-                    <span className={`relative block aspect-[1.35] overflow-hidden ${visual.imageTone}`}>
+                    <span className="relative block aspect-[1.35] overflow-hidden bg-canvas">
                       <Image
                         src={visual.image}
                         alt=""
                         fill
                         sizes="(max-width: 1280px) 224px, 18vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="object-cover"
                       />
                     </span>
                     <span className="block p-4">
-                      <span className="display-title block text-xl leading-tight">{category.name}</span>
-                      <span className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-ink-700">
+                      <span className="display-title block text-2xl">{category.name}</span>
+                      <span className="mt-1.5 flex items-center justify-between text-xs text-ink-500">
                         {visual.detail}
                         <ArrowRight aria-hidden="true" size={15} />
                       </span>
@@ -251,14 +243,13 @@ export function CatalogHome({
           </section>
 
           <section className="container-shell pb-12">
-            <div className="grid overflow-hidden rounded-[2rem] bg-[#e3d4c2] lg:grid-cols-[0.78fr_1.22fr]">
+            <div className="grid overflow-hidden rounded-sm border border-line bg-surface lg:grid-cols-[0.8fr_1.2fr]">
               <div className="p-7 sm:p-10">
-                <p className="eyebrow">Made to make</p>
-                <h2 className="display-title mt-4 max-w-lg text-4xl leading-[1.05]">
+                <h2 className="display-title max-w-lg text-4xl sm:text-5xl">
                   Good tools change what feels possible.
                 </h2>
                 <p className="mt-4 max-w-md text-sm leading-6 text-ink-700">
-                  Paint, stitch, shape, and build with maker kits selected for useful components—not filler.
+                  Paint, stitch, shape and build with maker kits chosen for useful components, not filler.
                 </p>
                 <button
                   type="button"
@@ -267,12 +258,12 @@ export function CatalogHome({
                     resetPage(() => setCategoryId(craft?.id));
                     document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-ink-950 px-5 py-3 text-sm font-black text-white hover:-translate-y-0.5"
+                  className="mt-7 inline-flex items-center gap-2 rounded bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-deep"
                 >
                   Browse maker supplies <ArrowRight aria-hidden="true" size={17} />
                 </button>
               </div>
-              <div className="relative min-h-72 bg-[#eceae4]">
+              <div className="relative min-h-72 bg-canvas">
                 <Image
                   src="/assets/frontend_assets/p_img14.png"
                   alt="Leathercraft tools from the Craft Supplies collection"
@@ -280,9 +271,6 @@ export function CatalogHome({
                   sizes="(max-width: 1024px) 100vw, 60vw"
                   className="object-cover"
                 />
-                <span className="absolute right-5 bottom-5 rounded-full bg-white/90 px-4 py-2 text-xs font-black backdrop-blur">
-                  10+ maker listings
-                </span>
               </div>
             </div>
           </section>
@@ -291,13 +279,12 @@ export function CatalogHome({
 
       {popular.data && popular.data.length > 0 && !initialQuery && (
         <section className="container-shell pb-12">
-          <div className="rounded-[2rem] border border-line bg-surface p-5 shadow-card sm:p-8">
+          <div className="rounded-sm border border-line bg-surface p-5 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <p className="eyebrow">Market favorites</p>
-                <h2 className="display-title mt-2 text-3xl">Popular right now</h2>
+                <h2 className="display-title text-4xl">Popular right now</h2>
               </div>
-              <span className="hidden items-center gap-2 text-xs font-bold text-success-500 sm:flex">
+              <span className="hidden items-center gap-2 text-xs font-semibold text-success-500 sm:flex">
                 <PackageCheck aria-hidden="true" size={17} /> Updated regularly
               </span>
             </div>
@@ -313,8 +300,7 @@ export function CatalogHome({
       <section id="catalog" className={`container-shell scroll-mt-40 pb-12 ${initialQuery ? "pt-10" : ""}`}>
         <div className="mb-7 flex flex-col gap-5 border-b border-ink-950/15 pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="eyebrow">{initialQuery ? "Search results" : "Fresh on the square"}</p>
-            <h2 className="display-title mt-3 text-3xl sm:text-4xl">
+            <h2 className="display-title text-4xl sm:text-5xl">
               {initialQuery ? `Results for “${initialQuery}”` : "The latest finds"}
             </h2>
             {products.data && (
@@ -324,7 +310,7 @@ export function CatalogHome({
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card">
+          <div className="flex flex-wrap gap-2 rounded-sm border border-line bg-surface p-2">
             <label className="sr-only" htmlFor="price-range">
               Price range
             </label>
@@ -338,7 +324,7 @@ export function CatalogHome({
                   setMaxPrice(max ? Number(max) : undefined);
                 });
               }}
-              className="h-10 rounded-xl border-0 bg-canvas px-3 text-sm font-bold outline-none focus:ring-2 focus:ring-brand-500"
+              className="h-10 rounded-sm border-0 bg-canvas px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600"
             >
               <option value="-">Any price</option>
               <option value="0-25">Under $25</option>
@@ -353,7 +339,7 @@ export function CatalogHome({
               id="sort-products"
               value={sort}
               onChange={(event) => resetPage(() => setSort(event.target.value))}
-              className="h-10 rounded-xl border-0 bg-canvas px-3 text-sm font-bold outline-none focus:ring-2 focus:ring-brand-500"
+              className="h-10 rounded-sm border-0 bg-canvas px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600"
             >
               <option value="createdAt,desc">Newest first</option>
               <option value="price,asc">Price: low to high</option>
@@ -366,27 +352,27 @@ export function CatalogHome({
         {products.isLoading && (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 10 }, (_, index) => (
-              <div key={index} className="aspect-[0.7] animate-pulse rounded-[1.5rem] bg-stone-200" />
+              <div key={index} className="aspect-[0.7] animate-pulse rounded-sm bg-line" />
             ))}
           </div>
         )}
         {products.isError && (
-          <div className="surface-card rounded-[2rem] p-12 text-center">
+          <div className="surface-card rounded-sm p-12 text-center">
             <h3 className="display-title text-2xl">We couldn&apos;t load the market</h3>
             <button
               type="button"
               onClick={() => void products.refetch()}
-              className="mt-5 rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white"
+              className="mt-5 rounded bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-deep"
             >
               Try again
             </button>
           </div>
         )}
         {products.data?.content.length === 0 && (
-          <div className="surface-card rounded-[2rem] p-12 text-center">
+          <div className="surface-card rounded-sm p-12 text-center">
             <h3 className="display-title text-2xl">No finds match that search</h3>
             <p className="mt-2 text-sm text-ink-500">Try another category, price, or search phrase.</p>
-            <Link href="/" className="mt-5 inline-block text-sm font-black text-brand-600">
+            <Link href="/" className="mt-5 inline-block text-sm font-semibold text-brand-700 underline">
               Clear all filters
             </Link>
           </div>
@@ -401,19 +387,25 @@ export function CatalogHome({
             <button
               type="button"
               disabled={page === 0}
-              onClick={() => { setPage((value) => Math.max(0, value - 1)); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
-              className="rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-black disabled:opacity-40"
+              onClick={() => {
+                setPage((value) => Math.max(0, value - 1));
+                document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="rounded border border-line bg-surface px-5 py-2.5 text-sm font-semibold disabled:opacity-40"
             >
               Previous
             </button>
-            <span className="rounded-full bg-ink-950 px-4 py-2.5 text-xs font-black text-white">
+            <span className="rounded bg-board px-4 py-2.5 text-xs font-semibold text-white">
               {page + 1} / {products.data.totalPages}
             </span>
             <button
               type="button"
               disabled={page + 1 >= products.data.totalPages}
-              onClick={() => { setPage((value) => value + 1); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
-              className="rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-black disabled:opacity-40"
+              onClick={() => {
+                setPage((value) => value + 1);
+                document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="rounded border border-line bg-surface px-5 py-2.5 text-sm font-semibold disabled:opacity-40"
             >
               Next
             </button>

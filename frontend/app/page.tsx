@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { CatalogHome } from "@/components/CatalogHome";
+import { CatalogHomeRoute } from "@/components/CatalogHomeRoute";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; category?: string }>;
-}) {
-  const { q, category } = await searchParams;
-  return <CatalogHome initialQuery={q ?? ""} initialCategorySlug={category} />;
+// Static shell: search parameters are read in the browser so one cached HTML document serves every visitor.
+export default function HomePage() {
+  return (
+    <Suspense fallback={<CatalogHome initialQuery="" />}>
+      <CatalogHomeRoute />
+    </Suspense>
+  );
 }

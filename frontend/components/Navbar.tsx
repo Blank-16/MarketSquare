@@ -1,17 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  BadgePercent,
-  Heart,
-  LogOut,
-  Menu,
-  Search,
-  ShoppingBag,
-  Store,
-  UserRound,
-  X,
-} from "lucide-react";
+import { BadgePercent, Heart, LogOut, Menu, Search, ShoppingBag, Store, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -70,9 +60,9 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-surface/95 shadow-[0_8px_30px_rgb(23_34_28/6%)] backdrop-blur-xl">
-      <div className="bg-ink-950 text-white">
-        <div className="container-shell flex min-h-8 items-center justify-center gap-3 py-1.5 text-center text-[11px] font-bold tracking-wide sm:justify-between">
+    <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-xl">
+      <div className="bg-board text-white">
+        <div className="container-shell flex min-h-8 items-center justify-center gap-3 py-1.5 text-center text-xs font-medium sm:justify-between">
           <p className="flex items-center gap-2">
             <BadgePercent aria-hidden="true" size={14} className="text-accent-400" />
             WELCOME10 takes 10% off your first $25+ order
@@ -87,24 +77,25 @@ export function Navbar() {
           aria-label="Toggle categories"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-white hover:border-brand-500 lg:hidden"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded border border-line bg-surface hover:border-brand-500 lg:hidden"
         >
           {menuOpen ? <X aria-hidden="true" size={19} /> : <Menu aria-hidden="true" size={19} />}
         </button>
 
         <Link href="/" className="group flex shrink-0 items-center gap-2" aria-label="MarketSquare home">
-          <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-accent-400 text-lg font-black text-ink-950 transition-transform group-hover:-rotate-3">
+          <span
+            aria-hidden="true"
+            className="price-tag h-9 pr-3 pl-6 text-xl transition-transform group-hover:-rotate-6"
+          >
             M
           </span>
-          <span className="display-title text-xl leading-none sm:text-2xl">
-            Market<span className="text-brand-600">Square</span>
-          </span>
+          <span className="display-title text-2xl sm:text-3xl">MarketSquare</span>
         </Link>
 
         <form
           onSubmit={submitSearch}
           role="search"
-          className="order-3 flex w-full overflow-hidden rounded-2xl border border-line bg-canvas focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 lg:order-none lg:flex-1"
+          className="order-3 flex w-full overflow-hidden rounded border border-ink-950/30 bg-surface focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 lg:order-none lg:flex-1"
         >
           <label htmlFor="site-search" className="sr-only">
             Search products
@@ -120,7 +111,7 @@ export function Navbar() {
           />
           <button
             type="submit"
-            className="m-1.5 rounded-xl bg-brand-600 px-4 text-xs font-black text-white hover:bg-brand-700 sm:px-5"
+            className="m-1 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-deep sm:px-5"
           >
             Search
           </button>
@@ -130,7 +121,7 @@ export function Navbar() {
           <ThemeToggle />
           <Link
             href={email ? "/account" : "/login"}
-            className="flex h-10 items-center gap-2 rounded-full border border-transparent px-2.5 text-sm font-bold hover:border-line hover:bg-white sm:px-3"
+            className="flex h-10 items-center gap-2 rounded border border-transparent px-2.5 text-sm font-bold hover:border-line hover:bg-surface sm:px-3"
           >
             <UserRound aria-hidden="true" size={19} />
             <span className="hidden xl:inline">{email ? "Account" : "Sign in"}</span>
@@ -141,7 +132,7 @@ export function Navbar() {
               aria-label="Sign out"
               disabled={signingOut}
               onClick={() => void signOut()}
-              className="grid h-10 w-10 place-items-center rounded-full hover:bg-white disabled:opacity-50"
+              className="grid h-10 w-10 place-items-center rounded hover:bg-surface disabled:opacity-50"
             >
               <LogOut aria-hidden="true" size={18} />
             </button>
@@ -149,19 +140,19 @@ export function Navbar() {
           <Link
             href="/wishlist"
             aria-label="Wishlist"
-            className="grid h-10 w-10 place-items-center rounded-full hover:bg-white"
+            className="grid h-10 w-10 place-items-center rounded hover:bg-surface"
           >
             <Heart aria-hidden="true" size={20} />
           </Link>
           <Link
             href="/cart"
             aria-label={`Cart with ${cartCount} items`}
-            className="relative flex h-10 items-center gap-2 rounded-full bg-brand-600 px-3 text-white hover:bg-brand-700 sm:px-4"
+            className="relative flex h-10 items-center gap-2 rounded bg-brand-600 px-3 text-white hover:bg-brand-deep sm:px-4"
           >
             <ShoppingBag aria-hidden="true" size={19} />
-            <span className="hidden text-sm font-black sm:inline">Cart</span>
+            <span className="hidden text-sm font-semibold sm:inline">Cart</span>
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1 text-[10px] font-black text-ink-950 ring-2 ring-surface">
+              <span className="absolute -top-1 -right-1 grid min-h-5 min-w-5 place-items-center rounded bg-accent-400 px-1 text-[11px] font-bold text-on-accent ring-2 ring-surface">
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
@@ -174,7 +165,7 @@ export function Navbar() {
           <Link
             href="/#categories"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center gap-2 rounded-full px-3 py-2 font-black text-brand-700 hover:bg-brand-50"
+            className="flex items-center gap-2 rounded px-3 py-2 font-semibold text-brand-700 hover:bg-brand-50"
           >
             <Menu aria-hidden="true" size={16} /> Shop all
           </Link>
@@ -183,7 +174,7 @@ export function Navbar() {
               key={category.slug}
               href={`/?category=${category.slug}#catalog`}
               onClick={() => setMenuOpen(false)}
-              className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+              className="rounded px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
             >
               {category.label}
             </Link>
@@ -191,21 +182,21 @@ export function Navbar() {
           <Link
             href="/#catalog"
             onClick={() => setMenuOpen(false)}
-            className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+            className="rounded px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
           >
             New arrivals
           </Link>
           <Link
             href="/stores"
             onClick={() => setMenuOpen(false)}
-            className="rounded-full px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+            className="rounded px-3 py-2 font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-700"
           >
             Storefronts
           </Link>
           {!canAccessAdmin && (
             <Link
               href={role === "SELLER" ? "/seller/dashboard" : "/register"}
-              className="flex items-center gap-2 rounded-full px-3 py-2 font-bold text-brand-700 hover:bg-brand-50 lg:ml-auto"
+              className="flex items-center gap-2 rounded px-3 py-2 font-bold text-brand-700 hover:bg-brand-50 lg:ml-auto"
             >
               <Store aria-hidden="true" size={17} />
               {role === "SELLER" ? "Seller center" : "Sell on MarketSquare"}
@@ -213,11 +204,11 @@ export function Navbar() {
           )}
           {canAccessAdmin && (
             <div className="flex flex-col gap-1 lg:ml-auto lg:flex-row">
-              <Link href="/admin" className="rounded-full px-3 py-2 font-black text-brand-700">
+              <Link href="/admin" className="rounded px-3 py-2 font-semibold text-brand-700">
                 Operations
               </Link>
               {canManagePlatform && (
-                <Link href="/platform" className="rounded-full bg-ink-950 px-3 py-2 font-black text-white">
+                <Link href="/platform" className="rounded bg-board px-3 py-2 font-semibold text-white">
                   Platform control
                 </Link>
               )}
