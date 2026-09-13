@@ -211,18 +211,18 @@ defines activation, severity, first response, subsystem recovery, and post-incid
 
 ## Failure behavior
 
-| Failure | Behavior |
-| --- | --- |
-| Duplicate Stripe webhook | Payment/order state transitions are idempotent. |
-| Stripe unavailable during session creation | Pending order is compensated and inventory is released. |
-| Stripe unavailable during a fraud rejection | Order remains cancelled and the review stays visible in the idempotent refund-retry queue. |
-| Redis unavailable after a fraud refund | PostgreSQL inventory remains restored; the cache error is logged and cannot prevent refund finalization. |
-| RabbitMQ unavailable | Outbox rows retry with backoff; domain commits remain durable. |
-| Relay replica crash | Locked rows become available after transaction rollback. |
-| Redis unavailable on login/checkout | Request fails with 503 rather than bypassing critical protection. |
-| Redis unavailable on catalog browse | Request proceeds because browse availability is preferred. |
-| ECS deployment health failure | Deployment circuit breaker rolls back. |
-| One AZ fails | ALB, ECS, RDS, Valkey, MQ, and NAT topology retains a second-AZ path. |
+| Failure                                     | Behavior                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Duplicate Stripe webhook                    | Payment/order state transitions are idempotent.                                                                                 |
+| Stripe unavailable during session creation  | Pending order is compensated and inventory is released.                                                                         |
+| Stripe unavailable during a fraud rejection | Order remains cancelled and the review stays visible in the idempotent refund-retry queue.                                      |
+| Redis unavailable after a fraud refund      | PostgreSQL inventory remains restored; the cache error is logged and cannot prevent refund finalization.                        |
+| RabbitMQ unavailable                        | Outbox rows retry with backoff; domain commits remain durable.                                                                  |
+| Relay replica crash                         | Locked rows become available after transaction rollback.                                                                        |
+| Redis unavailable on login/checkout         | Request fails with 503 rather than bypassing critical protection.                                                               |
+| Redis unavailable on catalog browse         | Request proceeds because browse availability is preferred.                                                                      |
+| ECS deployment health failure               | Deployment circuit breaker rolls back.                                                                                          |
+| One AZ fails                                | ALB, ECS, RDS, Valkey, MQ, and NAT topology retains a second-AZ path.                                                           |
 | Service or data-plane threshold is breached | CloudWatch sends alarm and recovery transitions to every configured route and links responders to the relevant runbook section. |
 
 ## Scale evolution

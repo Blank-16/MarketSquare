@@ -78,6 +78,8 @@ This blueprint records what belongs in the deployable marketplace, what is imple
 - [x] Multi-AZ AWS networking and managed data services
 - [x] ECS autoscaling and deployment rollback
 - [x] RDS Proxy connection pooling
+- [x] CloudFront and edge WAF in front of an origin-locked load balancer, with CDN caching of anonymous catalog reads
+- [x] Request-count and CPU autoscaling, least-outstanding-requests balancing, and VPC endpoints for scale-out bursts
 - [x] WAF, modern TLS, encrypted storage/transit, and scoped secrets
 - [x] Immutable image repositories, dependency audits, SBOM, and provenance in CI
 - [ ] Production load-test targets and capacity results

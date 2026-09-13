@@ -24,14 +24,14 @@ The implementation is a modular monolith. This keeps transactions and operations
 
 ## Technology
 
-| Area | Stack |
-| --- | --- |
-| Web | Next.js 15, React 19, strict TypeScript, Tailwind CSS 4, TanStack Query, Zustand |
-| API | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway |
-| Data | PostgreSQL, Redis/Valkey, RabbitMQ |
-| Payments | Stripe Checkout and signed webhooks |
-| Operations | Docker, GitHub Actions, Terraform 1.15, AWS ECS Fargate |
-| AWS data plane | RDS PostgreSQL + RDS Proxy, ElastiCache for Valkey, Amazon MQ |
+| Area           | Stack                                                                            |
+| -------------- | -------------------------------------------------------------------------------- |
+| Web            | Next.js 15, React 19, strict TypeScript, Tailwind CSS 4, TanStack Query, Zustand |
+| API            | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway               |
+| Data           | PostgreSQL, Redis/Valkey, RabbitMQ                                               |
+| Payments       | Stripe Checkout and signed webhooks                                              |
+| Operations     | Docker, GitHub Actions, Terraform 1.15, AWS ECS Fargate                          |
+| AWS data plane | RDS PostgreSQL + RDS Proxy, ElastiCache for Valkey, Amazon MQ                    |
 
 ## Repository layout
 
@@ -59,7 +59,9 @@ Requirements: Docker with Compose, or Java 21 + Maven and Node.js 24 + Corepack.
 
 2. Add Stripe test credentials to `backend/.env`. Placeholder values allow the application to start, but checkout requires valid Stripe test keys.
 
-3. Start the stack:
+3. Keep the storefront images in `assets/frontend_assets/` at the repository root. `pnpm dev` and `pnpm build` copy the images from there into `frontend/public/assets/`, which is git-ignored. Docker builds receive the folder as the `assets` build context (already set in `docker-compose.yml` and CI), and non-image files such as `assets.js` are removed before the image is built. If you build the frontend image with plain `docker build`, add `--build-context assets=./assets`.
+
+4. Start the stack:
 
    ```bash
    docker compose up --build
@@ -130,12 +132,12 @@ audit trail.
 
 The default policy can be tuned without rebuilding the application:
 
-| Variable | Default | Meaning |
-| --- | ---: | --- |
-| `FRAUD_REVIEW_THRESHOLD` | `50` | Minimum policy score that holds fulfillment |
-| `FRAUD_HIGH_VALUE_THRESHOLD` | `500.00` | High-value threshold in the order ledger currency |
-| `FRAUD_NEW_ACCOUNT_HOURS` | `24` | Account-age window treated as a signal |
-| `FRAUD_HIGH_QUANTITY_THRESHOLD` | `8` | Total unit count treated as a signal |
+| Variable                        |  Default | Meaning                                           |
+| ------------------------------- | -------: | ------------------------------------------------- |
+| `FRAUD_REVIEW_THRESHOLD`        |     `50` | Minimum policy score that holds fulfillment       |
+| `FRAUD_HIGH_VALUE_THRESHOLD`    | `500.00` | High-value threshold in the order ledger currency |
+| `FRAUD_NEW_ACCOUNT_HOURS`       |     `24` | Account-age window treated as a signal            |
+| `FRAUD_HIGH_QUANTITY_THRESHOLD` |      `8` | Total unit count treated as a signal              |
 
 Change thresholds only through a reviewed configuration rollout. Track queue age, approval rate,
 refund-retry age, false-positive feedback, and chargebacks before and after each change. The local
