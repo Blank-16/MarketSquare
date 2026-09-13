@@ -9,6 +9,9 @@ WORKDIR /app
 RUN corepack enable
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+# Supplied as a named build context (assets=../assets) because the build context is ./frontend.
+COPY --from=assets frontend_assets ./public/assets/frontend_assets
+RUN find public/assets -type f ! \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' -o -iname '*.svg' \) -delete
 ARG NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -20,6 +23,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+ENV KEEP_ALIVE_TIMEOUT=65000
 COPY --from=build --chown=marketplace:marketplace /app/.next/standalone ./
 COPY --from=build --chown=marketplace:marketplace /app/.next/static ./.next/static
 COPY --from=build --chown=marketplace:marketplace /app/public ./public

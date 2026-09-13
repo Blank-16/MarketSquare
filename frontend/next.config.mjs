@@ -29,7 +29,14 @@ const nextConfig = {
     unoptimized: true,
   },
   async headers() {
+    const assetCache = {
+      key: "Cache-Control",
+      value: "public, max-age=86400, stale-while-revalidate=604800",
+    };
     return [
+      { source: "/images/:path*", headers: [assetCache] },
+      { source: "/assets/:path*", headers: [assetCache] },
+      { source: "/placeholder-product.webp", headers: [assetCache] },
       {
         source: "/:path*",
         headers: [
