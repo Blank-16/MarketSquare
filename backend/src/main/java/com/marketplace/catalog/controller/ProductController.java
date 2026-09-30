@@ -3,6 +3,7 @@ package com.marketplace.catalog.controller;
 import com.marketplace.catalog.dto.ProductRequest;
 import com.marketplace.catalog.dto.ProductResponse;
 import com.marketplace.catalog.dto.ProductUpdateRequest;
+import com.marketplace.catalog.service.CatalogQueryService;
 import com.marketplace.catalog.service.ProductService;
 import com.marketplace.common.web.PublicCatalogCache;
 import jakarta.validation.Valid;
@@ -36,10 +37,15 @@ public class ProductController {
   private static final int DEFAULT_POPULAR_LIMIT = 8;
 
   private final ProductService productService;
+  private final CatalogQueryService catalogQueryService;
   private final PublicCatalogCache publicCatalogCache;
 
-  public ProductController(ProductService productService, PublicCatalogCache publicCatalogCache) {
+  public ProductController(
+      ProductService productService,
+      CatalogQueryService catalogQueryService,
+      PublicCatalogCache publicCatalogCache) {
     this.productService = productService;
+    this.catalogQueryService = catalogQueryService;
     this.publicCatalogCache = publicCatalogCache;
   }
 
@@ -52,14 +58,14 @@ public class ProductController {
       @RequestParam(required = false) @Size(max = 120) String q,
       @PageableDefault(size = 20) Pageable pageable) {
     return publicCatalogCache.shared(
-        productService.search(sellerId, categoryId, minPrice, maxPrice, q, pageable));
+        catalogQueryService.search(sellerId, categoryId, minPrice, maxPrice, q, pageable));
   }
 
   @GetMapping("/popular")
   public ResponseEntity<List<ProductResponse>> popular(
       @RequestParam(required = false) UUID categoryId,
       @RequestParam(defaultValue = "" + DEFAULT_POPULAR_LIMIT) int limit) {
-    return publicCatalogCache.shared(productService.findPopular(categoryId, limit));
+    return publicCatalogCache.shared(catalogQueryService.popular(categoryId, limit));
   }
 
   @GetMapping("/mine")
@@ -72,9 +78,11 @@ public class ProductController {
   public ResponseEntity<ProductResponse> getById(
       @PathVariable UUID id, Authentication authentication) {
     UUID requesterId = extractUserId(authentication);
-    ProductResponse product = productService.getById(id, requesterId);
     // Owners can see their own drafts, so only anonymous responses are safe for shared caches.
-    return requesterId == null ? publicCatalogCache.shared(product) : ResponseEntity.ok(product);
+    if (requesterId == null) {
+      return publicCatalogCache.shared(catalogQueryService.publicProduct(id));
+    }
+    return ResponseEntity.ok(productService.getById(id, requesterId));
   }
 
   /**
@@ -96,7 +104,9 @@ public class ProductController {
   @PostMapping
   public ResponseEntity<ProductResponse> create(
       @AuthenticationPrincipal UUID userId, @Valid @RequestBody ProductRequest request) {
-    return ResponseEntity.ok(productService.create(userId, request));
+    ProductResponse created = productService.create(userId, request);
+    catalogQueryService.productChanged(created.id());
+    return ResponseEntity.ok(created);
   }
 
   @PatchMapping("/{id}")
@@ -104,18 +114,22 @@ public class ProductController {
       @PathVariable UUID id,
       @AuthenticationPrincipal UUID userId,
       @Valid @RequestBody ProductUpdateRequest request) {
-    return productService.update(id, userId, request);
+    ProductResponse updated = productService.update(id, userId, request);
+    catalogQueryService.productChanged(id);
+    return updated;
   }
 
   @PostMapping("/{id}/publish")
   public ResponseEntity<Void> publish(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
     productService.publish(id, userId);
+    catalogQueryService.productChanged(id);
     return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> archive(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
     productService.archive(id, userId);
+    catalogQueryService.productChanged(id);
     return ResponseEntity.noContent().build();
   }
 }
