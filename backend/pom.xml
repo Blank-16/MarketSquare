@@ -19,7 +19,6 @@
 
     <properties>
         <java.version>25</java.version>
-        <maven.compiler.release>21</maven.compiler.release>
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <flyway.version>13.2.0</flyway.version>
         <jackson-bom.version>2.21.5</jackson-bom.version>
@@ -68,6 +67,10 @@
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
