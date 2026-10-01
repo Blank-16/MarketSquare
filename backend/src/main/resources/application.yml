@@ -58,6 +58,12 @@ spring:
     ssl:
       enabled: ${SPRING_RABBITMQ_SSL_ENABLED:false}
     publisher-confirm-type: correlated
+    listener:
+      simple:
+        # One consumer per queue caps order-outcome throughput; confirmations for different orders are independent.
+        concurrency: ${RABBIT_LISTENER_CONCURRENCY:4}
+        max-concurrency: ${RABBIT_LISTENER_MAX_CONCURRENCY:16}
+        prefetch: 50
     publisher-returns: true
     template:
       mandatory: true
@@ -134,7 +140,8 @@ marketplace:
     automatic-tax-enabled: ${STRIPE_AUTOMATIC_TAX_ENABLED:false}
   outbox:
     enabled: true
-    relay-delay-ms: 500
+    relay-delay-ms: 200
+    batch-size: ${OUTBOX_BATCH_SIZE:200}
   cart:
     ttl-minutes: 30
   http-cache:
@@ -142,6 +149,14 @@ marketplace:
     shared-max-age-seconds: ${CATALOG_SHARED_MAX_AGE_SECONDS:30}
     stale-while-revalidate-seconds: 60
     stale-if-error-seconds: 300
+  catalog-cache:
+    product-ttl-seconds: 10
+    search-ttl-seconds: 15
+    popular-ttl-seconds: 30
+    categories-ttl-seconds: 60
+  load-shedding:
+    enabled: ${LOAD_SHEDDING_ENABLED:true}
+    max-in-flight: ${LOAD_SHEDDING_MAX_IN_FLIGHT:1000}
   rate-limit:
     trust-cloudfront-viewer-address: ${RATE_LIMIT_TRUST_CLOUDFRONT_VIEWER_ADDRESS:false}
   fraud:
