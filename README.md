@@ -27,7 +27,7 @@ The implementation is a modular monolith. This keeps transactions and operations
 | Area           | Stack                                                                            |
 | -------------- | -------------------------------------------------------------------------------- |
 | Web            | Next.js 15, React 19, strict TypeScript, Tailwind CSS 4, TanStack Query, Zustand |
-| API            | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway               |
+| API            | Java 25 LTS, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway           |
 | Data           | PostgreSQL, Redis/Valkey, RabbitMQ                                               |
 | Payments       | Stripe Checkout and signed webhooks                                              |
 | Operations     | Docker, GitHub Actions, Terraform 1.15, AWS ECS Fargate                          |
@@ -48,7 +48,7 @@ BLUEPRINT.md         implementation scope and evolution path
 
 ## Run locally
 
-Requirements: Docker with Compose, or Java 21 + Maven and Node.js 24 + Corepack.
+Requirements: Docker with Compose, or Java 25 + Maven and Node.js 24 + Corepack.
 
 1. Create local configuration:
 

@@ -63,6 +63,11 @@ client -> CloudFront + edge WAF -> ALB (origin secret required) -> ECS Fargate -
 - VPC endpoints carry ECR, CloudWatch Logs, Secrets Manager and S3 traffic so a scale-out does not saturate the NAT gateways.
 - Frontend throughput was measured on one shared vCPU (load generator on the same core, standalone production build, autocannon, 50 connections): the home page, `/help`, and cached product pages each sustained about 700 to 770 requests per second, images about 1,500, and static JS and CSS about 2,400. Before the home page and the product and storefront pages were made static or ISR, the home page saturated near 65 requests per second per vCPU. `frontend_requests_per_target` (24,000 per minute, 400 per second) sits at roughly half the measured ceiling.
 - The backend could not be built in that environment, so its capacity is unmeasured. Run the k6 suite in `performance/` against staging and set `backend_requests_per_target` from the saturation point before launch.
+- Backend protections, all per instance and configurable through task environment variables:
+  - `LOAD_SHEDDING_MAX_IN_FLIGHT` (default 1000) caps concurrent requests. Excess requests get an immediate 503 with `Retry-After: 1` instead of queueing behind the database pool. Health probes and Stripe webhooks are exempt. Watch `marketplace_http_shed_total` and `marketplace_http_in_flight`.
+  - Anonymous catalog reads (search, popular, category list, public product pages) are cached in process for 10 to 60 seconds with one database load per key, so a cold CDN edge cannot fan out into duplicate queries. Hit rates are exported as `cache_gets_total{cache="catalog.*"}`. Writes evict on the instance that handled them; other instances converge within the TTL, and checkout always reads authoritative stock.
+  - The outbox relay confirms a whole batch (`OUTBOX_BATCH_SIZE`, default 200) per broker round trip. Consumers run 4 to 16 threads per queue (`RABBIT_LISTENER_CONCURRENCY`, `RABBIT_LISTENER_MAX_CONCURRENCY`).
+  - Seller order counters are updated atomically in SQL, so a busy seller no longer causes optimistic-lock retries on every confirmation.
 - Treat the capacity defaults as a starting point. The empirical gate in `BLUEPRINT.md` still applies.
 
 ## Operational notes
