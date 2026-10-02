@@ -21,4 +21,5 @@ public record ProductResponse(
     String brand,
     List<ProductVariantResponse> variants,
     BigDecimal compareAtPrice,
-    boolean available) {}
+    boolean available,
+    Integer maxOrderQuantity) {}

@@ -339,7 +339,9 @@ public class OrderServiceImpl implements OrderService {
                     line.variantName(),
                     line.imageUrl(),
                     product.getPrice(),
-                    line.quantity());
+                    line.quantity(),
+                    line.stockQuantity(),
+                    line.maxOrderQuantity());
               }
               var variant =
                   productVariantRepository
@@ -357,7 +359,9 @@ public class OrderServiceImpl implements OrderService {
                   variant.getName(),
                   line.imageUrl(),
                   variant.getPrice(),
-                  line.quantity());
+                  line.quantity(),
+                  variant.getStockQuantity(),
+                  product.getMaxOrderQuantity());
             })
         .toList();
   }

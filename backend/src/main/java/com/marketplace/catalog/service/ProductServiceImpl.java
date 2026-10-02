@@ -66,7 +66,8 @@ public class ProductServiceImpl implements ProductService {
             request.title(),
             request.description(),
             request.price(),
-            request.stockQuantity());
+            request.stockQuantity(),
+            request.maxOrderQuantity());
     product.setBrand(request.brand());
     product.replaceImages(request.imageUrls() == null ? List.of() : request.imageUrls());
     product.replaceVariants(
@@ -91,7 +92,12 @@ public class ProductServiceImpl implements ProductService {
     Category category = findCategory(request.categoryId());
     int stockBeforeUpdate = product.getStockQuantity();
     product.applyUpdate(
-        request.title(), request.description(), request.price(), request.stockQuantity(), category);
+        request.title(),
+        request.description(),
+        request.price(),
+        request.stockQuantity(),
+        category,
+        request.maxOrderQuantity());
     product.setBrand(request.brand());
     if (request.imageUrls() != null) {
       product.replaceImages(request.imageUrls());
@@ -288,7 +294,8 @@ public class ProductServiceImpl implements ProductService {
         product.getBrand(),
         variants,
         compareAtPrice,
-        product.getStockQuantity() > 0);
+        product.getStockQuantity() > 0,
+        product.getMaxOrderQuantity());
   }
 
   private ProductVariantResponse toVariantResponse(

@@ -43,6 +43,10 @@ public class GlobalExceptionHandler {
         ex.getBindingResult().getFieldErrors().stream()
             .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
             .toList();
+    log.warn(
+        "validation error correlationId={} details={}",
+        MDC.get("correlationId"),
+        details);
     return ResponseEntity.badRequest()
         .body(ErrorResponse.of("VALIDATION_FAILED", "Request validation failed", details));
   }

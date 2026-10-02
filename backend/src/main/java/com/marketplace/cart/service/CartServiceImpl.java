@@ -76,6 +76,15 @@ public class CartServiceImpl implements CartService {
           "PRODUCT_NOT_AVAILABLE", "Product " + productId + " is not currently available");
     }
     ProductVariant variant = resolveVariant(product, variantId);
+    if (product.getMaxOrderQuantity() != null
+        && product.getMaxOrderQuantity() > 0
+        && quantity > product.getMaxOrderQuantity()) {
+      throw new ConflictException(
+          "PURCHASE_LIMIT_EXCEEDED",
+          "Seller has limited this item to at most "
+              + product.getMaxOrderQuantity()
+              + " units per order");
+    }
     if (variant.getStockQuantity() < quantity) {
       throw new ConflictException(
           "INSUFFICIENT_STOCK", "Only " + variant.getStockQuantity() + " units are available");
@@ -110,16 +119,26 @@ public class CartServiceImpl implements CartService {
                 if (!line.inventoryItemId().equals(lineId)) {
                   continue;
                 }
+                Product product =
+                    productRepository
+                        .findById(line.productId())
+                        .orElseThrow(
+                            () ->
+                                new ResourceNotFoundException(
+                                    "PRODUCT_NOT_FOUND",
+                                    "The product in this cart no longer exists"));
+                if (product.getMaxOrderQuantity() != null
+                    && product.getMaxOrderQuantity() > 0
+                    && quantity > product.getMaxOrderQuantity()) {
+                  throw new ConflictException(
+                      "PURCHASE_LIMIT_EXCEEDED",
+                      "Seller has limited this item to at most "
+                          + product.getMaxOrderQuantity()
+                          + " units per order");
+                }
                 int available =
                     line.variantId() == null
-                        ? productRepository
-                            .findById(line.productId())
-                            .orElseThrow(
-                                () ->
-                                    new ResourceNotFoundException(
-                                        "PRODUCT_NOT_FOUND",
-                                        "The product in this cart no longer exists"))
-                            .getStockQuantity()
+                        ? product.getStockQuantity()
                         : productVariantRepository
                             .findById(line.variantId())
                             .orElseThrow(
@@ -132,7 +151,10 @@ public class CartServiceImpl implements CartService {
                   throw new ConflictException(
                       "INSUFFICIENT_STOCK", "Only " + available + " units are available");
                 }
-                result.set(index, line.withQuantity(quantity));
+                result.set(
+                    index,
+                    line.withQuantity(quantity)
+                        .withInventory(available, product.getMaxOrderQuantity()));
                 return result;
               }
               throw new ResourceNotFoundException(
@@ -206,11 +228,25 @@ public class CartServiceImpl implements CartService {
     for (int i = 0; i < result.size(); i++) {
       if (variant.getId().equals(result.get(i).variantId())) {
         int newQuantity = result.get(i).quantity() + quantity;
+        if (product.getMaxOrderQuantity() != null
+            && product.getMaxOrderQuantity() > 0
+            && newQuantity > product.getMaxOrderQuantity()) {
+          throw new ConflictException(
+              "PURCHASE_LIMIT_EXCEEDED",
+              "Seller has limited this item to at most "
+                  + product.getMaxOrderQuantity()
+                  + " units per order");
+        }
         if (newQuantity > variant.getStockQuantity()) {
           throw new ConflictException(
               "INSUFFICIENT_STOCK", "Only " + variant.getStockQuantity() + " units are available");
         }
-        result.set(i, result.get(i).withQuantity(newQuantity));
+        result.set(
+            i,
+            result
+                .get(i)
+                .withQuantity(newQuantity)
+                .withInventory(variant.getStockQuantity(), product.getMaxOrderQuantity()));
         return result;
       }
     }
@@ -228,7 +264,9 @@ public class CartServiceImpl implements CartService {
             variant.getName(),
             imageUrl,
             variant.getPrice(),
-            quantity));
+            quantity,
+            variant.getStockQuantity(),
+            product.getMaxOrderQuantity()));
     return result;
   }
 

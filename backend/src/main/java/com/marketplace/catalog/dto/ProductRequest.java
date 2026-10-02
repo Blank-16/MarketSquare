@@ -20,7 +20,20 @@ public record ProductRequest(
     @NotNull UUID categoryId,
     @Size(max = 12) List<@Size(max = 2_048) @Pattern(regexp = "https://\\S+") String> imageUrls,
     @Size(max = 120) String brand,
-    @Size(max = 100) List<@jakarta.validation.Valid ProductVariantRequest> variants) {
+    @Size(max = 100) List<@jakarta.validation.Valid ProductVariantRequest> variants,
+    @Min(1) Integer maxOrderQuantity) {
+
+  public ProductRequest(
+      String title,
+      String description,
+      BigDecimal price,
+      int stockQuantity,
+      UUID categoryId,
+      List<String> imageUrls,
+      String brand,
+      List<ProductVariantRequest> variants) {
+    this(title, description, price, stockQuantity, categoryId, imageUrls, brand, variants, null);
+  }
 
   public ProductRequest(
       String title,
@@ -29,6 +42,6 @@ public record ProductRequest(
       int stockQuantity,
       UUID categoryId,
       List<String> imageUrls) {
-    this(title, description, price, stockQuantity, categoryId, imageUrls, null, null);
+    this(title, description, price, stockQuantity, categoryId, imageUrls, null, null, null);
   }
 }

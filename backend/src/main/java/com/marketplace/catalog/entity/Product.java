@@ -49,6 +49,9 @@ public class Product {
   @Column(name = "stock_quantity", nullable = false)
   private int stockQuantity;
 
+  @Column(name = "max_order_quantity")
+  private Integer maxOrderQuantity;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private ProductStatus status;
@@ -92,12 +95,24 @@ public class Product {
       String description,
       BigDecimal price,
       int stockQuantity) {
+    this(sellerId, category, title, description, price, stockQuantity, null);
+  }
+
+  public Product(
+      UUID sellerId,
+      Category category,
+      String title,
+      String description,
+      BigDecimal price,
+      int stockQuantity,
+      Integer maxOrderQuantity) {
     this.sellerId = sellerId;
     this.category = category;
     this.title = title;
     this.description = description;
     this.price = price;
     this.stockQuantity = stockQuantity;
+    this.maxOrderQuantity = maxOrderQuantity;
     this.status = ProductStatus.DRAFT;
   }
 
@@ -110,12 +125,23 @@ public class Product {
   }
 
   public void applyUpdate(
-      String title, String description, BigDecimal price, int stockQuantity, Category category) {
+      String title,
+      String description,
+      BigDecimal price,
+      int stockQuantity,
+      Category category,
+      Integer maxOrderQuantity) {
     this.title = title;
     this.description = description;
     this.price = price;
     this.stockQuantity = stockQuantity;
     this.category = category;
+    this.maxOrderQuantity = maxOrderQuantity;
+  }
+
+  public void applyUpdate(
+      String title, String description, BigDecimal price, int stockQuantity, Category category) {
+    applyUpdate(title, description, price, stockQuantity, category, this.maxOrderQuantity);
   }
 
   public void setBrand(String brand) {
@@ -211,6 +237,14 @@ public class Product {
     for (String url : imageUrls) {
       addImage(url, order++);
     }
+  }
+
+  public Integer getMaxOrderQuantity() {
+    return maxOrderQuantity;
+  }
+
+  public void setMaxOrderQuantity(Integer maxOrderQuantity) {
+    this.maxOrderQuantity = maxOrderQuantity;
   }
 
   public Instant getCreatedAt() {
