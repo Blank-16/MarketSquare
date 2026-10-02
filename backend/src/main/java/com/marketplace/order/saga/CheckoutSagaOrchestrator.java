@@ -81,8 +81,9 @@ public class CheckoutSagaOrchestrator {
     } catch (OptimisticLockingFailureException ex) {
       // Redelivery resolves the race; a cancelled result requires payment reconciliation.
       log.error(
-          "optimistic-lock conflict confirming order {} after a captured payment; will retry on redelivery, "
-              + "but if the order is CANCELLED when it does, this needs manual reconciliation",
+          "optimistic-lock conflict confirming order {} after a captured payment; will retry on"
+              + " redelivery, but if the order is CANCELLED when it does, this needs manual"
+              + " reconciliation",
           orderId,
           ex);
       throw ex;
@@ -121,7 +122,8 @@ public class CheckoutSagaOrchestrator {
     } catch (OptimisticLockingFailureException ex) {
       // The winning transaction resolved the order; redelivery observes the final state.
       log.info(
-          "optimistic-lock conflict cancelling order {}; another process resolved it first, will no-op on redelivery",
+          "optimistic-lock conflict cancelling order {}; another process resolved it first, will"
+              + " no-op on redelivery",
           orderId);
       return;
     }
@@ -187,13 +189,7 @@ public class CheckoutSagaOrchestrator {
     Set<UUID> distinctSellerIds =
         order.getItems().stream().map(OrderItem::getSellerId).collect(Collectors.toSet());
     for (UUID sellerId : distinctSellerIds) {
-      sellerRepository
-          .findById(sellerId)
-          .ifPresent(
-              seller -> {
-                seller.recordCompletedOrder();
-                sellerRepository.save(seller);
-              });
+      sellerRepository.incrementCompletedOrders(sellerId);
     }
   }
 

@@ -18,7 +18,6 @@ import com.marketplace.order.entity.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.payment.event.PaymentOutcomeEvent;
 import com.marketplace.payment.service.StripeCheckoutService;
-import com.marketplace.seller.entity.Seller;
 import com.marketplace.seller.repository.SellerRepository;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -79,14 +78,11 @@ class CheckoutSagaOrchestratorTest {
     order.addItem(UUID.randomUUID(), sellerUserId, productB.getPrice(), 1);
 
     when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-    Seller seller = new Seller(sellerUserId, "Store");
-    when(sellerRepository.findById(sellerUserId)).thenReturn(Optional.of(seller));
 
     orchestrator.onPaymentOutcome(PaymentOutcomeEvent.captured(orderId, "cs_test_123"));
 
     // two order lines, same seller — credited exactly once, not twice
-    verify(sellerRepository, org.mockito.Mockito.times(1)).save(seller);
-    org.junit.jupiter.api.Assertions.assertEquals(1, seller.getTotalOrders());
+    verify(sellerRepository, org.mockito.Mockito.times(1)).incrementCompletedOrders(sellerUserId);
     verify(fraudAssessmentService).assessCapturedOrder(order);
     verify(eventPublisher).publish(any(String.class), any(String.class), any(Object.class));
   }
@@ -103,7 +99,7 @@ class CheckoutSagaOrchestratorTest {
 
     verify(eventPublisher, never())
         .publish(any(String.class), any(String.class), any(Object.class));
-    verify(sellerRepository, never()).findById(any());
+    verify(sellerRepository, never()).incrementCompletedOrders(any());
   }
 
   @Test
