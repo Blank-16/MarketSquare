@@ -22,6 +22,7 @@ export interface Product {
   variants: ProductVariant[];
   compareAtPrice: number | null;
   available: boolean;
+  maxOrderQuantity?: number | null;
 }
 
 export interface ProductVariant {
@@ -44,6 +45,7 @@ export interface ProductPayload {
   imageUrls: string[];
   brand?: string;
   variants?: ProductVariantPayload[];
+  maxOrderQuantity?: number | null;
 }
 
 export interface ProductVariantPayload {
