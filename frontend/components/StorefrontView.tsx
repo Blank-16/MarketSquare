@@ -23,7 +23,7 @@ export function StorefrontView({ id }: { id: string }) {
   if (seller.isLoading) {
     return (
       <main className="container-shell py-10">
-        <div className="h-[480px] animate-pulse rounded-[2rem] bg-line" />
+        <div className="h-[480px] animate-pulse rounded-3xl bg-line" />
       </main>
     );
   }
@@ -33,7 +33,7 @@ export function StorefrontView({ id }: { id: string }) {
       <main className="container-shell py-20 text-center">
         <h1 className="display-title text-3xl">Storefront unavailable</h1>
         <p className="mt-2 text-sm text-ink-500">This seller is not currently open on MarketSquare.</p>
-        <Link href="/stores" className="mt-5 inline-block font-black text-brand-600">
+        <Link href="/stores" className="mt-5 inline-block font-semibold tracking-tight text-brand-600">
           Browse approved stores
         </Link>
       </main>
@@ -44,30 +44,33 @@ export function StorefrontView({ id }: { id: string }) {
     <main>
       <section className="border-b border-line bg-[#e5eee7] py-10 sm:py-14">
         <div className="container-shell">
-          <Link href="/stores" className="text-xs font-black text-brand-700 hover:underline">
+          <Link
+            href="/stores"
+            className="text-xs font-semibold tracking-tight text-brand-700 hover:underline"
+          >
             ← All storefronts
           </Link>
           <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="flex items-center gap-2 text-xs font-black tracking-widest text-brand-700 uppercase">
+              <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-brand-700 uppercase">
                 <BadgeCheck aria-hidden="true" size={17} /> Approved marketplace seller
               </p>
               <h1 className="display-title mt-3 text-4xl sm:text-6xl">{seller.data.storeName}</h1>
             </div>
             <div className="flex gap-3">
               <div className="rounded-2xl bg-surface px-5 py-3 shadow-card">
-                <p className="flex items-center gap-1 text-lg font-black">
+                <p className="flex items-center gap-1 text-lg font-semibold tracking-tight">
                   {seller.data.averageRating > 0 ? seller.data.averageRating.toFixed(1) : "New"}
                   <Star aria-hidden="true" size={15} fill="currentColor" className="text-accent-500" />
                 </p>
-                <p className="text-[10px] font-bold text-ink-500 uppercase">Store rating</p>
+                <p className="text-[10px] font-semibold text-ink-500 uppercase">Store rating</p>
               </div>
               <div className="rounded-2xl bg-surface px-5 py-3 shadow-card">
-                <p className="flex items-center gap-1 text-lg font-black">
+                <p className="flex items-center gap-1 text-lg font-semibold tracking-tight">
                   <PackageCheck aria-hidden="true" size={17} className="text-brand-600" />
                   {seller.data.totalOrders.toLocaleString()}
                 </p>
-                <p className="text-[10px] font-bold text-ink-500 uppercase">Orders fulfilled</p>
+                <p className="text-[10px] font-semibold text-ink-500 uppercase">Orders fulfilled</p>
               </div>
             </div>
           </div>
@@ -89,13 +92,13 @@ export function StorefrontView({ id }: { id: string }) {
         {products.isLoading && (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {Array.from({ length: 10 }, (_, index) => (
-              <div key={index} className="aspect-[0.72] animate-pulse rounded-[1.5rem] bg-line" />
+              <div key={index} className="aspect-[0.72] animate-pulse rounded-3xl bg-line" />
             ))}
           </div>
         )}
         {products.isError && (
-          <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm font-bold text-danger-500">
-            This store&apos;s listings could not be loaded. Please try again.
+          <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm font-semibold text-danger-500">
+            This store’s listings could not be loaded. Please try again.
           </p>
         )}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -117,7 +120,7 @@ export function StorefrontView({ id }: { id: string }) {
               <ChevronLeft aria-hidden="true" size={18} />
               <span className="sr-only">Previous page</span>
             </button>
-            <span className="text-xs font-black">
+            <span className="text-xs font-semibold tracking-tight">
               {page + 1} / {products.data.totalPages}
             </span>
             <button

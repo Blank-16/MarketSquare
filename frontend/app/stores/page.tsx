@@ -25,7 +25,7 @@ export default function StoresPage() {
           <h1 className="display-title mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl">
             Meet the people behind the market.
           </h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-stone-300 sm:text-base">
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
             Browse approved sellers, compare their track record, and shop every published listing from one
             storefront.
           </p>
@@ -36,17 +36,17 @@ export default function StoresPage() {
         {stores.isLoading && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-64 animate-pulse rounded-[1.5rem] bg-line" />
+              <div key={index} className="h-64 animate-pulse rounded-3xl bg-line" />
             ))}
           </div>
         )}
         {stores.isError && (
-          <div className="surface-card rounded-[1.5rem] p-10 text-center">
-            <h2 className="text-xl font-black">Storefronts could not be loaded</h2>
+          <div className="surface-card rounded-3xl p-10 text-center">
+            <h2 className="text-xl font-semibold tracking-tight">Storefronts could not be loaded</h2>
             <button
               type="button"
               onClick={() => void stores.refetch()}
-              className="mt-4 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-black text-white"
+              className="mt-4 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold tracking-tight text-on-primary"
             >
               Try again
             </button>
@@ -56,16 +56,16 @@ export default function StoresPage() {
           {stores.data?.content.map((seller, index) => (
             <article
               key={seller.id}
-              className="surface-card group overflow-hidden rounded-[1.5rem] p-6 transition hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-float"
+              className="surface-card group overflow-hidden rounded-3xl p-6 transition hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-float"
             >
               <div className="flex items-start justify-between gap-4">
                 <span
-                  className={`grid h-14 w-14 place-items-center rounded-2xl text-lg font-black ${index % 3 === 0 ? "bg-brand-100 text-brand-700" : index % 3 === 1 ? "bg-[#f6e4c7] text-[#7a4c19]" : "bg-[#e8e4ef] text-[#51446b]"}`}
+                  className={`grid h-14 w-14 place-items-center rounded-2xl text-lg font-semibold tracking-tight ${index % 3 === 0 ? "bg-brand-100 text-brand-700" : index % 3 === 1 ? "bg-[#f6e4c7] text-[#7a4c19]" : "bg-[#e8e4ef] text-[#51446b]"}`}
                   aria-hidden="true"
                 >
                   {initials(seller.storeName)}
                 </span>
-                <span className="flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-black text-brand-700">
+                <span className="flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold tracking-tight text-brand-700">
                   <BadgeCheck aria-hidden="true" size={14} /> Approved
                 </span>
               </div>
@@ -85,7 +85,7 @@ export default function StoresPage() {
               </div>
               <Link
                 href={`/stores/${seller.id}`}
-                className="mt-7 flex items-center justify-between border-t border-line pt-4 text-sm font-black text-brand-700"
+                className="mt-7 flex items-center justify-between border-t border-line pt-4 text-sm font-semibold tracking-tight text-brand-700"
               >
                 Visit storefront
                 <ArrowRight aria-hidden="true" size={17} className="transition group-hover:translate-x-1" />
@@ -96,7 +96,7 @@ export default function StoresPage() {
         {stores.data?.content.length === 0 && (
           <div className="py-20 text-center">
             <Store className="mx-auto text-brand-600" size={46} />
-            <h2 className="mt-4 text-xl font-black">No approved stores yet</h2>
+            <h2 className="mt-4 text-xl font-semibold tracking-tight">No approved stores yet</h2>
             <p className="mt-2 text-sm text-ink-500">New sellers will appear after marketplace review.</p>
           </div>
         )}

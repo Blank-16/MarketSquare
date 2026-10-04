@@ -25,10 +25,10 @@ export default function WishlistPage() {
     return (
       <main className="container-shell py-20 text-center">
         <Heart className="mx-auto text-danger-500" size={48} />
-        <h1 className="mt-5 text-2xl font-black">Sign in to save favorites</h1>
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to save favorites</h1>
         <Link
           href="/login?next=/wishlist"
-          className="mt-5 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Sign in
         </Link>
@@ -38,9 +38,9 @@ export default function WishlistPage() {
     return (
       <main className="container-shell py-20 text-center">
         <Heart className="mx-auto text-danger-500" size={48} />
-        <h1 className="mt-5 text-2xl font-black">Your wishlist is empty</h1>
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Your wishlist is empty</h1>
         <p className="mt-2 text-sm text-ink-500">Tap the heart on any product to save it for later.</p>
-        <Link href="/" className="mt-5 inline-block font-bold text-brand-600">
+        <Link href="/" className="mt-5 inline-block font-semibold text-brand-600">
           Explore the catalog
         </Link>
       </main>
@@ -49,12 +49,12 @@ export default function WishlistPage() {
   return (
     <main className="container-shell py-8">
       <div className="mb-6">
-        <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Saved for later</p>
-        <h1 className="mt-1 text-3xl font-black">Your wishlist</h1>
+        <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Saved for later</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Your wishlist</h1>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {wishlist.items.map((item) => (
-          <article key={item.productId} className="surface-card flex flex-col overflow-hidden rounded-lg">
+          <article key={item.productId} className="surface-card flex flex-col overflow-hidden rounded-xl">
             <Link href={`/products/${item.productId}`} className="relative aspect-square bg-surface">
               <Image
                 src={item.imageUrl ?? "/placeholder-product.webp"}
@@ -67,11 +67,11 @@ export default function WishlistPage() {
             <div className="flex flex-1 flex-col p-4">
               <Link
                 href={`/products/${item.productId}`}
-                className="line-clamp-2 min-h-10 text-sm font-bold hover:text-brand-600"
+                className="line-clamp-2 min-h-10 text-sm font-semibold hover:text-brand-600"
               >
                 {item.title}
               </Link>
-              <p className="mt-3 text-lg font-black">{money(item.price)}</p>
+              <p className="mt-3 text-lg font-semibold tracking-tight">{money(item.price)}</p>
               <p
                 className={`mt-1 text-xs font-semibold ${item.inStock ? "text-success-500" : "text-danger-500"}`}
               >
@@ -81,14 +81,14 @@ export default function WishlistPage() {
                 type="button"
                 onClick={() => addToCart.mutate(item.productId)}
                 disabled={!item.inStock || addToCart.isPending}
-                className="mt-4 flex h-10 items-center justify-center gap-2 rounded-md bg-brand-600 text-sm font-bold text-white disabled:bg-slate-300"
+                className="mt-4 flex h-10 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-on-primary disabled:bg-slate-300"
               >
                 <ShoppingCart aria-hidden="true" size={16} /> Add to cart
               </button>
               <button
                 type="button"
                 onClick={() => wishlist.toggle(item.productId)}
-                className="mt-3 flex items-center justify-center gap-1 text-xs font-bold text-danger-500"
+                className="mt-3 flex items-center justify-center gap-1 text-xs font-semibold text-danger-500"
               >
                 <Trash2 aria-hidden="true" size={14} /> Remove
               </button>
