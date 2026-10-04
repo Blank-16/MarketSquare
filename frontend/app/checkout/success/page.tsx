@@ -23,18 +23,18 @@ export default function CheckoutSuccessPage({
   return (
     <main className="container-shell py-20 text-center">
       <PackageCheck className="mx-auto text-success-500" size={58} />
-      <h1 className="mt-5 text-3xl font-black">Thank you for your order</h1>
+      <h1 className="mt-5 text-3xl font-semibold tracking-tight">Thank you for your order</h1>
       <p className="mx-auto mt-3 max-w-md text-ink-500">
-        Your payment was received. We&apos;ll confirm your order as soon as it&apos;s processed.
+        Your payment was received. We’ll confirm your order as soon as it’s processed.
       </p>
 
       {order && (
         <div className="mt-4 text-sm">
           <p>
-            Order status: <span className="font-bold text-brand-600">{order.status}</span>
+            Order status: <span className="font-semibold text-brand-600">{order.status}</span>
           </p>
           {order.fulfillmentOnHold && (
-            <p className="mx-auto mt-3 max-w-md rounded-lg bg-amber-50 p-3 text-amber-950">
+            <p className="mx-auto mt-3 max-w-md rounded-xl bg-amber-50 p-3 text-amber-950">
               Payment is confirmed while we complete a routine order verification.
             </p>
           )}
@@ -43,7 +43,7 @@ export default function CheckoutSuccessPage({
 
       <Link
         href="/orders"
-        className="mt-6 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+        className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
       >
         View your orders
       </Link>
