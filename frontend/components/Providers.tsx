@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { api } from "@/lib/api";
+import { ToastContainer } from "@/components/ToastContainer";
 
 export function Providers({ children }: { children: ReactNode }) {
   const markSessionReady = useAuthStore((state) => state.markSessionReady);
@@ -28,6 +29,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
         {children}
+        <ToastContainer />
       </ThemeProvider>
     </QueryClientProvider>
   );
