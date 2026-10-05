@@ -59,10 +59,10 @@ export function OperationsOverview() {
 
 function Metric({ icon, value, label }: { icon: React.ReactNode; value: React.ReactNode; label: string }) {
   return (
-    <div className="surface-card rounded-lg p-5">
+    <div className="surface-card rounded-xl p-5">
       {icon}
-      <p className="mt-3 text-2xl font-black">{value}</p>
-      <p className="text-xs font-bold text-ink-500">{label}</p>
+      <p className="mt-3 text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="text-xs font-semibold text-ink-500">{label}</p>
     </div>
   );
 }

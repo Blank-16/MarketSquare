@@ -16,7 +16,7 @@ export function PaginationControls({ page, totalPages, onPageChange }: Paginatio
         type="button"
         disabled={page === 0}
         onClick={() => onPageChange(page - 1)}
-        className="rounded-full border border-line px-4 py-2 text-xs font-bold disabled:opacity-40"
+        className="rounded-full border border-line px-4 py-2 text-xs font-semibold disabled:opacity-40"
       >
         Previous
       </button>
@@ -27,7 +27,7 @@ export function PaginationControls({ page, totalPages, onPageChange }: Paginatio
         type="button"
         disabled={page + 1 >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        className="rounded-full border border-line px-4 py-2 text-xs font-bold disabled:opacity-40"
+        className="rounded-full border border-line px-4 py-2 text-xs font-semibold disabled:opacity-40"
       >
         Next
       </button>

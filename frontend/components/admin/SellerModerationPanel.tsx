@@ -28,7 +28,7 @@ export function SellerModerationPanel() {
   return (
     <section className="surface-card mt-6 overflow-hidden rounded-xl">
       <div className="border-b border-line p-5">
-        <h2 className="text-xl font-black">Seller moderation</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Seller moderation</h2>
         <p className="text-xs text-ink-500">Approve stores before their products can be published.</p>
       </div>
       {error && <PanelError message={error} />}
@@ -46,17 +46,17 @@ export function SellerModerationPanel() {
           <tbody className="divide-y divide-line">
             {sellers.data?.content.map((seller) => (
               <tr key={seller.id}>
-                <td className="px-5 py-4 font-bold">{seller.storeName}</td>
+                <td className="px-5 py-4 font-semibold">{seller.storeName}</td>
                 <td className="px-5 py-4">{seller.averageRating || "New"}</td>
                 <td className="px-5 py-4">{seller.totalOrders}</td>
-                <td className="px-5 py-4 text-xs font-black">{seller.status}</td>
+                <td className="px-5 py-4 text-xs font-semibold tracking-tight">{seller.status}</td>
                 <td className="px-5 py-4 text-right">
                   {seller.status !== "APPROVED" && (
                     <button
                       type="button"
                       disabled={action.isPending}
                       onClick={() => action.mutate({ id: seller.id, operation: "approve" })}
-                      className="mr-4 font-bold text-success-500 disabled:opacity-50"
+                      className="mr-4 font-semibold text-success-500 disabled:opacity-50"
                     >
                       Approve
                     </button>
@@ -66,7 +66,7 @@ export function SellerModerationPanel() {
                       type="button"
                       disabled={action.isPending}
                       onClick={() => action.mutate({ id: seller.id, operation: "suspend" })}
-                      className="font-bold text-danger-500 disabled:opacity-50"
+                      className="font-semibold text-danger-500 disabled:opacity-50"
                     >
                       Suspend
                     </button>
@@ -83,7 +83,7 @@ export function SellerModerationPanel() {
 
 function PanelError({ message }: { message: string }) {
   return (
-    <p role="alert" className="m-5 rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+    <p role="alert" className="m-5 rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
       {message}
     </p>
   );

@@ -41,7 +41,7 @@ export function InvitationList() {
     <div>
       {invitations.isPending && (
         <p role="status" className="p-5 text-sm text-ink-500">
-          Loading invitations…
+          Loading invitations
         </p>
       )}
       {invitations.isError && (
@@ -58,14 +58,14 @@ export function InvitationList() {
         {invitations.data?.content.map((invitation) => (
           <article key={invitation.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-black">{invitation.email}</p>
+              <p className="truncate text-sm font-semibold tracking-tight">{invitation.email}</p>
               <p className="mt-1 text-xs text-ink-500">
-                {invitation.role === "SUPER_ADMIN" ? "Super administrator" : "Operations admin"} · Expires{" "}
+                {invitation.role === "SUPER_ADMIN" ? "Super administrator" : "Operations admin"}, Expires{" "}
                 {formatPlatformDate(invitation.expiresAt)}
               </p>
             </div>
             <span
-              className={`w-fit rounded-full px-3 py-1 text-[11px] font-black ${statusTone(invitation.status)}`}
+              className={`w-fit rounded-full px-3 py-1 text-[11px] font-semibold tracking-tight ${statusTone(invitation.status)}`}
             >
               {invitation.status.toLowerCase()}
             </span>
@@ -77,7 +77,7 @@ export function InvitationList() {
                   setRevokeReason("");
                   setRevokeTarget(invitation);
                 }}
-                className="inline-flex w-fit items-center gap-1.5 text-xs font-black text-danger-500"
+                className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold tracking-tight text-danger-500"
               >
                 <ShieldAlert aria-hidden="true" size={15} /> Revoke
               </button>
@@ -91,7 +91,7 @@ export function InvitationList() {
 
       {revokeTarget && (
         <form onSubmit={submitRevocation} className="border-t border-line bg-red-50/60 p-5">
-          <label className="block text-sm font-bold" htmlFor="invitation-revoke-reason">
+          <label className="block text-sm font-semibold" htmlFor="invitation-revoke-reason">
             Reason to revoke the invitation for {revokeTarget.email}
             <textarea
               id="invitation-revoke-reason"
@@ -108,14 +108,14 @@ export function InvitationList() {
             <button
               type="submit"
               disabled={revokeMutation.isPending || !revokeReason.trim()}
-              className="rounded-full bg-danger-500 px-5 py-2.5 text-xs font-black text-white disabled:opacity-50"
+              className="rounded-full bg-danger-500 px-5 py-2.5 text-xs font-semibold tracking-tight text-on-status disabled:opacity-50"
             >
-              {revokeMutation.isPending ? "Revoking…" : "Confirm revocation"}
+              {revokeMutation.isPending ? "Revoking" : "Confirm revocation"}
             </button>
             <button
               type="button"
               onClick={() => setRevokeTarget(undefined)}
-              className="rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-black"
+              className="rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-semibold tracking-tight"
             >
               Cancel
             </button>

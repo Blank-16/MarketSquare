@@ -16,11 +16,13 @@ export function AuditTimeline() {
   });
 
   return (
-    <section className="surface-card overflow-hidden rounded-[1.5rem]" aria-labelledby="audit-heading">
+    <section className="surface-card overflow-hidden rounded-3xl" aria-labelledby="audit-heading">
       <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-black tracking-[0.14em] text-brand-600 uppercase">Security evidence</p>
-          <h2 id="audit-heading" className="mt-1 text-xl font-black">
+          <p className="text-xs font-semibold tracking-tight tracking-[0.14em] text-brand-600 uppercase">
+            Security evidence
+          </p>
+          <h2 id="audit-heading" className="mt-1 text-xl font-semibold tracking-tight">
             Administrator audit trail
           </h2>
           <p className="mt-1 text-xs text-ink-500">
@@ -32,7 +34,7 @@ export function AuditTimeline() {
 
       {auditEvents.isPending && (
         <p role="status" className="p-6 text-sm text-ink-500">
-          Loading audit history…
+          Loading audit history
         </p>
       )}
       {auditEvents.isError && (
@@ -49,17 +51,21 @@ export function AuditTimeline() {
         {auditEvents.data?.content.map((event) => (
           <li key={event.id} className="grid gap-4 p-5 md:grid-cols-[180px_1fr]">
             <div>
-              <p className="text-xs font-black text-ink-700">{formatPlatformDate(event.occurredAt)}</p>
+              <p className="text-xs font-semibold tracking-tight text-ink-700">
+                {formatPlatformDate(event.occurredAt)}
+              </p>
               <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-ink-500">
                 <Fingerprint aria-hidden="true" size={13} /> {event.correlationId}
               </p>
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-black">{formatAdminAuditAction(event.action)}</h3>
+                <h3 className="text-sm font-semibold tracking-tight">
+                  {formatAdminAuditAction(event.action)}
+                </h3>
                 {event.previousState && event.newState && (
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-bold text-ink-700">
-                    {event.previousState} → {event.newState}
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-semibold text-ink-700">
+                    {event.previousState} {event.newState}
                   </span>
                 )}
               </div>
@@ -72,7 +78,7 @@ export function AuditTimeline() {
                 <span>Source {event.sourceIp}</span>
               </div>
               <details className="mt-2 text-[11px] text-ink-500">
-                <summary className="w-fit cursor-pointer font-bold">Request metadata</summary>
+                <summary className="w-fit cursor-pointer font-semibold">Request metadata</summary>
                 <p className="mt-1 break-all">{event.userAgent}</p>
               </details>
             </div>
@@ -87,5 +93,5 @@ export function AuditTimeline() {
 }
 
 function shortId(value: string): string {
-  return value.length > 12 ? `${value.slice(0, 8)}…` : value;
+  return value.length > 12 ? `${value.slice(0, 8)}` : value;
 }

@@ -51,7 +51,7 @@ export function InvitationForm() {
   return (
     <div className="border-b border-line lg:border-r lg:border-b-0">
       <form onSubmit={submitInvitation} className="p-5">
-        <label className="block text-sm font-bold" htmlFor="invitation-email">
+        <label className="block text-sm font-semibold" htmlFor="invitation-email">
           Staff email
           <input
             id="invitation-email"
@@ -64,7 +64,7 @@ export function InvitationForm() {
             className="mt-2 h-11 w-full rounded-xl border border-line bg-surface px-4 font-normal"
           />
         </label>
-        <label className="mt-4 block text-sm font-bold" htmlFor="invitation-role">
+        <label className="mt-4 block text-sm font-semibold" htmlFor="invitation-role">
           Access level
           <select
             id="invitation-role"
@@ -76,7 +76,7 @@ export function InvitationForm() {
             <option value="SUPER_ADMIN">Super administrator</option>
           </select>
         </label>
-        <label className="mt-4 block text-sm font-bold" htmlFor="invitation-reason">
+        <label className="mt-4 block text-sm font-semibold" htmlFor="invitation-reason">
           Business reason
           <textarea
             id="invitation-reason"
@@ -98,10 +98,10 @@ export function InvitationForm() {
         <button
           type="submit"
           disabled={inviteMutation.isPending || !email.trim() || !reason.trim()}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-deep disabled:opacity-50"
+          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           <MailPlus aria-hidden="true" size={17} />
-          {inviteMutation.isPending ? "Issuing invitation…" : "Issue secure invitation"}
+          {inviteMutation.isPending ? "Issuing invitation" : "Issue secure invitation"}
         </button>
       </form>
 
@@ -112,7 +112,7 @@ export function InvitationForm() {
               <KeyRound aria-hidden="true" size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-black">Copy this activation link now</p>
+              <p className="font-semibold tracking-tight">Copy this activation link now</p>
               <p className="mt-1 text-xs leading-5 text-ink-700">
                 It will not appear again after this notice is dismissed or the page is closed.
               </p>
@@ -136,7 +136,7 @@ export function InvitationForm() {
           <button
             type="button"
             onClick={() => void copyActivationLink()}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-board px-4 py-2 text-xs font-black text-white"
+            className="mt-3 inline-flex items-center gap-2 rounded-full bg-board px-4 py-2 text-xs font-semibold tracking-tight text-white"
           >
             <Copy aria-hidden="true" size={14} /> Copy complete link
           </button>

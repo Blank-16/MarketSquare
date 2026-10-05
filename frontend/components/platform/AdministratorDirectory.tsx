@@ -55,21 +55,20 @@ export function AdministratorDirectory() {
   }
 
   return (
-    <section
-      className="surface-card overflow-hidden rounded-[1.5rem]"
-      aria-labelledby="administrator-heading"
-    >
+    <section className="surface-card overflow-hidden rounded-3xl" aria-labelledby="administrator-heading">
       <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-black tracking-[0.14em] text-brand-600 uppercase">Identity governance</p>
-          <h2 id="administrator-heading" className="mt-1 text-xl font-black">
+          <p className="text-xs font-semibold tracking-tight tracking-[0.14em] text-brand-600 uppercase">
+            Identity governance
+          </p>
+          <h2 id="administrator-heading" className="mt-1 text-xl font-semibold tracking-tight">
             Administrator accounts
           </h2>
           <p className="mt-1 text-xs text-ink-500">
             Disable access immediately or restore a reviewed staff account.
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-xs font-black text-brand-700">
+        <div className="flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-xs font-semibold tracking-tight text-brand-700">
           <ShieldCheck aria-hidden="true" size={16} />
           {administrators.data?.totalElements ?? 0} privileged accounts
         </div>
@@ -77,7 +76,7 @@ export function AdministratorDirectory() {
 
       {administrators.isPending && (
         <p role="status" className="p-6 text-sm text-ink-500">
-          Loading administrator accounts…
+          Loading administrator accounts
         </p>
       )}
       {administrators.isError && (
@@ -106,17 +105,17 @@ export function AdministratorDirectory() {
                 return (
                   <tr key={administrator.id}>
                     <td className="px-5 py-4">
-                      <p className="font-bold">{administrator.email}</p>
+                      <p className="font-semibold">{administrator.email}</p>
                       {isCurrentActor && (
-                        <p className="mt-1 text-[11px] font-bold text-brand-600">Current account</p>
+                        <p className="mt-1 text-[11px] font-semibold text-brand-600">Current account</p>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-xs font-black">
+                    <td className="px-5 py-4 text-xs font-semibold tracking-tight">
                       {administrator.role === "SUPER_ADMIN" ? "Super admin" : "Operations admin"}
                     </td>
                     <td className="px-5 py-4">
                       <span
-                        className={`inline-flex rounded-full px-3 py-1 text-[11px] font-black ${
+                        className={`inline-flex rounded-full px-3 py-1 text-[11px] font-semibold tracking-tight ${
                           administrator.status === "ACTIVE"
                             ? "bg-brand-50 text-brand-700"
                             : "bg-red-50 text-danger-500"
@@ -135,7 +134,7 @@ export function AdministratorDirectory() {
                           disabled={isCurrentActor}
                           title={isCurrentActor ? "You cannot disable your own account" : undefined}
                           onClick={() => beginAction(administrator, "disable")}
-                          className="inline-flex items-center gap-2 rounded-full border border-red-200 px-3 py-2 text-xs font-black text-danger-500 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex items-center gap-2 rounded-full border border-red-200 px-3 py-2 text-xs font-semibold tracking-tight text-danger-500 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <UserRoundX aria-hidden="true" size={15} /> Disable
                         </button>
@@ -143,7 +142,7 @@ export function AdministratorDirectory() {
                         <button
                           type="button"
                           onClick={() => beginAction(administrator, "reactivate")}
-                          className="inline-flex items-center gap-2 rounded-full border border-brand-100 px-3 py-2 text-xs font-black text-brand-700"
+                          className="inline-flex items-center gap-2 rounded-full border border-brand-100 px-3 py-2 text-xs font-semibold tracking-tight text-brand-700"
                         >
                           <UserRoundCheck aria-hidden="true" size={15} /> Reactivate
                         </button>
@@ -160,7 +159,7 @@ export function AdministratorDirectory() {
       {pendingAction && (
         <form onSubmit={submitAction} className="border-t border-line bg-canvas/70 p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
-            <label className="flex-1 text-sm font-bold" htmlFor="administrator-action-reason">
+            <label className="flex-1 text-sm font-semibold" htmlFor="administrator-action-reason">
               Reason to {pendingAction.action} {pendingAction.administrator.email}
               <textarea
                 id="administrator-action-reason"
@@ -177,17 +176,17 @@ export function AdministratorDirectory() {
               <button
                 type="button"
                 onClick={() => setPendingAction(undefined)}
-                className="rounded-full border border-line px-4 py-2.5 text-xs font-black"
+                className="rounded-full border border-line px-4 py-2.5 text-xs font-semibold tracking-tight"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={lifecycleMutation.isPending || !reason.trim()}
-                className="rounded-full bg-board px-5 py-2.5 text-xs font-black text-white disabled:opacity-50"
+                className="rounded-full bg-board px-5 py-2.5 text-xs font-semibold tracking-tight text-white disabled:opacity-50"
               >
                 {lifecycleMutation.isPending
-                  ? "Applying…"
+                  ? "Applying"
                   : pendingAction.action === "disable"
                     ? "Confirm disablement"
                     : "Confirm reactivation"}

@@ -40,8 +40,10 @@ export function MfaStepUpForm() {
       <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-700">
         <ShieldCheck aria-hidden="true" />
       </div>
-      <p className="mt-6 text-xs font-black tracking-[0.14em] text-brand-700 uppercase">Identity check</p>
-      <h2 className="display-title mt-2 text-4xl">Confirm it&apos;s you.</h2>
+      <p className="mt-6 text-xs font-semibold tracking-tight tracking-[0.14em] text-brand-700 uppercase">
+        Identity check
+      </p>
+      <h2 className="display-title mt-2 text-4xl">Confirm it’s you.</h2>
       <p className="mt-3 max-w-xl text-sm leading-7 text-ink-500">
         Enter a fresh authenticator code before opening privileged marketplace controls.
       </p>
@@ -58,7 +60,7 @@ export function MfaStepUpForm() {
         </MethodButton>
       </div>
       <form onSubmit={submit} className="mt-6">
-        <label htmlFor="mfa-step-up-code" className="text-sm font-black">
+        <label htmlFor="mfa-step-up-code" className="text-sm font-semibold tracking-tight">
           {method === "totp" ? "Six-digit code" : "Single-use recovery code"}
         </label>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
@@ -77,20 +79,20 @@ export function MfaStepUpForm() {
                   : normalizeRecoveryCode(event.target.value),
               )
             }
-            className="h-12 min-w-0 flex-1 rounded-md border border-line px-4 text-base font-black tracking-[0.2em] uppercase"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-line px-4 text-base font-semibold tracking-tight tracking-[0.2em] uppercase"
           />
           <button
             type="submit"
             disabled={!isComplete || verification.isPending}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <KeyRound aria-hidden="true" size={17} />
-            {verification.isPending ? "Checking…" : "Unlock controls"}
+            {verification.isPending ? "Checking" : "Unlock controls"}
           </button>
         </div>
       </form>
       {verification.error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-danger-500">
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
           {verification.error instanceof ApiError
             ? verification.error.message
             : "Multi-factor verification could not be completed."}
@@ -114,7 +116,7 @@ function MethodButton({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`rounded-full px-4 py-2 text-xs font-black ${selected ? "bg-surface text-ink-950 shadow-card" : "text-ink-500"}`}
+      className={`rounded-full px-4 py-2 text-xs font-semibold tracking-tight ${selected ? "bg-surface text-ink-950 shadow-card" : "text-ink-500"}`}
     >
       {children}
     </button>

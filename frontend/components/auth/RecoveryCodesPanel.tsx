@@ -44,13 +44,15 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
           again.
         </p>
       </div>
-      <p className="mt-6 text-xs font-black tracking-[0.14em] text-brand-700 uppercase">Recovery kit</p>
+      <p className="mt-6 text-xs font-semibold tracking-tight tracking-[0.14em] text-brand-700 uppercase">
+        Recovery kit
+      </p>
       <h2 className="display-title mt-2 text-4xl">Keep a secure way back in.</h2>
       <div aria-label="Recovery codes" className="mt-6 grid gap-2 rounded-xl bg-board p-5 sm:grid-cols-2">
         {codes.map((code) => (
           <code
             key={code}
-            className="rounded-md bg-white/10 px-3 py-2 text-center font-bold tracking-wider text-white"
+            className="rounded-xl bg-white/10 px-3 py-2 text-center font-semibold tracking-wider text-white"
           >
             {code}
           </code>
@@ -60,7 +62,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
         <button
           type="button"
           onClick={() => void copyCodes()}
-          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-black"
+          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold tracking-tight"
         >
           {copied ? <Check aria-hidden="true" size={16} /> : <Clipboard aria-hidden="true" size={16} />}
           {copied ? "Codes copied" : "Copy all"}
@@ -68,7 +70,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
         <button
           type="button"
           onClick={downloadCodes}
-          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-black"
+          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold tracking-tight"
         >
           <Download aria-hidden="true" size={16} /> Download text file
         </button>
@@ -91,7 +93,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
         type="button"
         disabled={!confirmed}
         onClick={onContinue}
-        className="mt-5 h-12 rounded-full bg-brand-600 px-6 font-black text-white hover:bg-brand-deep disabled:opacity-50"
+        className="mt-5 h-12 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
       >
         Continue to privileged controls
       </button>

@@ -18,12 +18,14 @@ export function FraudRefundRetryCard({
   return (
     <article className="flex flex-wrap items-center justify-between gap-4 p-5">
       <div>
-        <p className="flex items-center gap-2 text-sm font-black text-danger-500">
+        <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-danger-500">
           <TriangleAlert aria-hidden="true" size={16} /> Refund needs another provider attempt
         </p>
-        <p className="mt-2 font-mono text-xs font-bold text-ink-500">Order #{review.orderId.slice(0, 8)}</p>
+        <p className="mt-2 font-mono text-xs font-semibold text-ink-500">
+          Order #{review.orderId.slice(0, 8)}
+        </p>
         <p className="mt-1 text-sm text-ink-500">
-          {review.buyerEmail} · {formatMoney(review.orderTotal, review.currency)}
+          {review.buyerEmail}, {formatMoney(review.orderTotal, review.currency)}
         </p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-500">
           The rejection and inventory release are recorded. Retrying uses the order-scoped idempotency key, so
@@ -38,12 +40,12 @@ export function FraudRefundRetryCard({
           type="button"
           disabled={retryPending}
           onClick={onRetry}
-          className="inline-flex items-center gap-2 rounded bg-board px-4 py-2 text-xs font-black text-white disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-xl bg-board px-4 py-2 text-xs font-semibold tracking-tight text-white disabled:opacity-40"
         >
           <RotateCcw aria-hidden="true" size={15} /> Retry full refund
         </button>
       ) : (
-        <p className="text-xs font-bold text-ink-500">Refund management permission is required.</p>
+        <p className="text-xs font-semibold text-ink-500">Refund management permission is required.</p>
       )}
     </article>
   );

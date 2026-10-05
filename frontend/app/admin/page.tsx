@@ -16,7 +16,7 @@ export default function AdminPage() {
     return (
       <main className="container-shell py-20 text-center" role="status">
         <ShieldCheck aria-hidden="true" className="mx-auto animate-pulse text-brand-600" size={40} />
-        <p className="mt-4 text-sm font-bold text-ink-500">Verifying operations access…</p>
+        <p className="mt-4 text-sm font-semibold text-ink-500">Verifying operations access</p>
       </main>
     );
   }
@@ -25,10 +25,10 @@ export default function AdminPage() {
     return (
       <main className="container-shell py-20 text-center">
         <ShieldCheck aria-hidden="true" className="mx-auto text-brand-600" size={48} />
-        <h1 className="mt-5 text-2xl font-black">Administrator access required</h1>
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Administrator access required</h1>
         <Link
           href="/login?next=/admin"
-          className="mt-5 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Sign in
         </Link>

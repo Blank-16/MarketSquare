@@ -28,7 +28,7 @@ export function StaffMfaBoundary({ areaName, children }: StaffMfaBoundaryProps) 
   if (!sessionReady) {
     return (
       <main className="container-shell py-20 text-center" role="status">
-        <p className="text-sm font-bold text-ink-500">Verifying staff session…</p>
+        <p className="text-sm font-semibold text-ink-500">Verifying staff session</p>
       </main>
     );
   }

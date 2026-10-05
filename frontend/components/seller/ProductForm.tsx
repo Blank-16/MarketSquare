@@ -44,6 +44,9 @@ export function ProductForm({
   const [brand, setBrand] = useState(initialProduct?.brand ?? "");
   const [description, setDescription] = useState(initialProduct?.description ?? "");
   const [categoryId, setCategoryId] = useState(initialCategory);
+  const [maxOrderQuantity, setMaxOrderQuantity] = useState(
+    initialProduct?.maxOrderQuantity ? String(initialProduct.maxOrderQuantity) : "",
+  );
   const [imageUrls, setImageUrls] = useState(initialProduct?.imageUrls.join("\n") ?? "");
   const [variants, setVariants] = useState<VariantDraft[]>(
     () =>
@@ -93,15 +96,16 @@ export function ProductForm({
         .map((url) => url.trim())
         .filter(Boolean),
       variants: normalizedVariants,
+      maxOrderQuantity: maxOrderQuantity ? parseInt(maxOrderQuantity, 10) : null,
     });
   }
 
   return (
     <form onSubmit={submit} className="space-y-6">
       <section className="surface-card rounded-xl p-5 sm:p-6">
-        <h2 className="text-lg font-black">Product information</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Product information</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-bold sm:col-span-2">
+          <label className="text-sm font-semibold sm:col-span-2">
             Product title
             <input
               required
@@ -109,26 +113,26 @@ export function ProductForm({
               maxLength={220}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-line px-3 font-normal"
+              className="mt-1 h-11 w-full rounded-xl border border-line px-3 font-normal"
             />
           </label>
-          <label className="text-sm font-bold">
+          <label className="text-sm font-semibold">
             Brand
             <input
               required
               maxLength={120}
               value={brand}
               onChange={(event) => setBrand(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-line px-3 font-normal"
+              className="mt-1 h-11 w-full rounded-xl border border-line px-3 font-normal"
             />
           </label>
-          <label className="text-sm font-bold">
+          <label className="text-sm font-semibold">
             Category
             <select
               required
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3 font-normal"
+              className="mt-1 h-11 w-full rounded-xl border border-line bg-surface px-3 font-normal"
             >
               <option value="">Select a category</option>
               {categories.map((category) => (
@@ -138,7 +142,22 @@ export function ProductForm({
               ))}
             </select>
           </label>
-          <label className="text-sm font-bold sm:col-span-2">
+          <label className="text-sm font-semibold sm:col-span-2">
+            Purchase limit per customer / order{" "}
+            <span className="font-normal text-ink-500">
+              (optional, maximum quantity a buyer can purchase)
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={999}
+              value={maxOrderQuantity}
+              onChange={(event) => setMaxOrderQuantity(event.target.value)}
+              placeholder="No limit (leave blank)"
+              className="mt-1 h-11 w-full rounded-xl border border-line px-3 font-normal"
+            />
+          </label>
+          <label className="text-sm font-semibold sm:col-span-2">
             Description
             <textarea
               required
@@ -147,17 +166,17 @@ export function ProductForm({
               rows={6}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 font-normal"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 font-normal"
             />
           </label>
-          <label className="text-sm font-bold sm:col-span-2">
+          <label className="text-sm font-semibold sm:col-span-2">
             Image URLs <span className="font-normal text-ink-500">(one HTTPS URL per line)</span>
             <textarea
               rows={3}
               value={imageUrls}
               onChange={(event) => setImageUrls(event.target.value)}
               placeholder="https://images.example.com/product.jpg"
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 font-normal"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 font-normal"
             />
           </label>
         </div>
@@ -166,7 +185,7 @@ export function ProductForm({
       <section className="surface-card rounded-xl p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-black">SKUs and variants</h2>
+            <h2 className="text-lg font-semibold tracking-tight">SKUs and variants</h2>
             <p className="mt-1 text-xs text-ink-500">
               Each purchasable option has its own price and stock ledger.
             </p>
@@ -174,17 +193,17 @@ export function ProductForm({
           <button
             type="button"
             onClick={() => setVariants((current) => [...current, blankVariant()])}
-            className="flex items-center gap-1 rounded-md border border-line px-3 py-2 text-sm font-bold text-brand-600"
+            className="flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-brand-600"
           >
             <Plus aria-hidden="true" size={16} /> Add option
           </button>
         </div>
         <div className="mt-5 space-y-4">
           {variants.map((variant, index) => (
-            <fieldset key={index} className="rounded-lg border border-line bg-slate-50 p-4">
-              <legend className="px-2 text-sm font-black">Option {index + 1}</legend>
+            <fieldset key={index} className="rounded-xl border border-line bg-slate-50 p-4">
+              <legend className="px-2 text-sm font-semibold tracking-tight">Option {index + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="text-xs font-bold">
+                <label className="text-xs font-semibold">
                   Option name
                   <input
                     required
@@ -192,10 +211,10 @@ export function ProductForm({
                     value={variant.name}
                     onChange={(event) => updateVariant(index, { name: event.target.value })}
                     placeholder="Black / 128 GB"
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
-                <label className="text-xs font-bold">
+                <label className="text-xs font-semibold">
                   SKU
                   <input
                     required
@@ -204,10 +223,10 @@ export function ProductForm({
                     value={variant.sku}
                     onChange={(event) => updateVariant(index, { sku: event.target.value })}
                     placeholder="PHONE-BLK-128"
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal uppercase"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal uppercase"
                   />
                 </label>
-                <label className="text-xs font-bold">
+                <label className="text-xs font-semibold">
                   Stock
                   <input
                     required
@@ -216,10 +235,10 @@ export function ProductForm({
                     max={10000000}
                     value={variant.stockQuantity}
                     onChange={(event) => updateVariant(index, { stockQuantity: Number(event.target.value) })}
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
-                <label className="text-xs font-bold">
+                <label className="text-xs font-semibold">
                   Sale price (USD)
                   <input
                     required
@@ -228,10 +247,10 @@ export function ProductForm({
                     step="0.01"
                     value={variant.price}
                     onChange={(event) => updateVariant(index, { price: Number(event.target.value) })}
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
-                <label className="text-xs font-bold">
+                <label className="text-xs font-semibold">
                   List price (optional)
                   <input
                     type="number"
@@ -243,28 +262,28 @@ export function ProductForm({
                         compareAtPrice: event.target.value ? Number(event.target.value) : null,
                       })
                     }
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs font-bold">
+                  <label className="text-xs font-semibold">
                     Attribute
                     <input
                       maxLength={80}
                       value={variant.attributeName}
                       onChange={(event) => updateVariant(index, { attributeName: event.target.value })}
                       placeholder="Color"
-                      className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                     />
                   </label>
-                  <label className="text-xs font-bold">
+                  <label className="text-xs font-semibold">
                     Value
                     <input
                       maxLength={160}
                       value={variant.attributeValue}
                       onChange={(event) => updateVariant(index, { attributeValue: event.target.value })}
                       placeholder="Black"
-                      className="mt-1 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-normal"
                     />
                   </label>
                 </div>
@@ -275,7 +294,7 @@ export function ProductForm({
                   onClick={() =>
                     setVariants((current) => current.filter((_, variantIndex) => variantIndex !== index))
                   }
-                  className="mt-3 flex items-center gap-1 text-xs font-bold text-danger-500"
+                  className="mt-3 flex items-center gap-1 text-xs font-semibold text-danger-500"
                 >
                   <Trash2 aria-hidden="true" size={14} /> Remove option
                 </button>
@@ -285,7 +304,7 @@ export function ProductForm({
         </div>
       </section>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
           {error}
         </p>
       )}
@@ -293,16 +312,16 @@ export function ProductForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-line bg-surface px-5 py-3 text-sm font-bold"
+          className="rounded-xl border border-line bg-surface px-5 py-3 text-sm font-semibold"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-deep disabled:opacity-60"
+          className="rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-60"
         >
-          {pending ? "Saving…" : submitLabel}
+          {pending ? "Saving" : submitLabel}
         </button>
       </div>
     </form>

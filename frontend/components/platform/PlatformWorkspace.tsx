@@ -9,23 +9,23 @@ import { InvitationManager } from "@/components/platform/InvitationManager";
 export function PlatformWorkspace({ canReadAudit }: { canReadAudit: boolean }) {
   return (
     <main className="container-shell py-8 sm:py-10">
-      <section className="paper-grid overflow-hidden rounded-[2rem] bg-board text-white shadow-float">
+      <section className="paper-grid overflow-hidden rounded-3xl bg-board text-white shadow-float">
         <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p className="flex items-center gap-2 text-xs font-black tracking-[0.16em] text-accent-400 uppercase">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-tight tracking-[0.16em] text-accent-400 uppercase">
               <LockKeyhole aria-hidden="true" size={15} /> Platform control plane
             </p>
             <h1 className="display-title mt-4 max-w-3xl text-4xl leading-tight sm:text-5xl">
               Govern privileged access with a complete evidence trail.
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-stone-300">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">
               Invite administrators, suspend access, and review every identity transition from one restricted
               workspace.
             </p>
           </div>
           <Link
             href="/admin"
-            className="inline-flex w-fit items-center gap-2 rounded-full bg-surface px-5 py-3 text-sm font-black text-ink-950"
+            className="inline-flex w-fit items-center gap-2 rounded-full bg-surface px-5 py-3 text-sm font-semibold tracking-tight text-ink-950"
           >
             Marketplace operations <ArrowRight aria-hidden="true" size={16} />
           </Link>
@@ -37,10 +37,10 @@ export function PlatformWorkspace({ canReadAudit }: { canReadAudit: boolean }) {
             ["Append only", "Database-enforced lifecycle audit records"],
           ].map(([title, detail]) => (
             <div key={title} className="border-white/10 p-5 sm:border-r last:sm:border-r-0">
-              <p className="flex items-center gap-2 text-sm font-black">
+              <p className="flex items-center gap-2 text-sm font-semibold tracking-tight">
                 <Activity aria-hidden="true" size={15} className="text-accent-400" /> {title}
               </p>
-              <p className="mt-1 text-xs text-stone-400">{detail}</p>
+              <p className="mt-1 text-xs text-slate-400">{detail}</p>
             </div>
           ))}
         </div>

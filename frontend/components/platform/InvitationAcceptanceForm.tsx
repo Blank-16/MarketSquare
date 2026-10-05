@@ -54,8 +54,8 @@ export function InvitationAcceptanceForm() {
 
   if (!tokenRead) {
     return (
-      <p role="status" className="p-10 text-center text-sm font-bold text-ink-500">
-        Reading the secure invitation…
+      <p role="status" className="p-10 text-center text-sm font-semibold text-ink-500">
+        Reading the secure invitation
       </p>
     );
   }
@@ -73,7 +73,7 @@ export function InvitationAcceptanceForm() {
         </p>
         <Link
           href="/login?next=/admin"
-          className="mt-7 inline-flex rounded-full bg-brand-600 px-6 py-3 text-sm font-black text-white hover:bg-brand-deep"
+          className="mt-7 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover"
         >
           Continue to secure sign in
         </Link>
@@ -107,7 +107,7 @@ export function InvitationAcceptanceForm() {
         manager.
       </p>
       <form onSubmit={submit} className="mt-7 space-y-5">
-        <label className="block text-sm font-bold" htmlFor="invited-password">
+        <label className="block text-sm font-semibold" htmlFor="invited-password">
           Password
           <input
             id="invited-password"
@@ -127,7 +127,7 @@ export function InvitationAcceptanceForm() {
         <p id="invited-password-hint" className="-mt-4 text-xs text-ink-500">
           6-16 characters. Must contain an uppercase, lowercase, number, and symbol.
         </p>
-        <label className="block text-sm font-bold" htmlFor="invited-password-confirmation">
+        <label className="block text-sm font-semibold" htmlFor="invited-password-confirmation">
           Confirm password
           <input
             id="invited-password-confirmation"
@@ -151,9 +151,9 @@ export function InvitationAcceptanceForm() {
         <button
           type="submit"
           disabled={submitting || password.length < 6 || confirmation.length < 6}
-          className="h-12 w-full rounded-full bg-brand-600 font-black text-white hover:bg-brand-deep disabled:opacity-50"
+          className="h-12 w-full rounded-full bg-primary font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          {submitting ? "Activating account…" : "Activate administrator account"}
+          {submitting ? "Activating account" : "Activate administrator account"}
         </button>
       </form>
     </section>

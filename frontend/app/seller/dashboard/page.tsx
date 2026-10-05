@@ -31,12 +31,12 @@ function SellerRegistration({ onRegistered }: { onRegistered: () => void }) {
     <main className="container-shell py-16">
       <div className="surface-card mx-auto max-w-lg rounded-xl p-7 sm:p-10">
         <Store className="text-brand-600" size={42} />
-        <h1 className="mt-5 text-3xl font-black">Open your store</h1>
+        <h1 className="mt-5 text-3xl font-semibold tracking-tight">Open your store</h1>
         <p className="mt-3 text-sm leading-6 text-ink-500">
           Create a seller profile, draft SKU-based listings, and submit them after marketplace approval.
         </p>
         <form onSubmit={submit} className="mt-6">
-          <label className="text-sm font-bold">
+          <label className="text-sm font-semibold">
             Store name
             <input
               required
@@ -44,15 +44,15 @@ function SellerRegistration({ onRegistered }: { onRegistered: () => void }) {
               maxLength={120}
               value={storeName}
               onChange={(event) => setStoreName(event.target.value)}
-              className="mt-2 h-12 w-full rounded-md border border-line px-4 font-normal"
+              className="mt-2 h-12 w-full rounded-xl border border-line px-4 font-normal"
             />
           </label>
           {error && <p className="mt-3 text-sm font-semibold text-danger-500">{error}</p>}
           <button
             disabled={register.isPending}
-            className="mt-5 h-12 w-full rounded-md bg-brand-600 font-black text-white"
+            className="mt-5 h-12 w-full rounded-full bg-primary font-semibold tracking-tight text-on-primary"
           >
-            {register.isPending ? "Creating…" : "Create seller profile"}
+            {register.isPending ? "Creating" : "Create seller profile"}
           </button>
         </form>
       </div>
@@ -96,10 +96,10 @@ export default function SellerDashboardPage() {
   if (role !== "SELLER")
     return (
       <main className="container-shell py-20 text-center">
-        <h1 className="text-2xl font-black">A seller account is required</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">A seller account is required</h1>
         <Link
           href="/register"
-          className="mt-5 inline-flex rounded-md bg-brand-600 px-6 py-3 font-bold text-white"
+          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Create seller account
         </Link>
@@ -128,12 +128,12 @@ export default function SellerDashboardPage() {
     <main className="container-shell py-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Seller Center</p>
-          <h1 className="mt-1 text-3xl font-black">{seller.data.storeName}</h1>
+          <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Seller Center</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{seller.data.storeName}</h1>
           <p className="mt-1 text-sm text-ink-500">
             Store status:{" "}
             <span
-              className={`font-black ${seller.data.status === "APPROVED" ? "text-success-500" : "text-amber-700"}`}
+              className={`font-semibold tracking-tight ${seller.data.status === "APPROVED" ? "text-success-500" : "text-amber-700"}`}
             >
               {seller.data.status}
             </span>
@@ -141,50 +141,50 @@ export default function SellerDashboardPage() {
         </div>
         <Link
           href="/seller/products/new"
-          className="flex h-11 items-center justify-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-black text-white"
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold tracking-tight text-on-primary"
         >
           <Plus aria-hidden="true" size={18} /> New listing
         </Link>
       </header>
       {seller.data.status !== "APPROVED" && (
-        <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <strong>Approval pending.</strong> You can prepare draft listings now. Publishing unlocks after an
           admin approves your store.
         </div>
       )}
       <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Store performance">
-        <div className="surface-card rounded-lg p-5">
+        <div className="surface-card rounded-xl p-5">
           <DollarSign className="text-success-500" size={22} />
-          <p className="mt-3 text-2xl font-black">{money(revenue)}</p>
-          <p className="text-xs font-bold text-ink-500">Order value</p>
+          <p className="mt-3 text-2xl font-semibold tracking-tight">{money(revenue)}</p>
+          <p className="text-xs font-semibold text-ink-500">Order value</p>
         </div>
-        <div className="surface-card rounded-lg p-5">
+        <div className="surface-card rounded-xl p-5">
           <PackageCheck className="text-brand-600" size={22} />
-          <p className="mt-3 text-2xl font-black">{orders.data?.totalElements ?? 0}</p>
-          <p className="text-xs font-bold text-ink-500">Orders containing your SKUs</p>
+          <p className="mt-3 text-2xl font-semibold tracking-tight">{orders.data?.totalElements ?? 0}</p>
+          <p className="text-xs font-semibold text-ink-500">Orders containing your SKUs</p>
         </div>
-        <div className="surface-card rounded-lg p-5">
+        <div className="surface-card rounded-xl p-5">
           <Box className="text-purple-600" size={22} />
-          <p className="mt-3 text-2xl font-black">{products.data?.totalElements ?? 0}</p>
-          <p className="text-xs font-bold text-ink-500">Listings · {lowStock} low stock</p>
+          <p className="mt-3 text-2xl font-semibold tracking-tight">{products.data?.totalElements ?? 0}</p>
+          <p className="text-xs font-semibold text-ink-500">Listings, {lowStock} low stock</p>
         </div>
-        <div className="surface-card rounded-lg p-5">
+        <div className="surface-card rounded-xl p-5">
           <Star className="text-amber-500" size={22} />
-          <p className="mt-3 text-2xl font-black">
+          <p className="mt-3 text-2xl font-semibold tracking-tight">
             {seller.data.averageRating > 0 ? seller.data.averageRating.toFixed(1) : "New"}
           </p>
-          <p className="text-xs font-bold text-ink-500">Store rating</p>
+          <p className="text-xs font-semibold text-ink-500">Store rating</p>
         </div>
       </section>
       {error && (
-        <p role="alert" className="mt-5 rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+        <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
           {error}
         </p>
       )}
       <section className="surface-card mt-6 overflow-hidden rounded-xl">
         <div className="flex items-center justify-between border-b border-line p-5">
           <div>
-            <h2 className="text-xl font-black">Listings</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Listings</h2>
             <p className="text-xs text-ink-500">Manage catalog visibility and SKU inventory.</p>
           </div>
         </div>
@@ -203,26 +203,26 @@ export default function SellerDashboardPage() {
             <tbody className="divide-y divide-line">
               {products.data?.content.map((product) => (
                 <tr key={product.id}>
-                  <td className="px-5 py-4 font-bold">
+                  <td className="px-5 py-4 font-semibold">
                     {product.title}
                     <span className="block text-xs font-normal text-ink-500">{product.brand}</span>
                   </td>
-                  <td className="px-5 py-4 font-bold">{money(product.price)}</td>
+                  <td className="px-5 py-4 font-semibold">{money(product.price)}</td>
                   <td className="px-5 py-4">{product.variants.length}</td>
                   <td
-                    className={`px-5 py-4 font-bold ${product.stockQuantity < 10 ? "text-danger-500" : ""}`}
+                    className={`px-5 py-4 font-semibold ${product.stockQuantity < 10 ? "text-danger-500" : ""}`}
                   >
                     {product.stockQuantity}
                   </td>
                   <td className="px-5 py-4">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold">
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold">
                       {product.status}
                     </span>
                   </td>
                   <td className="px-5 py-4 text-right">
                     <Link
                       href={`/seller/products/${product.id}/edit`}
-                      className="mr-4 font-bold text-brand-600"
+                      className="mr-4 font-semibold text-brand-600"
                     >
                       Edit
                     </Link>
@@ -230,7 +230,7 @@ export default function SellerDashboardPage() {
                       <button
                         type="button"
                         onClick={() => publish.mutate(product.id)}
-                        className="font-bold text-success-500"
+                        className="font-semibold text-success-500"
                       >
                         Publish
                       </button>
@@ -239,7 +239,7 @@ export default function SellerDashboardPage() {
                       <button
                         type="button"
                         onClick={() => archive.mutate(product.id)}
-                        className="font-bold text-danger-500"
+                        className="font-semibold text-danger-500"
                       >
                         Archive
                       </button>
@@ -257,17 +257,17 @@ export default function SellerDashboardPage() {
         )}
       </section>
       <section className="surface-card mt-6 rounded-xl p-5">
-        <h2 className="text-xl font-black">Recent orders</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Recent orders</h2>
         <p className="mt-1 text-xs text-ink-500">
-          Only your store&apos;s line items and customer delivery details are shown.
+          Only your store’s line items and customer delivery details are shown.
         </p>
         <div className="mt-4 divide-y divide-line">
           {orders.data?.content.slice(0, 8).map((order) => (
             <div key={order.id} className="grid gap-2 py-4 text-sm sm:grid-cols-[120px_1fr_110px_100px]">
-              <span className="font-mono font-bold">#{order.id.slice(0, 8)}</span>
-              <span>{order.items.map((item) => `${item.quantity}× ${item.title}`).join(", ")}</span>
-              <span className="font-bold">{money(order.total)}</span>
-              <span className="text-right text-xs font-black text-brand-600">
+              <span className="font-mono font-semibold">#{order.id.slice(0, 8)}</span>
+              <span>{order.items.map((item) => `${item.quantity}x ${item.title}`).join(", ")}</span>
+              <span className="font-semibold">{money(order.total)}</span>
+              <span className="text-right text-xs font-semibold tracking-tight text-brand-600">
                 {order.fulfillmentOnHold ? "PAYMENT REVIEW" : order.status.replaceAll("_", " ")}
               </span>
             </div>

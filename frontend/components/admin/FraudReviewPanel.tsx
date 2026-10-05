@@ -56,10 +56,10 @@ export function FraudReviewPanel() {
     <section className="surface-card mt-6 overflow-hidden rounded-xl" aria-labelledby="fraud-review-title">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-5">
         <div>
-          <p className="flex items-center gap-2 text-xs font-black tracking-wider text-amber-700 uppercase">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-700 uppercase">
             <ShieldAlert aria-hidden="true" size={16} /> Payment protection
           </p>
-          <h2 id="fraud-review-title" className="mt-1 text-xl font-black">
+          <h2 id="fraud-review-title" className="mt-1 text-xl font-semibold tracking-tight">
             Fraud review queue
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-ink-500">
@@ -67,27 +67,27 @@ export function FraudReviewPanel() {
             fraud.
           </p>
         </div>
-        <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-800">
-          {reviews.data?.totalElements ?? 0} pending · {refundRetries.data?.totalElements ?? 0} refund retries
+        <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold tracking-tight text-amber-800">
+          {reviews.data?.totalElements ?? 0} pending, {refundRetries.data?.totalElements ?? 0} refund retries
         </span>
       </div>
       {error && (
-        <p role="alert" className="m-5 rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+        <p role="alert" className="m-5 rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
           {error}
         </p>
       )}
       {(reviews.isLoading || refundRetries.isLoading) && (
         <p role="status" className="p-8 text-center text-sm text-ink-500">
-          Loading risk reviews…
+          Loading risk reviews
         </p>
       )}
       {(reviews.isError || refundRetries.isError) && (
         <div className="p-8 text-center text-sm">
-          <p className="font-bold">Risk reviews could not be loaded.</p>
+          <p className="font-semibold">Risk reviews could not be loaded.</p>
           <button
             type="button"
             onClick={() => void Promise.all([reviews.refetch(), refundRetries.refetch()])}
-            className="mt-3 font-black text-brand-700"
+            className="mt-3 font-semibold tracking-tight text-brand-700"
           >
             Try again
           </button>
@@ -116,7 +116,7 @@ export function FraudReviewPanel() {
       </div>
       {(refundRetries.data?.content.length ?? 0) > 0 && (
         <div className="border-t border-line">
-          <p className="bg-red-50 px-5 py-3 text-xs font-black tracking-wider text-danger-500 uppercase">
+          <p className="bg-red-50 px-5 py-3 text-xs font-semibold tracking-wider text-danger-500 uppercase">
             Provider retry required
           </p>
           <div className="divide-y divide-line">

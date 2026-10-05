@@ -35,11 +35,11 @@ export function OrderOperationsPanel() {
   return (
     <section className="surface-card mt-6 overflow-hidden rounded-xl">
       <div className="border-b border-line p-5">
-        <h2 className="text-xl font-black">Fulfillment and returns</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Fulfillment and returns</h2>
         <p className="text-xs text-ink-500">Move paid orders through fulfillment, returns, and refunds.</p>
       </div>
       {error && (
-        <p role="alert" className="m-5 rounded-md bg-red-50 p-3 text-sm font-semibold text-danger-500">
+        <p role="alert" className="m-5 rounded-xl bg-red-50 p-3 text-sm font-semibold text-danger-500">
           {error}
         </p>
       )}
@@ -47,21 +47,21 @@ export function OrderOperationsPanel() {
         {orders.data?.content.map((order) => (
           <div key={order.id} className="grid gap-3 p-5 text-sm lg:grid-cols-[120px_1fr_120px_2fr]">
             <div>
-              <p className="font-mono font-bold">#{order.id.slice(0, 8)}</p>
+              <p className="font-mono font-semibold">#{order.id.slice(0, 8)}</p>
               <p className="mt-1 text-xs text-ink-500">{new Date(order.createdAt).toLocaleDateString()}</p>
             </div>
             <div>
-              <p className="font-bold">{order.shippingName ?? "No address"}</p>
+              <p className="font-semibold">{order.shippingName ?? "No address"}</p>
               <p className="mt-1 text-xs text-ink-500">
-                {order.items.length} lines · {formatMoney(order.total)}
+                {order.items.length} lines, {formatMoney(order.total)}
               </p>
             </div>
-            <span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-center text-xs font-black">
+            <span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-center text-xs font-semibold tracking-tight">
               {order.status.replaceAll("_", " ")}
             </span>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {order.fulfillmentOnHold && (
-                <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-black text-amber-800">
+                <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-semibold tracking-tight text-amber-800">
                   Awaiting risk decision
                 </span>
               )}
@@ -81,13 +81,13 @@ export function OrderOperationsPanel() {
                       setTracking((current) => ({ ...current, [order.id]: event.target.value }))
                     }
                     placeholder="Tracking number"
-                    className="h-9 w-40 rounded border border-line px-2"
+                    className="h-9 w-40 rounded-xl border border-line px-2"
                   />
                   <button
                     type="button"
                     disabled={!tracking[order.id]?.trim() || action.isPending}
                     onClick={() => action.mutate({ id: order.id, operation: "ship" })}
-                    className="flex items-center gap-1 rounded bg-brand-600 px-3 py-2 font-bold text-white disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-full bg-primary px-3 py-2 font-semibold text-on-primary disabled:opacity-50"
                   >
                     <Truck aria-hidden="true" size={15} /> Ship
                   </button>
@@ -140,14 +140,14 @@ function ActionButton({
   const color = dark
     ? "bg-board text-white"
     : emphasized
-      ? "bg-success-500 text-white"
+      ? "bg-success-500 text-on-status"
       : "border border-line";
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`rounded px-3 py-2 font-bold disabled:opacity-50 ${color}`}
+      className={`rounded-xl px-3 py-2 font-semibold disabled:opacity-50 ${color}`}
     >
       {label}
     </button>

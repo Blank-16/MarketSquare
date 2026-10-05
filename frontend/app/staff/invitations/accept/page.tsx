@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function InvitationAcceptancePage() {
   return (
     <main className="container-shell py-10 sm:py-16">
-      <div className="mx-auto max-w-xl overflow-hidden rounded-[2rem] border border-line bg-surface shadow-float">
+      <div className="mx-auto max-w-xl overflow-hidden rounded-3xl border border-line bg-surface shadow-float">
         <InvitationAcceptanceForm />
       </div>
     </main>

@@ -17,7 +17,7 @@ export default function PlatformPage() {
     return (
       <main className="container-shell py-20 text-center" role="status">
         <ShieldCheck aria-hidden="true" className="mx-auto animate-pulse text-brand-600" size={40} />
-        <p className="mt-4 text-sm font-bold text-ink-500">Verifying platform access…</p>
+        <p className="mt-4 text-sm font-semibold text-ink-500">Verifying platform access</p>
       </main>
     );
   }

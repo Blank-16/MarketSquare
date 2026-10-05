@@ -11,8 +11,8 @@ export function AdminWorkspace() {
   return (
     <main className="container-shell py-8">
       <div>
-        <p className="text-xs font-bold tracking-widest text-brand-600 uppercase">Operations</p>
-        <h1 className="mt-1 text-3xl font-black">Marketplace admin</h1>
+        <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Operations</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Marketplace admin</h1>
       </div>
       <OperationsOverview />
       <SellerModerationPanel />
