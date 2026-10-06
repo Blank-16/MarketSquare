@@ -129,4 +129,49 @@ class ProductRepositoryTest {
 
     assertThat(results.getContent()).containsExactly(firstProduct);
   }
+
+  @Test
+  void search_matchesCategoryNameAndDescriptionAndFollowsEdits() {
+    Category category =
+        entityManager.persist(
+            new Category("Lantern Works", "lantern-works-" + UUID.randomUUID(), null));
+    Seller seller = new Seller(UUID.randomUUID(), "Lantern Store");
+    seller.approve();
+    entityManager.persist(seller);
+    Product product =
+        new Product(
+            seller.getId(),
+            category,
+            "Plain title",
+            "Pressed from reclaimed driftwood",
+            new BigDecimal("30.00"),
+            3);
+    product.publish();
+    productRepository.saveAndFlush(product);
+
+    assertThat(
+            productRepository
+                .search(null, null, null, null, "LANTERN works", PageRequest.of(0, 20))
+                .getContent())
+        .containsExactly(product);
+    assertThat(
+            productRepository
+                .search(null, null, null, null, "driftwood", PageRequest.of(0, 20))
+                .getContent())
+        .containsExactly(product);
+
+    product.setBrand("Renamed Maker");
+    productRepository.saveAndFlush(product);
+
+    assertThat(
+            productRepository
+                .search(null, null, null, null, "renamed maker", PageRequest.of(0, 20))
+                .getContent())
+        .containsExactly(product);
+    assertThat(
+            productRepository
+                .search(null, null, null, null, "no such term", PageRequest.of(0, 20))
+                .getContent())
+        .isEmpty();
+  }
 }

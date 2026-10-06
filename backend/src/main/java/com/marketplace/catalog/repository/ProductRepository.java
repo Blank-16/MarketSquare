@@ -15,21 +15,22 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
+  /**
+   * Keyword matching runs against {@code products.search_text}, a lower-cased concatenation of
+   * title, brand, category name and the start of the description that a trigger keeps current
+   * (V31). It is served by a trigram GIN index; the previous four-column {@code lower(..) like}
+   * could not use one. The caller must pass the keyword through {@code SearchKeywords.escapeLike}.
+   */
   @Query("select distinct p from Product p left join fetch p.images where p.id = :productId")
   Optional<Product> findCartProductById(@Param("productId") UUID productId);
 
   @Query(
-      "select p from Product p where p.status = 'PUBLISHED' "
-          + "and exists (select s.id from Seller s where s.id = p.sellerId and s.status = 'APPROVED') "
-          + "and (:sellerId is null or p.sellerId = :sellerId) "
-          + "and (:categoryId is null or p.category.id = :categoryId) "
-          + "and (:minPrice is null or p.price >= :minPrice) "
-          + "and (:maxPrice is null or p.price <= :maxPrice) "
-          + "and (cast(:keyword as String) is null "
-          + "or lower(p.title) like lower(concat('%', cast(:keyword as String), '%')) "
-          + "or lower(p.brand) like lower(concat('%', cast(:keyword as String), '%')) "
-          + "or lower(p.description) like lower(concat('%', cast(:keyword as String), '%')) "
-          + "or lower(p.category.name) like lower(concat('%', cast(:keyword as String), '%')))")
+      "select p from Product p where p.status = 'PUBLISHED' and exists (select s.id from Seller s"
+          + " where s.id = p.sellerId and s.status = 'APPROVED') and (:sellerId is null or"
+          + " p.sellerId = :sellerId) and (:categoryId is null or p.category.id = :categoryId) and"
+          + " (:minPrice is null or p.price >= :minPrice) and (:maxPrice is null or p.price <="
+          + " :maxPrice) and (cast(:keyword as String) is null or p.searchText like"
+          + " lower(concat('%', cast(:keyword as String), '%')) escape '!')")
   Page<Product> search(
       @Param("sellerId") UUID sellerId,
       @Param("categoryId") UUID categoryId,
@@ -44,8 +45,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
   @Modifying
   @Query(
-      "update Product p set p.stockQuantity = p.stockQuantity - :quantity, p.version = p.version + 1 "
-          + "where p.id = :productId and p.stockQuantity >= :quantity")
+      "update Product p set p.stockQuantity = p.stockQuantity - :quantity, p.version = p.version +"
+          + " 1 where p.id = :productId and p.stockQuantity >= :quantity")
   int decrementStock(@Param("productId") UUID productId, @Param("quantity") int quantity);
 
   @Query(

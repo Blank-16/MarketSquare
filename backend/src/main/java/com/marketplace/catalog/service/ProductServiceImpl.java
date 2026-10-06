@@ -172,7 +172,9 @@ public class ProductServiceImpl implements ProductService {
       throw new InvalidRequestException(
           "INVALID_PRICE_RANGE", "Minimum price cannot be greater than maximum price");
     }
-    String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+    String trimmedKeyword = SearchKeywords.normalize(keyword);
+    String normalizedKeyword =
+        trimmedKeyword == null ? null : SearchKeywords.escapeLike(trimmedKeyword);
     Pageable safePageable =
         PageableSupport.restrictedSort(
             pageable,

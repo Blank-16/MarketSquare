@@ -11,12 +11,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
@@ -25,6 +28,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Entity
 @Table(name = "products")
 public class Product {
+
+  private static final int SEARCH_DESCRIPTION_LIMIT = 1000;
 
   @Id @GeneratedValue private UUID id;
 
@@ -57,6 +62,15 @@ public class Product {
   private ProductStatus status;
 
   @Version private long version;
+
+  /**
+   * Lower-cased text the keyword search matches against. PostgreSQL recomputes it in a trigger
+   * (V31) so SQL-level writes and category renames stay covered; this copy keeps the column
+   * populated wherever that trigger does not exist, for example the H2 schema used by repository
+   * tests.
+   */
+  @Column(name = "search_text", nullable = false, columnDefinition = "text")
+  private String searchText = "";
 
   @OneToMany(
       mappedBy = "product",
@@ -258,4 +272,20 @@ public class Product {
       BigDecimal compareAtPrice,
       int stockQuantity,
       java.util.Map<String, String> attributes) {}
+
+  @PrePersist
+  @PreUpdate
+  void refreshSearchText() {
+    String body = description == null ? "" : description;
+    String categoryName = category == null ? "" : category.getName();
+    searchText =
+        (title
+                + " "
+                + brand
+                + " "
+                + categoryName
+                + " "
+                + body.substring(0, Math.min(body.length(), SEARCH_DESCRIPTION_LIMIT)))
+            .toLowerCase(Locale.ROOT);
+  }
 }
