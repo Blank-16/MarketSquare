@@ -150,7 +150,8 @@ public class OrderServiceImpl implements OrderService {
     } catch (RuntimeException ex) {
       compensateFailedCheckout(order.getId(), checkoutCart.items());
       throw new PaymentInitiationException(
-          "Could not start payment for this order; your stock reservation has been released, please try again");
+          "Could not start payment for this order; your stock reservation has been released, please"
+              + " try again");
     }
 
     if (!attachStripeSession(order.getId(), checkoutResult.sessionId())) {
@@ -382,19 +383,11 @@ public class OrderServiceImpl implements OrderService {
     return transactionTemplate.execute(
         status -> {
           Order order = new Order(buyerId);
+          // Lock inventory in a single global order so carts sharing a product cannot deadlock.
+          for (CartLine line : InventoryLockOrder.sorted(lines)) {
+            decrementInventory(line);
+          }
           for (CartLine line : lines) {
-            int updated =
-                line.variantId() == null
-                    ? productRepository.decrementStock(line.productId(), line.quantity())
-                    : productVariantRepository.decrementStock(line.variantId(), line.quantity());
-            if (updated == 0) {
-              log.error(
-                  "inventory drift: Redis reserved SKU {} but Postgres decrement affected 0 rows",
-                  line.inventoryItemId());
-              throw new ConflictException(
-                  "INSUFFICIENT_STOCK",
-                  "Product " + line.productId() + " does not have enough stock");
-            }
             var product =
                 productRepository
                     .findById(line.productId())
@@ -403,19 +396,6 @@ public class OrderServiceImpl implements OrderService {
                             new ResourceNotFoundException(
                                 "PRODUCT_NOT_FOUND",
                                 "Product " + line.productId() + " does not exist"));
-            if (line.variantId() != null) {
-              int aggregateUpdated =
-                  productRepository.decrementStock(line.productId(), line.quantity());
-              if (aggregateUpdated == 0) {
-                log.error(
-                    "aggregate inventory drift for product {} while decrementing SKU {}",
-                    line.productId(),
-                    line.variantId());
-                throw new ConflictException(
-                    "INSUFFICIENT_STOCK",
-                    "Product " + line.productId() + " does not have enough stock");
-              }
-            }
             order.addItem(
                 line.productId(),
                 line.variantId(),
@@ -431,6 +411,37 @@ public class OrderServiceImpl implements OrderService {
           }
           return orderRepository.save(order);
         });
+  }
+
+  /**
+   * Product row first, then the variant row, so every checkout acquires locks in the same order.
+   */
+  private void decrementInventory(CartLine line) {
+    if (line.variantId() == null) {
+      if (productRepository.decrementStock(line.productId(), line.quantity()) == 0) {
+        log.error(
+            "inventory drift: Redis reserved SKU {} but Postgres decrement affected 0 rows",
+            line.inventoryItemId());
+        throw new ConflictException(
+            "INSUFFICIENT_STOCK", "Product " + line.productId() + " does not have enough stock");
+      }
+      return;
+    }
+    if (productRepository.decrementStock(line.productId(), line.quantity()) == 0) {
+      log.error(
+          "aggregate inventory drift for product {} while decrementing SKU {}",
+          line.productId(),
+          line.variantId());
+      throw new ConflictException(
+          "INSUFFICIENT_STOCK", "Product " + line.productId() + " does not have enough stock");
+    }
+    if (productVariantRepository.decrementStock(line.variantId(), line.quantity()) == 0) {
+      log.error(
+          "inventory drift: Redis reserved SKU {} but Postgres decrement affected 0 rows",
+          line.inventoryItemId());
+      throw new ConflictException(
+          "INSUFFICIENT_STOCK", "Product " + line.productId() + " does not have enough stock");
+    }
   }
 
   private boolean attachStripeSession(UUID orderId, String stripeSessionId) {
@@ -480,7 +491,8 @@ public class OrderServiceImpl implements OrderService {
                   line.inventoryItemId(), line.quantity(), orderId));
     } else {
       log.warn(
-          "order {} was already cancelled by another process; not double-releasing its reserved stock",
+          "order {} was already cancelled by another process; not double-releasing its reserved"
+              + " stock",
           orderId);
     }
   }
@@ -490,7 +502,8 @@ public class OrderServiceImpl implements OrderService {
       cartService.clear(buyerId);
     } catch (RuntimeException ex) {
       log.warn(
-          "failed to clear cart for buyer {} after order {} was placed; leaving it for the next write",
+          "failed to clear cart for buyer {} after order {} was placed; leaving it for the next"
+              + " write",
           buyerId,
           orderId,
           ex);

@@ -34,10 +34,6 @@ public class PaymentWebhookController {
 
   private static final Logger log = LoggerFactory.getLogger(PaymentWebhookController.class);
 
-  private static final String EVENT_CHECKOUT_COMPLETED = "checkout.session.completed";
-  private static final String EVENT_CHECKOUT_ASYNC_FAILED = "checkout.session.async_payment_failed";
-  private static final String EVENT_CHECKOUT_EXPIRED = "checkout.session.expired";
-
   private final PaymentRepository paymentRepository;
   private final DomainEventPublisher eventPublisher;
   private final StripeClient stripeClient;
@@ -66,10 +62,10 @@ public class PaymentWebhookController {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }
 
-    switch (event.getType()) {
-      case EVENT_CHECKOUT_COMPLETED -> handleCompleted(event);
-      case EVENT_CHECKOUT_ASYNC_FAILED, EVENT_CHECKOUT_EXPIRED -> handleFailed(event);
-      default -> log.debug("unhandled stripe event type: {}", event.getType());
+    switch (StripeEventPolicy.decide(event.getType(), null)) {
+      case CAPTURE, AWAIT_SETTLEMENT -> handleCompleted(event);
+      case FAIL -> handleFailed(event);
+      case IGNORE -> log.debug("unhandled stripe event type: {}", event.getType());
     }
     return ResponseEntity.ok().build();
   }
@@ -78,6 +74,14 @@ public class PaymentWebhookController {
     withSessionAndOrderId(
         event,
         (session, orderId) -> {
+          if (StripeEventPolicy.decide(event.getType(), session.getPaymentStatus())
+              != StripeEventPolicy.Action.CAPTURE) {
+            log.info(
+                "session {} is complete but funds have not settled; waiting for the async payment"
+                    + " event",
+                session.getId());
+            return;
+          }
           var payment = paymentRepository.findByStripeSessionId(session.getId()).orElse(null);
           if (payment == null) {
             log.error("Stripe session {} has no local payment record", session.getId());
