@@ -235,6 +235,25 @@ resource "aws_db_subnet_group" "main" {
   subnet_ids = [for subnet in aws_subnet.data : subnet.id]
 }
 
+# The PostgreSQL default random_page_cost of 4 assumes spinning disks. On gp3 storage it makes the planner
+# prefer sequential scans for joins that an index serves far faster; measured effect is recorded in
+# docs/architecture/next-phase-engineering-plan.md. The parameter is dynamic, so no reboot is needed.
+resource "aws_db_parameter_group" "main" {
+  name_prefix = "${local.prefix}-postgres18-"
+  family      = "postgres18"
+  description = "MarketSquare PostgreSQL planner settings for SSD-backed storage"
+
+  parameter {
+    name         = "random_page_cost"
+    value        = "1.1"
+    apply_method = "immediate"
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "aws_db_instance" "main" {
   identifier                   = "${local.prefix}-postgres"
   engine                       = "postgres"
@@ -252,6 +271,7 @@ resource "aws_db_instance" "main" {
   multi_az                     = true
   publicly_accessible          = false
   db_subnet_group_name         = aws_db_subnet_group.main.name
+  parameter_group_name         = aws_db_parameter_group.main.name
   vpc_security_group_ids       = [aws_security_group.data.id]
   backup_retention_period      = 14
   deletion_protection          = true

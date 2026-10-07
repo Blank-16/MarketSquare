@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +35,12 @@ public class ReviewController {
 
   @GetMapping
   public Page<ReviewResponse> findByProduct(
-      @RequestParam UUID productId, @PageableDefault(size = 20) Pageable pageable) {
+      @RequestParam UUID productId,
+      @PageableDefault(
+              size = 20,
+              sort = {"createdAt", "id"},
+              direction = Sort.Direction.DESC)
+          Pageable pageable) {
     return reviewService.findByProduct(productId, pageable);
   }
 }

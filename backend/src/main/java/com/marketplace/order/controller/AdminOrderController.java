@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,7 +34,12 @@ public class AdminOrderController {
   @GetMapping
   @PreAuthorize(
       "hasAuthority(T(com.marketplace.auth.security.StaffPermission).ORDERS_READ.authority())")
-  public Page<OrderResponse> list(@PageableDefault(size = 30) Pageable pageable) {
+  public Page<OrderResponse> list(
+      @PageableDefault(
+              size = 30,
+              sort = {"createdAt", "id"},
+              direction = Sort.Direction.DESC)
+          Pageable pageable) {
     return orderService.findAll(pageable);
   }
 

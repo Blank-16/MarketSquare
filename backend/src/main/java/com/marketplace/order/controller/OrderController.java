@@ -7,6 +7,7 @@ import com.marketplace.order.service.OrderService;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,7 +45,11 @@ public class OrderController {
   public Page<OrderResponse> list(
       @AuthenticationPrincipal UUID buyerId,
       @RequestParam(required = false) OrderStatus status,
-      @PageableDefault(size = 20) Pageable pageable) {
+      @PageableDefault(
+              size = 20,
+              sort = {"createdAt", "id"},
+              direction = Sort.Direction.DESC)
+          Pageable pageable) {
     return orderService.findByBuyer(buyerId, status, pageable);
   }
 
