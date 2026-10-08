@@ -8,6 +8,12 @@ RESULTS_DIR="$PERFORMANCE_DIR/results"
 LOAD_PROFILE=${MARKETPLACE_LOAD_PROFILE:-smoke}
 DEPLOYMENT=${MARKETPLACE_DEPLOYMENT:-local}
 RUN_ID=${MARKETPLACE_RUN_ID:-"$LOAD_PROFILE-$(date -u +%Y%m%dT%H%M%SZ)"}
+SUITE=${MARKETPLACE_LOAD_SUITE:-catalog}
+case "$SUITE" in
+  catalog) SCRIPT=catalog.js ;;
+  cart) SCRIPT=cart.js ;;
+  *) printf 'Unsupported MARKETPLACE_LOAD_SUITE: %s\n' "$SUITE" >&2; exit 2 ;;
+esac
 RESULT_NAME=$(printf '%s' "$RUN_ID" | tr -c 'A-Za-z0-9_-' '-')
 
 mkdir -p "$RESULTS_DIR"
@@ -31,4 +37,5 @@ docker run --rm \
   --env MARKETPLACE_RUN_ID="$RUN_ID" \
   --env MARKETPLACE_TARGET_RPS="${MARKETPLACE_TARGET_RPS:-}" \
   --env MARKETPLACE_TEST_DURATION="${MARKETPLACE_TEST_DURATION:-5m}" \
-  /scripts/catalog.js
+  --env MARKETPLACE_LOAD_USERS \
+  "/scripts/$SCRIPT"

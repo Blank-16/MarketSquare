@@ -6,6 +6,7 @@ import {
   runCatalogSearch,
   runProductDetail,
   runSellerDiscovery,
+  runSuggest,
 } from "./workloads/catalog.js";
 
 const environment = loadEnvironment();
@@ -22,6 +23,10 @@ export function catalogSearch(dataset) {
 
 export function productDetail(dataset) {
   runProductDetail(dataset, environment.baseUrl);
+}
+
+export function suggest(dataset) {
+  runSuggest(dataset, environment.baseUrl);
 }
 
 export function sellerDiscovery(dataset) {

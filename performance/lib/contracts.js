@@ -20,6 +20,33 @@ export function isProduct(value) {
   );
 }
 
+export function isSuggestionList(value) {
+  return (
+    Array.isArray(value) &&
+    value.length <= 10 &&
+    value.every(
+      (suggestion) =>
+        isIdentifier(suggestion?.id) &&
+        isNonEmptyString(suggestion?.title) &&
+        typeof suggestion?.price === "number",
+    )
+  );
+}
+
+export function isCart(value) {
+  return (
+    Array.isArray(value?.items) &&
+    typeof value?.subtotal === "number" &&
+    typeof value?.total === "number" &&
+    value.items.every(
+      (line) =>
+        isIdentifier(line?.productId) &&
+        typeof line?.quantity === "number" &&
+        line.quantity > 0,
+    )
+  );
+}
+
 export function isProductPage(value) {
   return isPage(value) && value.content.every(isProduct);
 }

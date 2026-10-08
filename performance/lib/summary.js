@@ -1,8 +1,12 @@
 import { K6_VERSION } from "../config/environment.js";
 
-const JOURNEYS = ["catalog_search", "product_detail", "seller_discovery"];
+const CATALOG_SUITE = {
+  journeys: ["catalog_search", "suggest", "product_detail", "seller_discovery"],
+  name: "catalog",
+  readOnly: true,
+};
 
-export function buildSummary(data, environment) {
+export function buildSummary(data, environment, suite = CATALOG_SUITE) {
   const passed = thresholdsPassed(data.metrics);
   const report = {
     metadata: {
@@ -11,7 +15,8 @@ export function buildSummary(data, environment) {
       generatedAt: new Date().toISOString(),
       k6Version: K6_VERSION,
       profile: environment.profile,
-      readOnly: true,
+      readOnly: suite.readOnly,
+      suite: suite.name,
       runId: environment.runId,
       targetRequestsPerSecond: environment.targetRps,
       thresholdsPassed: passed,
@@ -21,16 +26,16 @@ export function buildSummary(data, environment) {
 
   return {
     [environment.resultPath]: JSON.stringify(report, null, 2),
-    stdout: formatConsoleSummary(data.metrics, environment, passed),
+    stdout: formatConsoleSummary(data.metrics, environment, passed, suite),
   };
 }
 
-function formatConsoleSummary(metrics, environment, passed) {
+function formatConsoleSummary(metrics, environment, passed, suite) {
   const lines = [
-    `MarketSquare catalog ${environment.profile}: ${passed ? "PASS" : "FAIL"}`,
+    `MarketSquare ${suite.name} ${environment.profile}: ${passed ? "PASS" : "FAIL"}`,
     `Run ${environment.runId} targeted ${environment.targetRps} requests/s against ${environment.deployment}.`,
   ];
-  for (const journey of JOURNEYS) {
+  for (const journey of suite.journeys) {
     const duration =
       metrics[`http_req_duration{journey:${journey}}`]?.values?.["p(95)"];
     const failures =

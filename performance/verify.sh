@@ -15,6 +15,25 @@ inspect_profile() {
     "$K6_IMAGE" inspect "$@" /scripts/catalog.js
 }
 
+inspect_cart() {
+  docker run --rm \
+    --read-only \
+    --cap-drop ALL \
+    --security-opt no-new-privileges:true \
+    --volume "$PERFORMANCE_DIR:/scripts:ro" \
+    --env K6_NO_USAGE_REPORT=true \
+    "$K6_IMAGE" inspect "$@" /scripts/cart.js
+}
+
+expect_cart_rejection() {
+  description=$1
+  shift
+  if inspect_cart "$@" >/dev/null 2>&1; then
+    printf 'Expected configuration rejection: %s\n' "$description" >&2
+    exit 1
+  fi
+}
+
 expect_rejection() {
   description=$1
   shift
@@ -41,5 +60,17 @@ expect_rejection \
 expect_rejection \
   "unencrypted remote target" \
   --env MARKETPLACE_BASE_URL=http://shop.example.com/api/v1
+
+inspect_cart --env MARKETPLACE_LOAD_USERS=a@example.test:secret >/dev/null
+expect_cart_rejection \
+  "cart suite without dedicated test accounts"
+expect_cart_rejection \
+  "cart suite against production" \
+  --env MARKETPLACE_LOAD_USERS=a@example.test:secret \
+  --env MARKETPLACE_DEPLOYMENT=production \
+  --env MARKETPLACE_PRODUCTION_APPROVED=yes
+expect_cart_rejection \
+  "malformed test account list" \
+  --env MARKETPLACE_LOAD_USERS=not-an-account
 
 printf 'Validated smoke, baseline, capacity, and safety configurations with %s.\n' "$K6_IMAGE"

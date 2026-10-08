@@ -1,7 +1,8 @@
 const JOURNEYS = [
-  { exec: "catalogSearch", key: "catalog_search", share: 0.5 },
-  { exec: "productDetail", key: "product_detail", share: 0.35 },
-  { exec: "sellerDiscovery", key: "seller_discovery", share: 0.15 },
+  { exec: "catalogSearch", key: "catalog_search", share: 0.35 },
+  { exec: "suggest", key: "suggest", share: 0.25 },
+  { exec: "productDetail", key: "product_detail", share: 0.3 },
+  { exec: "sellerDiscovery", key: "seller_discovery", share: 0.1 },
 ];
 
 export function createOptions(environment) {
@@ -25,12 +26,19 @@ export function createOptions(environment) {
     thresholds: {
       checks: ["rate>0.999"],
       dropped_iterations: ["count==0"],
+      // A run that sends nothing would otherwise pass every latency and error threshold.
+      "http_reqs{journey:catalog_search}": ["count>0"],
+      "http_reqs{journey:suggest}": ["count>0"],
+      "http_reqs{journey:product_detail}": ["count>0"],
+      "http_reqs{journey:seller_discovery}": ["count>0"],
       "http_req_duration{journey:catalog_search}": ["p(95)<750"],
       "http_req_duration{journey:product_detail}": ["p(95)<750"],
       "http_req_duration{journey:seller_discovery}": ["p(95)<750"],
+      "http_req_duration{journey:suggest}": ["p(95)<300"],
       "http_req_failed{journey:catalog_search}": ["rate<0.001"],
       "http_req_failed{journey:product_detail}": ["rate<0.001"],
       "http_req_failed{journey:seller_discovery}": ["rate<0.001"],
+      "http_req_failed{journey:suggest}": ["rate<0.001"],
     },
     userAgent: "MarketSquare-capacity-test/1.0",
   };
@@ -80,11 +88,13 @@ function createScenario(exec, rate, environment) {
 }
 
 function distributeRate(totalRate) {
-  const searchRate = Math.max(1, Math.floor(totalRate * JOURNEYS[0].share));
-  const detailRate = Math.max(1, Math.floor(totalRate * JOURNEYS[1].share));
-  return {
-    catalog_search: searchRate,
-    product_detail: detailRate,
-    seller_discovery: totalRate - searchRate - detailRate,
-  };
+  const rates = {};
+  let allocated = 0;
+  JOURNEYS.slice(0, -1).forEach((journey) => {
+    rates[journey.key] = Math.max(1, Math.floor(totalRate * journey.share));
+    allocated += rates[journey.key];
+  });
+  const last = JOURNEYS[JOURNEYS.length - 1];
+  rates[last.key] = Math.max(1, totalRate - allocated);
+  return rates;
 }
