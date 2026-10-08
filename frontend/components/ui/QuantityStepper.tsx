@@ -31,14 +31,14 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={label}
-      className={`flex ${height} items-center rounded-full border border-teal-500/20 bg-canvas-2/80 dark:border-slate-700/50 ${disabled ? "opacity-50" : ""}`}
+      className={`flex ${height} items-center rounded-md border border-line bg-surface ${disabled ? "opacity-50" : ""}`}
     >
       <button
         type="button"
         aria-label="Decrease quantity"
         disabled={disabled || current <= min}
         onClick={() => onChange(clampQuantity(current - 1, min, max))}
-        className={`grid h-full ${buttonWidth} place-items-center rounded-l-full hover:bg-brand-50 disabled:opacity-30`}
+        className={`grid h-full ${buttonWidth} place-items-center rounded-l-md hover:bg-brand-50 disabled:opacity-30`}
       >
         <Minus aria-hidden="true" size={15} />
       </button>
@@ -50,7 +50,7 @@ export function QuantityStepper({
         aria-label="Increase quantity"
         disabled={disabled || current >= max}
         onClick={() => onChange(clampQuantity(current + 1, min, max))}
-        className={`grid h-full ${buttonWidth} place-items-center rounded-r-full hover:bg-brand-50 disabled:opacity-30`}
+        className={`grid h-full ${buttonWidth} place-items-center rounded-r-md hover:bg-brand-50 disabled:opacity-30`}
       >
         <Plus aria-hidden="true" size={15} />
       </button>

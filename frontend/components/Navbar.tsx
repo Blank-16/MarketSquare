@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgePercent, Heart, LogOut, Menu, ShoppingBag, Store, UserRound, X } from "lucide-react";
+import { Heart, LogOut, Menu, ShoppingBag, Store, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,10 +20,9 @@ const categoryLinks = [
   { label: "Craft Supplies", slug: "craft-supplies" },
 ] as const;
 
-const iconButtonClass =
-  "grid h-10 w-10 place-items-center rounded-full text-ink-700 hover:bg-brand-50 hover:text-ink-950";
+const iconButtonClass = "grid h-10 w-10 place-items-center rounded-md text-ink-700 hover:text-brand-700";
 const navLinkClass =
-  "rounded-full px-3.5 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-700";
+  "px-3 py-1.5 text-base text-ink-700 underline-offset-8 hover:text-brand-700 hover:underline";
 
 export function Navbar() {
   const router = useRouter();
@@ -59,19 +58,9 @@ export function Navbar() {
 
   return (
     <>
-      <div className="bg-board text-white">
-        <div className="container-shell flex min-h-8 items-center justify-center gap-3 py-1.5 text-center text-xs font-medium sm:justify-between">
-          <p className="flex items-center gap-2">
-            <BadgePercent aria-hidden="true" size={14} className="text-accent-400" />
-            WELCOME10 takes 10% off your first $25+ order
-          </p>
-          <p className="hidden text-slate-300 sm:block">Free standard shipping over $50</p>
-        </div>
-      </div>
-
       <header className="pointer-events-none sticky top-0 z-50 pt-3">
         <div className="container-shell pointer-events-auto">
-          <div className="frost glass-strong rounded-2xl shadow-card">
+          <div className="frost glass-strong rounded-lg">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4 lg:flex-nowrap lg:gap-5">
               <button
                 type="button"
@@ -85,16 +74,10 @@ export function Navbar() {
 
               <Link
                 href="/"
-                className="group flex shrink-0 items-center gap-2.5"
+                className="display-title shrink-0 text-[1.75rem] font-normal"
                 aria-label="MarketSquare home"
               >
-                <span
-                  aria-hidden="true"
-                  className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-base font-semibold text-on-primary shadow-glow transition-transform duration-300 ease-out group-hover:scale-105"
-                >
-                  M
-                </span>
-                <span className="display-title text-xl sm:text-2xl">MarketSquare</span>
+                MarketSquare
               </Link>
 
               <SearchBox />
@@ -104,7 +87,7 @@ export function Navbar() {
                 <Link
                   href={email ? "/account" : "/login"}
                   aria-label={email ? "Account" : "Sign in"}
-                  className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-ink-950"
+                  className="flex h-10 items-center gap-2 rounded-md px-3 text-base text-ink-700 hover:text-brand-700"
                 >
                   <UserRound aria-hidden="true" size={19} />
                   <span className="hidden xl:inline">{email ? "Account" : "Sign in"}</span>
@@ -126,10 +109,10 @@ export function Navbar() {
                 <Link
                   href="/cart"
                   aria-label={`Cart with ${cartCount} items`}
-                  className="relative ml-1 flex h-10 items-center gap-2 rounded-full bg-primary px-3.5 text-on-primary hover:bg-primary-hover hover:shadow-glow sm:px-4"
+                  className="relative ml-1 flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-on-primary hover:bg-primary-hover sm:px-4"
                 >
                   <ShoppingBag aria-hidden="true" size={18} />
-                  <span className="hidden text-sm font-medium sm:inline">Cart</span>
+                  <span className="hidden text-base sm:inline">Cart</span>
                   {cartCount > 0 && (
                     <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1 text-[11px] font-semibold text-on-accent ring-2 ring-surface">
                       {cartCount > 99 ? "99+" : cartCount}
@@ -183,7 +166,7 @@ export function Navbar() {
                     {canManagePlatform && (
                       <Link
                         href="/platform"
-                        className="rounded-full bg-board px-3.5 py-1.5 text-sm font-medium text-white hover:opacity-90"
+                        className="rounded-md bg-board px-3.5 py-1.5 text-base text-white hover:opacity-90"
                       >
                         Platform control
                       </Link>
@@ -196,7 +179,7 @@ export function Navbar() {
           {signOutError && (
             <p
               role="alert"
-              className="glass-strong mt-2 rounded-full px-4 py-2 text-center text-xs font-medium text-danger-500"
+              className="glass-strong mt-2 rounded-md px-4 py-2 text-center text-sm text-danger-500"
             >
               Sign out failed. Please try again.
             </p>

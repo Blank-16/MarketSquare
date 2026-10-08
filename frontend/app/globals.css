@@ -1,6 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource-variable/instrument-sans/index.css";
+@import "@fontsource-variable/jost/wght.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -56,9 +57,9 @@
 
   --glow-a: rgb(68 187 164 / 18%);
   --glow-b: rgb(13 92 99 / 8%);
-  --glow-accent: 0 10px 36px -14px rgb(42 157 143 / 45%);
-  --base-shadow-card: 0 1px 2px rgb(13 92 99 / 4%), 0 14px 34px -20px rgb(13 92 99 / 22%);
-  --base-shadow-float: 0 24px 60px -24px rgb(13 92 99 / 38%);
+  --glow-accent: 0 0 0 3px rgb(68 187 164 / 28%);
+  --base-shadow-card: none;
+  --base-shadow-float: 0 14px 36px -14px rgb(15 37 55 / 28%);
 
   --focus-ring: #0d7a82;
   --selection-bg: #bfe9df;
@@ -119,9 +120,9 @@
 
   --glow-a: rgb(56 189 248 / 12%);
   --glow-b: rgb(129 140 248 / 12%);
-  --glow-accent: 0 10px 40px -14px rgb(56 189 248 / 40%);
-  --base-shadow-card: 0 1px 0 rgb(226 232 240 / 4%) inset, 0 18px 44px -26px rgb(56 189 248 / 24%);
-  --base-shadow-float: 0 28px 70px -28px rgb(129 140 248 / 45%);
+  --glow-accent: 0 0 0 3px rgb(56 189 248 / 30%);
+  --base-shadow-card: none;
+  --base-shadow-float: 0 14px 36px -14px rgb(0 0 0 / 60%);
 
   --focus-ring: #38bdf8;
   --selection-bg: #1e3a5f;
@@ -181,8 +182,13 @@
   --shadow-card: var(--base-shadow-card);
   --shadow-float: var(--base-shadow-float);
   --shadow-glow: var(--glow-accent);
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Jost Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Jost Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
 }
 
 @layer base {
@@ -221,25 +227,17 @@
 
 html {
   scroll-behavior: smooth;
+  font-size: 106.25%;
 }
 
 body {
   margin: 0;
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
   background-color: var(--color-canvas);
   color: var(--color-ink-950);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-}
-
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(52rem 30rem at 8% -6%, var(--glow-a), transparent 70%),
-    radial-gradient(44rem 26rem at 100% 0%, var(--glow-b), transparent 72%);
-  content: "";
-  pointer-events: none;
 }
 
 button,
@@ -306,17 +304,29 @@ textarea:focus-visible {
 }
 
 .surface-card {
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
 }
 
 .display-title {
   font-family: var(--font-display);
-  font-stretch: 100%;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  font-weight: 300;
+  letter-spacing: -0.03em;
   line-height: 1.04;
+}
+
+.serif {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: 0;
+}
+
+.prose-serif {
+  max-width: 62ch;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  line-height: 1.7;
 }
 
 .paper-grid {
@@ -327,73 +337,35 @@ textarea:focus-visible {
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--color-brand-700);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background: var(--color-accent-400);
-  box-shadow: 0 0 10px var(--color-accent-400);
-  content: "";
+  color: var(--color-ink-500);
+  font-size: 0.9375rem;
+  font-weight: 400;
 }
 
 .price-tag {
   display: inline-flex;
   align-items: baseline;
   gap: 0.3rem;
-  padding: 0.3rem 0.8rem;
-  border: 1px solid var(--glass-border);
-  border-radius: 9999px;
-  background: var(--glass-bg-strong);
   color: var(--color-ink-950);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
   line-height: 1.1;
 }
 
 .tag-card {
-  border: 1px solid var(--glass-border);
-  border-radius: 1rem;
-  background: var(--glass-bg);
-  transition:
-    transform 300ms ease-out,
-    border-color 300ms ease-out,
-    box-shadow 300ms ease-out;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  transition: border-color 250ms ease-out;
 }
 
 .tag-card:hover,
 .tag-card:focus-within {
-  border-color: color-mix(in srgb, var(--color-accent-400) 45%, transparent);
-  box-shadow: var(--shadow-card);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-brand-500) 55%, transparent);
 }
 
 .board {
-  background:
-    radial-gradient(40rem 22rem at 100% 0%, rgb(68 187 164 / 22%), transparent 70%),
-    linear-gradient(135deg, var(--color-board), color-mix(in srgb, var(--color-board) 70%, #0d5c63));
-}
-
-:root[data-theme="dark"] .board {
-  background:
-    radial-gradient(40rem 22rem at 100% 0%, rgb(129 140 248 / 22%), transparent 70%),
-    linear-gradient(135deg, var(--color-board), #0f1630);
-}
-
-.hero-backdrop {
-  background:
-    radial-gradient(46rem 28rem at 12% 0%, var(--hero-from), transparent 70%),
-    radial-gradient(40rem 26rem at 95% 30%, var(--hero-to), transparent 70%);
+  background: var(--color-board);
 }
 
 @keyframes line-rise {

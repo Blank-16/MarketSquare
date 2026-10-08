@@ -37,7 +37,7 @@ export function ThemeToggle() {
       aria-checked={isDark}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={toggle}
-      className="group relative h-9 w-[4.25rem] shrink-0 rounded-full border border-teal-500/15 bg-canvas-2/80 p-0.5 hover:border-brand-500/40 hover:shadow-glow dark:border-slate-700/40"
+      className="group relative h-9 w-[4.25rem] shrink-0 rounded-full border border-teal-500/15 bg-canvas-2/80 p-0.5 hover:border-brand-500/60 dark:border-slate-700/40"
     >
       <Sun
         aria-hidden="true"
@@ -51,7 +51,7 @@ export function ThemeToggle() {
       />
       <span
         aria-hidden="true"
-        className="relative grid h-8 w-8 translate-x-0 place-items-center rounded-full bg-primary text-on-primary shadow-glow transition-transform duration-300 ease-out group-hover:scale-105 dark:translate-x-8"
+        className="relative grid h-8 w-8 translate-x-0 place-items-center rounded-full bg-primary text-on-primary transition-transform duration-300 ease-out group-hover:scale-105 dark:translate-x-8"
       >
         <Sun
           size={15}

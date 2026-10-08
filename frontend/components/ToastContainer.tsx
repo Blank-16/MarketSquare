@@ -70,15 +70,13 @@ function ToastNotification({ toast }: { toast: ToastItem }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={`${leaving ? "toast-leave" : "toast-enter"} frost glass-strong pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-2xl border p-4 pl-5 text-ink-950 shadow-card ${tone.border}`}
+      className={`${leaving ? "toast-leave" : "toast-enter"} frost glass-strong pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-lg border p-4 pl-5 text-ink-950 ${tone.border}`}
     >
       <span aria-hidden="true" className={`absolute inset-y-3 left-0 w-0.5 rounded-full ${tone.accent}`} />
       {tone.icon}
       <div className="min-w-0 flex-1">
-        {toast.title && (
-          <p className="mb-0.5 text-sm leading-tight font-semibold tracking-tight">{toast.title}</p>
-        )}
-        <p className="text-xs leading-relaxed break-words text-ink-700">{toast.message}</p>
+        {toast.title && <p className="mb-0.5 text-base leading-tight font-medium">{toast.title}</p>}
+        <p className="serif text-[0.9375rem] leading-snug break-words text-ink-700">{toast.message}</p>
       </div>
       <button
         type="button"

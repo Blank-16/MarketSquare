@@ -5,19 +5,18 @@ export type ButtonVariant = "primary" | "ghost" | "board";
 export type ButtonSize = "sm" | "md";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap disabled:cursor-not-allowed";
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-primary text-on-primary hover:bg-primary-hover hover:shadow-glow disabled:bg-slate-200 disabled:text-ink-500 disabled:shadow-none",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:bg-slate-200 disabled:text-ink-500",
   ghost:
     "border border-teal-500/20 text-ink-700 hover:border-brand-500/50 hover:text-ink-950 disabled:opacity-40 dark:border-slate-700/50",
   board: "bg-board text-white hover:opacity-90 disabled:opacity-40",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-10 px-5 text-sm",
-  md: "h-12 px-7 text-sm",
+  sm: "h-10 px-5 text-[0.9375rem]",
+  md: "h-12 px-7 text-base",
 };
 
 export function buttonStyles(
