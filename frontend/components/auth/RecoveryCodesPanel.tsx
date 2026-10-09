@@ -93,7 +93,7 @@ export function RecoveryCodesPanel({ codes, onContinue }: RecoveryCodesPanelProp
         type="button"
         disabled={!confirmed}
         onClick={onContinue}
-        className="mt-5 h-12 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
+        className="mt-5 h-12 rounded-md bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
       >
         Continue to privileged controls
       </button>

@@ -28,7 +28,7 @@ export default function AdminPage() {
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">Administrator access required</h1>
         <Link
           href="/login?next=/admin"
-          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
+          className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Sign in
         </Link>

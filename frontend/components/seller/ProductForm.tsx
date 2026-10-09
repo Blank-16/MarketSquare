@@ -319,7 +319,7 @@ export function ProductForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-60"
+          className="rounded-md bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-60"
         >
           {pending ? "Saving" : submitLabel}
         </button>

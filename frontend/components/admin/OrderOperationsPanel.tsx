@@ -87,7 +87,7 @@ export function OrderOperationsPanel() {
                     type="button"
                     disabled={!tracking[order.id]?.trim() || action.isPending}
                     onClick={() => action.mutate({ id: order.id, operation: "ship" })}
-                    className="flex items-center gap-1 rounded-full bg-primary px-3 py-2 font-semibold text-on-primary disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-md bg-primary px-3 py-2 font-semibold text-on-primary disabled:opacity-50"
                   >
                     <Truck aria-hidden="true" size={15} /> Ship
                   </button>

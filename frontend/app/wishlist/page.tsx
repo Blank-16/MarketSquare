@@ -28,7 +28,7 @@ export default function WishlistPage() {
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to save favorites</h1>
         <Link
           href="/login?next=/wishlist"
-          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
+          className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Sign in
         </Link>
@@ -49,7 +49,7 @@ export default function WishlistPage() {
   return (
     <main className="container-shell py-8">
       <div className="mb-6">
-        <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Saved for later</p>
+        <p className="text-xs font-semibold text-brand-600">Saved for later</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Your wishlist</h1>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

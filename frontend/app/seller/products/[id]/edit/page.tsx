@@ -28,7 +28,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="container-shell max-w-5xl py-8">
       <div className="mb-6">
-        <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Seller Center</p>
+        <p className="text-xs font-semibold text-brand-600">Seller Center</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Edit listing</h1>
       </div>
       {product.isLoading || categories.isLoading ? (

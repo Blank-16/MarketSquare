@@ -48,7 +48,7 @@ export default function OrdersPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Sign in to view orders</h1>
         <Link
           href="/login?next=/orders"
-          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
+          className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Sign in
         </Link>
@@ -65,7 +65,7 @@ export default function OrdersPage() {
     <main className="container-shell py-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Your account</p>
+          <p className="text-xs font-semibold text-brand-600">Your account</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Orders & returns</h1>
         </div>
         <label className="text-sm font-semibold">
@@ -88,7 +88,7 @@ export default function OrdersPage() {
           <button
             type="button"
             onClick={() => void orders.refetch()}
-            className="mt-4 rounded-full bg-primary px-5 py-2 font-semibold text-on-primary"
+            className="mt-4 rounded-md bg-primary px-5 py-2 font-semibold text-on-primary"
           >
             Try again
           </button>

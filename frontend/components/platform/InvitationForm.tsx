@@ -98,7 +98,7 @@ export function InvitationForm() {
         <button
           type="submit"
           disabled={inviteMutation.isPending || !email.trim() || !reason.trim()}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
+          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           <MailPlus aria-hidden="true" size={17} />
           {inviteMutation.isPending ? "Issuing invitation" : "Issue secure invitation"}
@@ -136,7 +136,7 @@ export function InvitationForm() {
           <button
             type="button"
             onClick={() => void copyActivationLink()}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-board px-4 py-2 text-xs font-semibold tracking-tight text-white"
+            className="mt-3 inline-flex items-center gap-2 rounded-md bg-board px-4 py-2 text-xs font-semibold tracking-tight text-white"
           >
             <Copy aria-hidden="true" size={14} /> Copy complete link
           </button>

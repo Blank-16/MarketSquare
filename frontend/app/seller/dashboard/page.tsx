@@ -99,7 +99,7 @@ export default function SellerDashboardPage() {
         <h1 className="text-2xl font-semibold tracking-tight">A seller account is required</h1>
         <Link
           href="/register"
-          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
+          className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 font-semibold text-on-primary"
         >
           Create seller account
         </Link>
@@ -128,7 +128,7 @@ export default function SellerDashboardPage() {
     <main className="container-shell py-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Seller Center</p>
+          <p className="text-xs font-semibold text-brand-600">Seller Center</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{seller.data.storeName}</h1>
           <p className="mt-1 text-sm text-ink-500">
             Store status:{" "}
@@ -141,7 +141,7 @@ export default function SellerDashboardPage() {
         </div>
         <Link
           href="/seller/products/new"
-          className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold tracking-tight text-on-primary"
+          className="flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold tracking-tight text-on-primary"
         >
           <Plus aria-hidden="true" size={18} /> New listing
         </Link>

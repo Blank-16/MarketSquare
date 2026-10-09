@@ -143,7 +143,7 @@ export function PromotionManagementPanel() {
           <button
             type="submit"
             disabled={create.isPending}
-            className="self-end rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary disabled:opacity-50"
+            className="self-end rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary disabled:opacity-50"
           >
             {create.isPending ? "Creating" : "Create promotion"}
           </button>

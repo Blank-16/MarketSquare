@@ -11,7 +11,7 @@ export default function CheckoutCancelPage() {
       </p>
       <Link
         href="/cart"
-        className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 font-semibold text-on-primary"
+        className="mt-6 inline-flex rounded-md bg-primary px-6 py-3 font-semibold text-on-primary"
       >
         Return to cart
       </Link>

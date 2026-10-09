@@ -64,7 +64,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           type="button"
           disabled={enrollment.isPending}
           onClick={() => enrollment.mutate()}
-          className="mt-7 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-60"
+          className="mt-7 inline-flex h-12 w-fit items-center gap-2 rounded-md bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-60"
         >
           {enrollment.isPending ? (
             <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
@@ -97,7 +97,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           />
         </div>
         <div>
-          <p className="text-xs font-semibold tracking-wider text-ink-500 uppercase">Manual setup key</p>
+          <p className="text-xs font-semibold text-ink-500">Manual setup key</p>
           <code
             aria-label="Authenticator setup key"
             className="mt-2 block break-all rounded-xl bg-board p-3 text-sm font-semibold tracking-[0.12em] text-white"
@@ -138,7 +138,7 @@ export function MfaEnrollment({ onComplete }: MfaEnrollmentProps) {
           <button
             type="submit"
             disabled={code.length !== 6 || verification.isPending}
-            className="h-12 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="h-12 rounded-md bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             {verification.isPending ? "Verifying" : "Verify and enable"}
           </button>

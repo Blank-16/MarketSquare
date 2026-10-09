@@ -46,7 +46,7 @@ export default function StoresPage() {
             <button
               type="button"
               onClick={() => void stores.refetch()}
-              className="mt-4 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold tracking-tight text-on-primary"
+              className="mt-4 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold tracking-tight text-on-primary"
             >
               Try again
             </button>

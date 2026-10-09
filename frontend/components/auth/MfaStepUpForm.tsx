@@ -84,7 +84,7 @@ export function MfaStepUpForm() {
           <button
             type="submit"
             disabled={!isComplete || verification.isPending}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary px-6 font-semibold tracking-tight text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <KeyRound aria-hidden="true" size={17} />
             {verification.isPending ? "Checking" : "Unlock controls"}

@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  CreditCard,
-  MapPin,
-  PackageCheck,
-  Plus,
-} from "lucide-react";
+import { Check, CheckCircle2, CreditCard, Plus } from "lucide-react";
 import Link from "next/link";
 import { AddressForm } from "@/components/account/AddressForm";
 import { addressService } from "@/services/addressService";
@@ -38,17 +29,11 @@ const STANDARD_SHIPPING_FEE = 5.99;
 const EXPRESS_SHIPPING_FEE = 14.99;
 const FREE_SHIPPING_THRESHOLD = 50;
 
-const steps = [
-  { label: "Delivery", icon: MapPin },
-  { label: "Shipping", icon: PackageCheck },
-  { label: "Review", icon: CreditCard },
-] as const;
+const steps = [{ label: "Delivery" }, { label: "Shipping" }, { label: "Review" }] as const;
 
 const optionClass = (selected: boolean) =>
-  `flex cursor-pointer gap-3 rounded-2xl border p-4 ${
-    selected
-      ? "border-brand-500 bg-brand-50 shadow-glow"
-      : "border-teal-500/15 bg-canvas-2/50 hover:border-brand-500/40 dark:border-slate-700/40"
+  `flex cursor-pointer gap-3 rounded-md border p-4 ${
+    selected ? "border-brand-500 bg-brand-50 " : "border-line bg-canvas-2/50 hover:border-brand-500/40"
   }`;
 
 function CenteredMessage({
@@ -71,40 +56,31 @@ function CenteredMessage({
 
 function Progress({ current, onSelect }: { current: number; onSelect: (index: number) => void }) {
   return (
-    <ol aria-label="Checkout progress" className="mb-8 flex items-center">
-      {steps.map(({ label, icon: Icon }, index) => {
+    <ol
+      aria-label="Checkout progress"
+      className="mb-8 flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line pb-4"
+    >
+      {steps.map(({ label }, index) => {
         const done = index < current;
         const active = index === current;
         return (
-          <li key={label} className="flex flex-1 items-center last:flex-none">
+          <li key={label}>
             <button
               type="button"
               disabled={!done}
               onClick={() => onSelect(index)}
               aria-current={active ? "step" : undefined}
-              className="group flex items-center gap-3 disabled:cursor-default"
+              className={`flex items-center gap-2 text-lg disabled:cursor-default ${
+                active
+                  ? "font-medium text-ink-950 underline decoration-brand-500 decoration-2 underline-offset-[10px]"
+                  : done
+                    ? "text-ink-700 hover:underline"
+                    : "text-ink-500"
+              }`}
             >
-              <span
-                className={`grid h-9 w-9 place-items-center rounded-full border text-sm font-semibold ${
-                  done
-                    ? "border-transparent bg-primary text-on-primary"
-                    : active
-                      ? "border-brand-500 bg-brand-50 text-brand-700 shadow-glow"
-                      : "border-teal-500/20 text-ink-500 dark:border-slate-700/50"
-                }`}
-              >
-                {done ? <Check aria-hidden="true" size={16} /> : <Icon aria-hidden="true" size={16} />}
-              </span>
-              <span className={`hidden text-sm sm:block ${active ? "font-semibold" : "text-ink-500"}`}>
-                {label}
-              </span>
+              {done && <Check aria-hidden="true" size={16} className="text-brand-700" />}
+              {label}
             </button>
-            {index < steps.length - 1 && (
-              <span
-                aria-hidden="true"
-                className={`mx-3 h-px flex-1 ${done ? "bg-primary" : "bg-teal-500/15 dark:bg-slate-700/50"}`}
-              />
-            )}
           </li>
         );
       })}
@@ -214,15 +190,14 @@ export default function CheckoutPage() {
   return (
     <main className="container-shell py-8 sm:py-12">
       <div className="mb-8">
-        <p className="eyebrow">Secure checkout</p>
-        <h1 className="display-title mt-2 text-3xl sm:text-4xl">Delivery and payment</h1>
+        <h1 className="display-title text-4xl sm:text-5xl">Delivery and payment</h1>
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <Progress current={step} onSelect={setStep} />
 
           {step === 0 && (
-            <section className="surface-card rounded-3xl p-6 sm:p-8" aria-labelledby="step-delivery">
+            <section className="border-t border-line pt-8" aria-labelledby="step-delivery">
               <h2 id="step-delivery" className="text-lg font-semibold tracking-tight">
                 Delivery address
               </h2>
@@ -246,11 +221,7 @@ export default function CheckoutPage() {
                       <span className="font-semibold">
                         {address.label}, {address.fullName}
                       </span>
-                      {address.defaultAddress && (
-                        <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-brand-700 uppercase">
-                          Default
-                        </span>
-                      )}
+                      {address.defaultAddress && <span className="ml-2 text-sm text-ink-500">Default</span>}
                       <span className="mt-1 block leading-6 text-ink-700">
                         {address.lineOne}
                         {address.lineTwo ? `, ${address.lineTwo}` : ""}
@@ -289,14 +260,14 @@ export default function CheckoutPage() {
               )}
               <div className="mt-8 flex justify-end">
                 <Button disabled={!selectedAddressId} onClick={() => setStep(1)}>
-                  Continue to shipping <ArrowRight aria-hidden="true" size={16} />
+                  Continue to shipping
                 </Button>
               </div>
             </section>
           )}
 
           {step === 1 && (
-            <section className="surface-card rounded-3xl p-6 sm:p-8" aria-labelledby="step-shipping">
+            <section className="border-t border-line pt-8" aria-labelledby="step-shipping">
               <h2 id="step-shipping" className="text-lg font-semibold tracking-tight">
                 Shipping method
               </h2>
@@ -335,26 +306,23 @@ export default function CheckoutPage() {
               </div>
               <div className="mt-8 flex justify-between gap-3">
                 <Button variant="ghost" onClick={() => setStep(0)}>
-                  <ArrowLeft aria-hidden="true" size={16} /> Back
+                  {" "}
+                  Back
                 </Button>
-                <Button onClick={() => setStep(2)}>
-                  Review order <ArrowRight aria-hidden="true" size={16} />
-                </Button>
+                <Button onClick={() => setStep(2)}>Review order</Button>
               </div>
             </section>
           )}
 
           {step === 2 && (
-            <section className="surface-card rounded-3xl p-6 sm:p-8" aria-labelledby="step-review">
+            <section className="border-t border-line pt-8" aria-labelledby="step-review">
               <h2 id="step-review" className="text-lg font-semibold tracking-tight">
                 Review and pay
               </h2>
-              <dl className="mt-6 divide-y divide-teal-500/10 text-sm dark:divide-slate-700/30">
+              <dl className="mt-6 divide-y divide-line text-sm">
                 <div className="flex items-start justify-between gap-4 pb-4">
                   <div>
-                    <dt className="text-xs font-semibold tracking-wider text-ink-500 uppercase">
-                      Deliver to
-                    </dt>
+                    <dt className="text-sm text-ink-500">Deliver to</dt>
                     <dd className="mt-1 leading-6">
                       {selectedAddress ? (
                         <>
@@ -374,14 +342,14 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setStep(0)}
-                    className="text-xs font-medium text-brand-700 hover:underline"
+                    className="text-sm font-medium text-brand-700 hover:underline"
                   >
                     Change
                   </button>
                 </div>
                 <div className="flex items-start justify-between gap-4 pt-4">
                   <div>
-                    <dt className="text-xs font-semibold tracking-wider text-ink-500 uppercase">Shipping</dt>
+                    <dt className="text-sm text-ink-500">Shipping</dt>
                     <dd className="mt-1">
                       {shippingMethod === "EXPRESS"
                         ? "Express, 1-2 business days"
@@ -391,7 +359,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="text-xs font-medium text-brand-700 hover:underline"
+                    className="text-sm font-medium text-brand-700 hover:underline"
                   >
                     Change
                   </button>
@@ -406,14 +374,15 @@ export default function CheckoutPage() {
               )}
               <div className="mt-8 flex justify-between gap-3">
                 <Button variant="ghost" onClick={() => setStep(1)}>
-                  <ArrowLeft aria-hidden="true" size={16} /> Back
+                  {" "}
+                  Back
                 </Button>
                 <Button disabled={!selectedAddressId || checkout.isPending} onClick={() => checkout.mutate()}>
                   <CreditCard aria-hidden="true" size={17} />
                   {checkout.isPending ? "Opening Stripe" : "Continue to payment"}
                 </Button>
               </div>
-              <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-ink-500">
+              <p className="mt-5 flex items-start gap-2 text-sm leading-5 text-ink-500">
                 <CheckCircle2 aria-hidden="true" className="mt-0.5 shrink-0 text-success-500" size={14} />
                 You will review and pay on the secure, test-mode Stripe hosted checkout.
               </p>
@@ -421,9 +390,9 @@ export default function CheckoutPage() {
           )}
         </div>
 
-        <aside className="surface-card rounded-3xl p-6 lg:sticky lg:top-40" aria-label="Order summary">
+        <aside className="rounded-lg bg-canvas-2 p-6 lg:sticky lg:top-40" aria-label="Order summary">
           <h2 className="text-lg font-semibold tracking-tight">Order summary</h2>
-          <ul className="mt-4 max-h-56 space-y-3 overflow-auto border-b border-teal-500/10 pb-4 text-sm dark:border-slate-700/30">
+          <ul className="mt-4 max-h-56 space-y-3 overflow-auto border-b border-line pb-4 text-sm">
             {cart.data.items.map((line) => (
               <li key={line.variantId ?? line.productId} className="flex justify-between gap-3">
                 <span className="line-clamp-2">
@@ -450,7 +419,7 @@ export default function CheckoutPage() {
               <dt className="text-ink-700">Shipping</dt>
               <dd className="tabular-nums">{shippingFee ? formatMoney(shippingFee) : "Free"}</dd>
             </div>
-            <div className="flex justify-between border-t border-teal-500/10 pt-4 text-lg font-semibold tracking-tight dark:border-slate-700/30">
+            <div className="flex justify-between border-t border-line pt-4 text-lg font-semibold tracking-tight">
               <dt>Total</dt>
               <dd className="tabular-nums">{formatMoney(cart.data.total + shippingFee)}</dd>
             </div>

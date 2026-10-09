@@ -188,7 +188,7 @@ export default function HelpPage() {
               </p>
               <Link
                 href="/login?next=/help#contact"
-                className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary"
+                className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary"
               >
                 Sign in
               </Link>
@@ -265,7 +265,7 @@ export default function HelpPage() {
                 <button
                   type="submit"
                   disabled={createTicket.isPending}
-                  className="rounded-full bg-primary px-5 py-3 text-sm font-semibold tracking-tight text-on-primary disabled:opacity-60 sm:col-span-2"
+                  className="rounded-md bg-primary px-5 py-3 text-sm font-semibold tracking-tight text-on-primary disabled:opacity-60 sm:col-span-2"
                 >
                   {createTicket.isPending ? "Creating case" : "Create support case"}
                 </button>
@@ -279,7 +279,7 @@ export default function HelpPage() {
                       <article key={ticket.id} className="py-5 first:pt-0 last:pb-0">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="text-[10px] font-semibold tracking-wider text-ink-500 uppercase">
+                            <p className="text-[10px] font-semibold text-ink-500">
                               {ticket.category}, #{ticket.id.slice(0, 8).toUpperCase()}
                             </p>
                             <h4 className="mt-1 font-semibold tracking-tight">{ticket.subject}</h4>
@@ -293,9 +293,7 @@ export default function HelpPage() {
                         <p className="mt-3 text-sm leading-6 text-ink-500">{ticket.message}</p>
                         {ticket.adminResponse && (
                           <div className="mt-4 rounded-xl bg-brand-50 p-4 text-sm leading-6">
-                            <p className="text-[10px] font-semibold tracking-wider text-brand-700 uppercase">
-                              Support reply
-                            </p>
+                            <p className="text-[10px] font-semibold text-brand-700">Support reply</p>
                             <p className="mt-1">{ticket.adminResponse}</p>
                           </div>
                         )}

@@ -53,7 +53,7 @@ export function SupportOperationsPanel() {
             className="grid gap-4 py-5 first:pt-0 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]"
           >
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-wider uppercase">
+              <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
                 <span className="text-brand-700">{ticket.category}</span>
                 <span className="text-ink-500">#{ticket.id.slice(0, 8)}</span>
                 <span className="rounded-full bg-slate-100 px-2 py-1 text-ink-700">
@@ -124,7 +124,7 @@ function ReplyButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-full px-3 py-2 text-xs font-semibold disabled:opacity-40 ${primary ? "bg-primary text-on-primary" : "border border-line"}`}
+      className={`rounded-md px-3 py-2 text-xs font-semibold disabled:opacity-40 ${primary ? "bg-primary text-on-primary" : "border border-line"}`}
     >
       {label}
     </button>

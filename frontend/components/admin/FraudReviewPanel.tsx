@@ -56,7 +56,7 @@ export function FraudReviewPanel() {
     <section className="surface-card mt-6 overflow-hidden rounded-xl" aria-labelledby="fraud-review-title">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-5">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-700 uppercase">
+          <p className="flex items-center gap-2 text-xs font-semibold text-amber-700">
             <ShieldAlert aria-hidden="true" size={16} /> Payment protection
           </p>
           <h2 id="fraud-review-title" className="mt-1 text-xl font-semibold tracking-tight">
@@ -116,9 +116,7 @@ export function FraudReviewPanel() {
       </div>
       {(refundRetries.data?.content.length ?? 0) > 0 && (
         <div className="border-t border-line">
-          <p className="bg-red-50 px-5 py-3 text-xs font-semibold tracking-wider text-danger-500 uppercase">
-            Provider retry required
-          </p>
+          <p className="bg-red-50 px-5 py-3 text-xs font-semibold text-danger-500">Provider retry required</p>
           <div className="divide-y divide-line">
             {refundRetries.data?.content.map((review) => (
               <FraudRefundRetryCard

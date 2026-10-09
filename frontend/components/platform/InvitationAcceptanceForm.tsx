@@ -73,7 +73,7 @@ export function InvitationAcceptanceForm() {
         </p>
         <Link
           href="/login?next=/admin"
-          className="mt-7 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover"
+          className="mt-7 inline-flex rounded-md bg-primary px-6 py-3 text-sm font-semibold tracking-tight text-on-primary hover:bg-primary-hover"
         >
           Continue to secure sign in
         </Link>

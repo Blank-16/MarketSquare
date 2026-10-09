@@ -52,7 +52,7 @@ export default function RegisterPage() {
               ).map(({ value, title, body, icon: Icon }) => (
                 <label
                   key={value}
-                  className={`cursor-pointer rounded-2xl border p-4 ${role === value ? "border-brand-500 bg-brand-50 shadow-glow" : "border-teal-500/15 hover:border-brand-500/40 dark:border-slate-700/40"}`}
+                  className={`cursor-pointer rounded-2xl border p-4 ${role === value ? "border-brand-500 bg-brand-50" : "border-teal-500/15 hover:border-brand-500/40 dark:border-slate-700/40"}`}
                 >
                   <input
                     type="radio"

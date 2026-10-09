@@ -90,7 +90,7 @@ export function AdministratorDirectory() {
       {administrators.data && administrators.data.content.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-slate-50 text-[11px] tracking-wider text-ink-500 uppercase">
+            <thead className="bg-slate-50 text-[11px] text-ink-500">
               <tr>
                 <th className="px-5 py-3">Account</th>
                 <th className="px-5 py-3">Role</th>
@@ -183,7 +183,7 @@ export function AdministratorDirectory() {
               <button
                 type="submit"
                 disabled={lifecycleMutation.isPending || !reason.trim()}
-                className="rounded-full bg-board px-5 py-2.5 text-xs font-semibold tracking-tight text-white disabled:opacity-50"
+                className="rounded-md bg-board px-5 py-2.5 text-xs font-semibold tracking-tight text-white disabled:opacity-50"
               >
                 {lifecycleMutation.isPending
                   ? "Applying"

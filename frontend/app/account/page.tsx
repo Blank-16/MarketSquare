@@ -124,7 +124,7 @@ export default function AccountPage() {
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to manage your account</h1>
         <Link
           href="/login?next=/account"
-          className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 font-semibold tracking-tight text-on-primary"
+          className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 font-semibold tracking-tight text-on-primary"
         >
           Sign in
         </Link>
@@ -180,13 +180,13 @@ export default function AccountPage() {
         <section className="surface-card rounded-3xl p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-brand-700 uppercase">Address book</p>
+              <p className="text-xs font-semibold text-brand-700">Address book</p>
               <h2 className="display-title mt-1 text-3xl">Saved delivery addresses</h2>
             </div>
             <button
               type="button"
               onClick={() => setAddressMode((mode) => (mode === "create" ? "closed" : "create"))}
-              className="flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold tracking-tight text-on-primary"
+              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold tracking-tight text-on-primary"
             >
               <Plus aria-hidden="true" size={16} /> Add address
             </button>

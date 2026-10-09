@@ -144,16 +144,15 @@ export default function CartPage() {
       </p>
       <div className="mb-8 flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Shopping bag</p>
-          <h1 className="display-title mt-2 text-3xl sm:text-4xl">Your cart</h1>
+          <h1 className="display-title text-4xl sm:text-5xl">Your cart</h1>
         </div>
         <p className="text-sm text-ink-500 tabular-nums">
           {itemCount} {itemCount === 1 ? "item" : "items"}
         </p>
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="surface-card rounded-3xl px-4 sm:px-6" aria-label="Cart items">
-          <ul className="divide-y divide-teal-500/10 dark:divide-slate-700/30">
+        <section className="border-t border-line" aria-label="Cart items">
+          <ul className="divide-y divide-line">
             {cart.data.items.map((line) => {
               const lineId = cartLineId(line);
               const warning = lineWarnings[lineId];
@@ -165,7 +164,7 @@ export default function CartPage() {
                 >
                   <Link
                     href={`/products/${line.productId}`}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-teal-500/10 bg-canvas-2 dark:border-slate-700/30"
+                    className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-canvas-2"
                   >
                     <Image
                       src={line.imageUrl ?? "/placeholder-product.webp"}
@@ -184,7 +183,7 @@ export default function CartPage() {
                         >
                           {line.title}
                         </Link>
-                        <p className="mt-1 text-xs text-ink-500">
+                        <p className="mt-1 text-sm text-ink-500">
                           {line.variantName}
                           {line.sku ? `, SKU ${line.sku}` : ""}
                         </p>
@@ -194,7 +193,7 @@ export default function CartPage() {
                       </p>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-success-500">
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-success-500">
                         <ShieldCheck aria-hidden="true" size={13} /> In stock, eligible for marketplace
                         protection
                       </p>
@@ -216,16 +215,16 @@ export default function CartPage() {
                         type="button"
                         onClick={() => remove.mutate(lineId)}
                         disabled={remove.isPending}
-                        className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink-500 hover:bg-red-50 hover:text-danger-500 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-ink-500 hover:bg-red-50 hover:text-danger-500 disabled:opacity-50"
                       >
                         <Trash2 aria-hidden="true" size={15} /> Remove
                       </button>
                     </div>
-                    {!warning && notice && <p className="mt-3 text-xs text-ink-500">{notice.message}</p>}
+                    {!warning && notice && <p className="mt-3 text-sm text-ink-500">{notice.message}</p>}
                     {warning && (
                       <p
                         role="alert"
-                        className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700"
+                        className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700"
                       >
                         <AlertTriangle aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
                         {warning}
@@ -238,9 +237,9 @@ export default function CartPage() {
           </ul>
         </section>
 
-        <aside className="surface-card rounded-3xl p-6 lg:sticky lg:top-40">
+        <aside className="rounded-lg bg-canvas-2 p-6 lg:sticky lg:top-40">
           <h2 className="text-lg font-semibold tracking-tight">Price details</h2>
-          <dl className="mt-5 space-y-3 border-b border-teal-500/10 pb-5 text-sm dark:border-slate-700/30">
+          <dl className="mt-5 space-y-3 border-b border-line pb-5 text-sm">
             <div className="flex justify-between">
               <dt className="text-ink-700">Subtotal</dt>
               <dd className="tabular-nums">{formatMoney(cart.data.subtotal)}</dd>
@@ -266,12 +265,12 @@ export default function CartPage() {
               event.preventDefault();
               applyCoupon.mutate();
             }}
-            className="border-t border-teal-500/10 py-5 dark:border-slate-700/30"
+            className="border-t border-line py-5"
           >
             <label htmlFor="coupon" className="flex items-center gap-2 text-sm font-medium">
               <Tag aria-hidden="true" size={15} className="text-brand-500" /> Have a coupon?
             </label>
-            <div className="mt-3 flex h-11 items-center rounded-full border border-teal-500/20 bg-canvas-2/80 pr-1 focus-within:border-brand-500/60 focus-within:shadow-glow dark:border-slate-700/50">
+            <div className="mt-3 flex h-11 items-center rounded-md border border-line bg-canvas-2/80 pr-1 focus-within:border-brand-500/60 focus-within:">
               <Input
                 id="coupon"
                 value={coupon}
@@ -293,7 +292,7 @@ export default function CartPage() {
               <button
                 type="button"
                 onClick={() => removeCoupon.mutate()}
-                className="mt-2 text-xs font-medium text-brand-700 hover:underline"
+                className="mt-2 text-sm font-medium text-brand-700 hover:underline"
               >
                 Remove {cart.data.couponCode}
               </button>
@@ -301,7 +300,7 @@ export default function CartPage() {
             {message && (
               <p
                 role="status"
-                className={`mt-2 text-xs font-medium ${applyCoupon.isError ? "text-danger-500" : "text-success-500"}`}
+                className={`mt-2 text-sm font-medium ${applyCoupon.isError ? "text-danger-500" : "text-success-500"}`}
               >
                 {message}
               </p>
@@ -311,7 +310,7 @@ export default function CartPage() {
           <ButtonLink href="/checkout" className="w-full">
             Proceed to checkout
           </ButtonLink>
-          <div className="mt-5 grid gap-2 text-xs text-ink-500">
+          <div className="mt-5 grid gap-2 text-sm text-ink-500">
             <p className="flex items-center gap-2">
               <ShieldCheck aria-hidden="true" size={15} className="text-success-500" /> Secure Stripe
               test-mode checkout
