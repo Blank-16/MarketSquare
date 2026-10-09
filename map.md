@@ -311,9 +311,21 @@ Load simulation suite ensuring the application satisfies throughput and latency 
 
 ## Design system notes
 
-- Tokens live in `frontend/app/globals.css`: Aquatic Essence (light) and Night Sky (dark, `data-theme="dark"`). Legacy token names (`brand-*`, `ink-*`, `board`, `surface-card`) are remapped, so older screens inherit the palette.
-- `backdrop-filter` is limited to `.frost` (header, toasts, search dropdown). `prefers-reduced-transparency` and `prefers-contrast: more` fall back to solid surfaces.
+- Direction: flat, ledger-like storefront. Jost (display and UI) is paired with Newsreader (product titles and long text). Copy is sentence case with no all-caps labels.
+- The home hero is one sentence with inline product photos that link to collections. Product cards are borderless gallery-label captions (maker, title, price, status text).
+- Palettes are pinned by the brief: Aquatic Essence (light) and Night Sky (dark, `data-theme="dark"`) in `frontend/app/globals.css`. Legacy token names (`brand-*`, `ink-*`, `board`, `surface-card`) are remapped, and Tailwind's `rounded-xl`/`2xl`/`3xl` resolve to 0.5rem.
+- Glass and `backdrop-filter` are limited to `.frost` (header, toasts, search dropdown). `prefers-reduced-transparency` and `prefers-contrast: more` fall back to solid surfaces.
 - Contrast is enforced for both themes by `frontend/lib/contrast.test.ts`.
 - Catalog filters are URL driven (`lib/catalogFilters.ts`); checkout step, address and shipping persist in `sessionStorage` (`hooks/useSessionState.ts`, `lib/checkout.ts`).
-- `CartLine` now carries `stockQuantity` and `maxOrderQuantity` snapshot hints (backend `cart/dto/CartLine.java`); the server still revalidates every mutation.
+- `CartLine` carries `stockQuantity` and `maxOrderQuantity` snapshot hints (backend `cart/dto/CartLine.java`); the server still revalidates every mutation.
 - Theme and viewport e2e: `frontend/e2e/themes.spec.ts` (set `E2E_VISUAL=1` and run once with `--update-snapshots` to create screenshot baselines).
+
+## Performance and capacity artifacts
+
+- `docs/architecture/next-phase-engineering-plan.md`: findings, measurements, target architecture and phases.
+- `performance/` k6 journeys (browse, suggest, detail, sellers); `performance/db/` executable database checks.
+- Migration `V31__catalog_keyword_search_index.sql` adds `products.search_text` (trigger maintained) and a trigram index; `GET /api/v1/products/suggest` serves autocomplete.
+- Migrations V32 (count index) and V33 (`v_payment_order_drift` reconciliation view, see `docs/operations/payment-reconciliation.md`).
+- `performance/cart.js`: authenticated cart-session k6 suite (test accounts only, never production); select with `MARKETPLACE_LOAD_SUITE=cart` in `performance/run.sh`.
+- V34 adds the missing foreign-key and lookup indexes; `performance/db/check_foreign_key_indexes.py` keeps new ones from slipping through. Order, review and support lists now default to newest first.
+- Admin: `PaymentDriftPanel` (frontend) and `GET /api/v1/admin/payments/drift` (backend) show the reconciliation view to staff with the orders-read permission.
