@@ -30,6 +30,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { useWishlist } from "@/hooks/useWishlist";
 import { toast } from "@/hooks/useToast";
 import { LOW_STOCK_THRESHOLD, formatMoney } from "@/lib/commerce";
+import { recordRecentlyViewed } from "@/lib/recentlyViewed";
 import { ApiError } from "@/types/api-error";
 
 const MAX_QUANTITY_CAP = 10;
@@ -73,7 +74,7 @@ function ReviewForm({ productId }: { productId: string }) {
 
   return (
     <form
-      className="rounded-2xl border border-teal-500/10 bg-canvas-2/60 p-5 dark:border-slate-700/30"
+      className="rounded-2xl border border-line bg-canvas-2/60 p-5"
       onSubmit={(event) => {
         event.preventDefault();
         mutation.mutate();
@@ -163,6 +164,11 @@ export function ProductDetail({ id }: { id: string }) {
     if (selectedVariant && !selectedVariantId) setSelectedVariantId(selectedVariant.id);
   }, [selectedVariant, selectedVariantId]);
 
+  const loadedProductId = product.data?.id;
+  useEffect(() => {
+    if (loadedProductId) recordRecentlyViewed(loadedProductId);
+  }, [loadedProductId]);
+
   const averageRating = useMemo(() => {
     const entries = reviews.data?.content ?? [];
     return entries.length ? entries.reduce((sum, review) => sum + review.rating, 0) / entries.length : 0;
@@ -241,11 +247,11 @@ export function ProductDetail({ id }: { id: string }) {
   const reviewCount = reviews.data?.totalElements ?? 0;
   const wishlisted = wishlist.isWishlisted(id);
   const roundButton =
-    "grid h-12 w-12 shrink-0 place-items-center rounded-full border border-teal-500/20 bg-canvas-2/80 text-danger-500 hover:border-danger-500/50 dark:border-slate-700/50";
+    "grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line bg-canvas-2/80 text-danger-500 hover:border-danger-500/50";
 
   return (
     <main className="container-shell py-6 sm:py-10">
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-ink-500">
         <Link href="/" className="hover:text-brand-700">
           Home
         </Link>
@@ -262,7 +268,7 @@ export function ProductDetail({ id }: { id: string }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
         <section aria-label="Product gallery" className="lg:sticky lg:top-36 lg:self-start">
-          <div className="glass relative aspect-square overflow-hidden rounded-3xl shadow-card">
+          <div className="relative aspect-square overflow-hidden rounded-lg bg-canvas-2">
             {images.map((image, index) =>
               visitedImages.has(index) ? (
                 <Image
@@ -286,7 +292,7 @@ export function ProductDetail({ id }: { id: string }) {
                   onClick={() => selectImage(index)}
                   aria-label={`View image ${index + 1}`}
                   aria-current={activeImage === index}
-                  className={`glass relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl hover:border-brand-500/60 ${activeImage === index ? "border-brand-500 ring-2 ring-brand-500/40" : "opacity-70 hover:opacity-100"}`}
+                  className={`relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-sm border border-line bg-canvas-2 hover:border-brand-500/60 ${activeImage === index ? "border-brand-500 ring-2 ring-brand-500/40" : "opacity-70 hover:opacity-100"}`}
                 >
                   <Image src={image} alt="" fill sizes="72px" className="object-contain p-1.5" />
                 </button>
@@ -296,8 +302,8 @@ export function ProductDetail({ id }: { id: string }) {
         </section>
 
         <section aria-label="Purchase options">
-          <p className="eyebrow">{item.brand || item.categoryName}</p>
-          <h1 className="display-title mt-3 text-3xl sm:text-4xl">{item.title}</h1>
+          <p className="text-base text-ink-500">{item.brand || item.categoryName}</p>
+          <h1 className="display-title mt-1 text-4xl sm:text-5xl">{item.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <span className="flex items-center gap-2">
               <Stars value={averageRating} />
@@ -318,19 +324,15 @@ export function ProductDetail({ id }: { id: string }) {
           </div>
 
           <div className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-4xl font-semibold tracking-tight tabular-nums">{formatMoney(price)}</span>
+            <span className="text-3xl font-normal tabular-nums">{formatMoney(price)}</span>
             {compareAtPrice && compareAtPrice > price && (
               <span className="text-lg text-ink-500 line-through tabular-nums">
                 {formatMoney(compareAtPrice)}
               </span>
             )}
-            {discount && (
-              <span className="rounded-full bg-accent-400 px-2.5 py-1 text-xs font-semibold text-on-accent">
-                {discount}% off
-              </span>
-            )}
+            {discount && <span className="text-base text-success-500">{discount}% off</span>}
           </div>
-          <p className="mt-2 text-xs text-ink-500">
+          <p className="mt-2 text-sm text-ink-500">
             Taxes calculated at checkout. Stripe may present supported local currency.
           </p>
 
@@ -350,10 +352,10 @@ export function ProductDetail({ id }: { id: string }) {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
-                      className={`rounded-full border px-4 py-2 text-sm font-medium ${selected ? "border-brand-500 bg-brand-50 text-brand-700 shadow-glow" : "border-teal-500/20 bg-canvas-2/60 text-ink-950 hover:border-brand-500/60 dark:border-slate-700/50"} disabled:cursor-not-allowed disabled:text-ink-500 disabled:line-through disabled:opacity-50 disabled:hover:border-teal-500/20`}
+                      className={`rounded-md border px-4 py-2 text-base ${selected ? "border-brand-500 bg-brand-50 text-brand-700 " : "border-line bg-canvas-2/60 text-ink-950 hover:border-brand-500/60"} disabled:cursor-not-allowed disabled:text-ink-500 disabled:line-through disabled:opacity-50 disabled:hover:border-line`}
                     >
                       {variant.name}
-                      <span className="ml-2 text-xs font-normal text-ink-500 tabular-nums no-underline">
+                      <span className="ml-2 text-sm font-normal text-ink-500 tabular-nums no-underline">
                         {formatMoney(variant.price)}
                       </span>
                     </button>
@@ -361,7 +363,7 @@ export function ProductDetail({ id }: { id: string }) {
                 })}
               </div>
               {attributeEntries.length > 0 && (
-                <p className="mt-3 text-xs text-ink-500">
+                <p className="mt-3 text-sm text-ink-500">
                   {attributeEntries.map(([key, value]) => `${key}: ${value}`).join(", ")}
                 </p>
               )}
@@ -420,7 +422,7 @@ export function ProductDetail({ id }: { id: string }) {
             )}
           </div>
           {inStock && (
-            <p className="mt-3 text-xs text-ink-500">
+            <p className="mt-3 text-sm text-ink-500">
               {quantityToAdd >= maxQuantity
                 ? purchaseLimit !== null && purchaseLimit <= (selectedVariant?.stockQuantity ?? 0)
                   ? `Maximum of ${purchaseLimit} per order for this item.`
@@ -441,32 +443,30 @@ export function ProductDetail({ id }: { id: string }) {
             </p>
           )}
 
-          <ul className="mt-8 grid gap-4 border-t border-teal-500/10 pt-6 sm:grid-cols-2 dark:border-slate-700/30">
+          <ul className="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
             {perks.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
+                <span className="shrink-0 text-ink-500">
                   <Icon aria-hidden="true" size={17} />
                 </span>
                 <div>
                   <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-ink-500">{body}</p>
+                  <p className="text-sm text-ink-500">{body}</p>
                 </div>
               </li>
             ))}
           </ul>
 
-          <div className="glass mt-8 rounded-3xl px-6">
+          <div className="mt-8 border-t border-line">
             <AccordionSection
               id="details"
               title="Description"
               open={openSections.details}
               onToggle={() => toggleSection("details")}
             >
-              <p className="max-w-prose text-sm leading-7 whitespace-pre-line text-ink-700">
-                {item.description}
-              </p>
+              <p className="prose-serif whitespace-pre-line text-ink-700">{item.description}</p>
               {selectedVariant && (
-                <dl className="mt-5 grid max-w-md grid-cols-[120px_1fr] gap-y-2 border-t border-teal-500/10 pt-4 text-sm dark:border-slate-700/30">
+                <dl className="mt-5 grid max-w-md grid-cols-[120px_1fr] gap-y-2 border-t border-line pt-4 text-sm">
                   <dt className="text-ink-500">SKU</dt>
                   <dd>{selectedVariant.sku}</dd>
                   {attributeEntries.map(([key, value]) => (
@@ -489,7 +489,7 @@ export function ProductDetail({ id }: { id: string }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold tracking-wider text-ink-500 uppercase">Sold by</p>
+                    <p className="text-sm text-ink-500">Sold by</p>
                     <Link
                       href={`/stores/${seller.data.id}`}
                       className="mt-1 block font-semibold text-brand-700 hover:underline"
@@ -523,13 +523,13 @@ export function ProductDetail({ id }: { id: string }) {
                 onToggle={() => toggleSection("reviews")}
               >
                 {email && <ReviewForm productId={id} />}
-                <ul className="mt-2 divide-y divide-teal-500/10 dark:divide-slate-700/30">
+                <ul className="mt-2 divide-y divide-line">
                   {reviews.data?.content.map((review) => (
                     <li key={review.id} className="py-4">
                       <div className="flex items-center gap-3">
                         <Stars value={review.rating} />
                         {review.verifiedPurchase && (
-                          <span className="text-xs font-medium text-success-500">Verified purchase</span>
+                          <span className="text-sm font-medium text-success-500">Verified purchase</span>
                         )}
                       </div>
                       {review.comment && (
@@ -551,7 +551,6 @@ export function ProductDetail({ id }: { id: string }) {
         <section className="mt-20">
           <div className="mb-6 flex items-end justify-between">
             <div>
-              <p className="eyebrow">Keep exploring</p>
               <h2 className="display-title mt-2 text-3xl">More from {item.categoryName}</h2>
             </div>
             <Link

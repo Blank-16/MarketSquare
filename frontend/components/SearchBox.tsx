@@ -9,8 +9,7 @@ import { formatMoney } from "@/lib/commerce";
 import { clearRecentSearches, readRecentSearches, recordRecentSearch } from "@/lib/recentSearches";
 import { productService } from "@/services/productService";
 
-const MIN_QUERY_LENGTH = 2;
-const SUGGESTION_LIMIT = 5;
+const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 250;
 
 type Option =
@@ -31,7 +30,7 @@ export function SearchBox() {
 
   const suggestions = useQuery({
     queryKey: ["search-suggestions", debounced],
-    queryFn: () => productService.search({ q: debounced, size: SUGGESTION_LIMIT, page: 0 }),
+    queryFn: () => productService.suggest(debounced),
     enabled: suggestionsEnabled,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
@@ -42,7 +41,7 @@ export function SearchBox() {
   const options: Option[] = trimmed
     ? [
         ...(suggestionsEnabled
-          ? (suggestions.data?.content ?? []).map((product): Option => ({
+          ? (suggestions.data ?? []).map((product): Option => ({
               key: `product-${product.id}`,
               kind: "product",
               label: product.title,
@@ -111,7 +110,7 @@ export function SearchBox() {
       }}
       className="relative order-3 w-full lg:order-none lg:max-w-xl lg:flex-1"
     >
-      <div className="flex h-11 items-center rounded-full border border-teal-500/15 bg-canvas-2/80 pr-1 pl-4 focus-within:border-brand-500/60 focus-within:shadow-glow dark:border-slate-700/40">
+      <div className="flex h-11 items-center rounded-full border border-teal-500/15 bg-canvas-2/80 pr-1 pl-4 focus-within:border-brand-500/60 dark:border-slate-700/40">
         <label htmlFor="site-search" className="sr-only">
           Search products
         </label>
@@ -141,7 +140,7 @@ export function SearchBox() {
         />
         <button
           type="submit"
-          className="h-9 rounded-full bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover"
         >
           Search
         </button>
@@ -152,13 +151,11 @@ export function SearchBox() {
         role="listbox"
         aria-label={trimmed ? "Search suggestions" : "Recent searches"}
         hidden={!expanded}
-        className="frost glass-strong absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-2xl py-1.5 shadow-float"
+        className="frost glass-strong absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-lg py-1.5 shadow-float"
       >
         {!trimmed && (
           <li role="presentation" className="flex items-center justify-between px-4 pt-1.5 pb-1">
-            <span className="text-[11px] font-semibold tracking-wider text-ink-500 uppercase">
-              Recent searches
-            </span>
+            <span className="text-sm text-ink-500">Recent searches</span>
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}

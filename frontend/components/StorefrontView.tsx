@@ -52,7 +52,7 @@ export function StorefrontView({ id }: { id: string }) {
           </Link>
           <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-brand-700 uppercase">
+              <p className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                 <BadgeCheck aria-hidden="true" size={17} /> Approved marketplace seller
               </p>
               <h1 className="display-title mt-3 text-4xl sm:text-6xl">{seller.data.storeName}</h1>

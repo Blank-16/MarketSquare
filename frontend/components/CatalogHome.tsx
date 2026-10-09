@@ -1,11 +1,13 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BadgeCheck, PackageCheck, RefreshCcw, ShieldCheck, Store, Truck } from "lucide-react";
+import { Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, type CSSProperties } from "react";
 import { ProductCard } from "@/components/ProductCard";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
+import { ButtonLink } from "@/components/ui/Button";
 import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { defaultFilters, type CatalogFilters } from "@/lib/catalogFilters";
 import { productService } from "@/services/productService";
@@ -28,41 +30,51 @@ const categoryVisuals: Record<string, { image: string; detail: string }> = {
 
 const fallbackCategory = { image: "/placeholder-product.webp", detail: "Explore the collection" };
 
-const benefits = [
-  { Icon: Store, title: "Independent stores", body: "One dependable checkout" },
-  { Icon: ShieldCheck, title: "Protected payments", body: "Secure Stripe processing" },
-  { Icon: Truck, title: "Tracked delivery", body: "Standard and express options" },
-  { Icon: RefreshCcw, title: "30-day returns", body: "Simple order-based requests" },
-];
-
-const heroItems = [
+const heroLines = [
   {
+    text: "Lamps thrown by hand",
     src: "/images/catalog/ceramic-lamp.webp",
     alt: "Sculpted ceramic table lamp",
-    label: "Ceramic lamps",
-    style: "left-[2%] top-[8%] w-[48%]",
+    slug: "home-living",
+    label: "home and living",
   },
   {
+    text: "Linens woven slowly",
     src: "/images/catalog/organic-bedding.webp",
     alt: "Organic cotton bedding",
-    label: "Bedding",
-    style: "right-[2%] top-[0%] w-[44%]",
+    slug: "home-living",
+    label: "linens",
   },
   {
+    text: "Gold shaped small",
     src: "/images/catalog/gold-hoops.webp",
     alt: "Gold hoop earrings",
-    label: "Jewelry",
-    style: "left-[28%] bottom-[0%] w-[42%]",
+    slug: "jewelry-accessories",
+    label: "jewelry",
   },
 ] as const;
 
-const selectClass =
-  "h-10 cursor-pointer rounded-full border border-teal-500/10 bg-canvas-2/80 px-4 text-sm font-medium text-ink-950 outline-none hover:border-brand-500/40 focus:ring-2 focus:ring-brand-500/50 dark:border-slate-700/40";
+const assurances = [
+  ["Independent stores", "one checkout"],
+  ["Protected payments", "secured by Stripe"],
+  ["Tracked delivery", "standard or express"],
+  ["30-day returns", "requested from Orders"],
+] as const;
+
+const filterSelectClass =
+  "h-10 cursor-pointer rounded-none border-0 border-b border-line bg-transparent pr-6 text-base text-ink-950 hover:border-brand-500";
 
 const pagerButtonClass =
-  "rounded-full border border-teal-500/15 bg-canvas-2/80 px-5 py-2.5 text-sm font-medium text-ink-950 hover:border-brand-500/50 disabled:opacity-40 dark:border-slate-700/40";
+  "rounded-md border border-line px-5 py-2 text-base hover:border-brand-500 disabled:opacity-40";
 
 const PAGE_SIZE = 20;
+
+interface CollectionRow {
+  id: string;
+  slug?: string;
+  name: string;
+  detail: string;
+}
 
 export function CatalogHome({
   filters = defaultFilters,
@@ -108,6 +120,16 @@ export function CatalogHome({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryClient, categoryPending, categoryId, searchQuery, minPrice, maxPrice, sort, page, totalPages]);
 
+  const collectionRows: CollectionRow[] = [
+    { id: "all", name: "Shop all", detail: "Every listing in the market" },
+    ...(categories.data ?? []).map((category) => ({
+      id: category.id,
+      slug: category.slug,
+      name: category.name,
+      detail: (categoryVisuals[category.slug] ?? fallbackCategory).detail,
+    })),
+  ];
+
   function update(patch: Partial<CatalogFilters>) {
     onFiltersChange?.({ page: 0, ...patch });
   }
@@ -120,184 +142,119 @@ export function CatalogHome({
     <main>
       {!searchQuery && (
         <>
-          <section className="hero-backdrop relative overflow-hidden">
-            <div className="container-shell grid min-h-[560px] items-center gap-12 py-14 lg:grid-cols-2 lg:py-20">
-              <div>
-                <p className="eyebrow">Independent makers, one checkout</p>
-                <h1 className="display-title mt-5 text-5xl sm:text-6xl lg:text-7xl">
-                  <span className="rise-line" style={{ "--i": 0 } as CSSProperties}>
-                    <span>Find the uncommon.</span>
+          <section className="container-shell pt-14 pb-12 sm:pt-24">
+            <h1 className="display-title max-w-6xl text-[clamp(2.75rem,8.2vw,7.25rem)]">
+              {heroLines.map((line, index) => (
+                <span key={line.text} className="rise-line" style={{ "--i": index } as CSSProperties}>
+                  <span>
+                    {line.text}.{" "}
+                    <Link
+                      href={`/?category=${line.slug}#catalog`}
+                      aria-label={`Shop ${line.label}`}
+                      className="group/chip relative inline-block h-[0.74em] w-[1.5em] overflow-hidden rounded-full bg-canvas-2 align-[-0.05em] transition-[width] duration-500 ease-out hover:w-[2.3em] focus-visible:w-[2.3em]"
+                    >
+                      <Image
+                        src={line.src}
+                        alt=""
+                        fill
+                        priority={index === 0}
+                        sizes="(max-width: 1024px) 25vw, 14vw"
+                        className="object-cover"
+                      />
+                    </Link>
                   </span>
-                  <span className="rise-line" style={{ "--i": 1 } as CSSProperties}>
-                    <span>Keep the useful.</span>
-                  </span>
-                </h1>
-                <p className="mt-6 max-w-xl text-base leading-7 text-ink-700 sm:text-lg">
-                  Homeware, jewelry, art and maker supplies from independent stores, with clear options and
-                  one protected checkout.
-                </p>
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <a
-                    href="#catalog"
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-medium text-on-primary hover:bg-primary-hover hover:shadow-glow"
-                  >
-                    Shop the latest finds <ArrowRight aria-hidden="true" size={17} />
-                  </a>
+                </span>
+              ))}
+            </h1>
+            <div className="mt-12 grid gap-8 border-t border-line pt-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-16">
+              <p className="prose-serif text-ink-700">
+                Independent makers run their own storefronts here. You check out once, every order is tracked,
+                and anything that is not right can go back within 30 days.
+              </p>
+              <div className="flex flex-col items-start gap-4">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <ButtonLink href="#catalog">Browse the latest finds</ButtonLink>
                   <Link
                     href="/register"
-                    className="glass inline-flex items-center rounded-full px-6 py-3.5 text-sm font-medium text-ink-950 hover:border-brand-500/50"
+                    className="text-base underline underline-offset-4 hover:text-brand-700"
                   >
                     Open a storefront
                   </Link>
                 </div>
-                <p className="mt-6 text-sm text-ink-500">
-                  New here? Code <span className="font-semibold text-ink-950">WELCOME10</span> takes 10% off a
-                  first order of $25 or more.
+                <p className="text-[0.9375rem] text-ink-500">
+                  First order of $25 or more: use <span className="font-medium text-ink-950">WELCOME10</span>{" "}
+                  for 10% off.
                 </p>
               </div>
-
-              <div
-                className="relative mx-auto aspect-[1/0.95] w-full max-w-xl"
-                aria-label="A selection of handmade goods"
-              >
-                {heroItems.map((item, index) => (
-                  <figure
-                    key={item.src}
-                    className={`tag-drop absolute ${item.style}`}
-                    style={{ "--i": index } as CSSProperties}
-                  >
-                    <div className="glass-strong relative aspect-square overflow-hidden rounded-3xl p-1.5 shadow-float">
-                      <div className="relative h-full w-full overflow-hidden rounded-[1.25rem]">
-                        <Image
-                          src={item.src}
-                          alt={item.alt}
-                          fill
-                          priority={index === 0}
-                          sizes="(max-width: 1024px) 45vw, 22vw"
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
-                    <figcaption className="glass-strong absolute bottom-4 left-4 rounded-full px-3 py-1 text-xs font-medium text-ink-950">
-                      {item.label}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
             </div>
           </section>
 
-          <section className="container-shell" aria-label="Shopping benefits">
-            <ul className="glass grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl px-6 py-5 md:grid-cols-4">
-              {benefits.map(({ Icon, title, body }) => (
-                <li key={title} className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
-                    <Icon aria-hidden="true" size={19} />
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium tracking-tight">{title}</p>
-                    <p className="text-xs text-ink-500">{body}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ul
+            aria-label="Shopping assurances"
+            className="container-shell flex flex-wrap gap-x-10 gap-y-2 border-y border-line py-4 text-base"
+          >
+            {assurances.map(([title, detail]) => (
+              <li key={title}>
+                <span className="font-medium">{title}</span> <span className="text-ink-500">{detail}</span>
+              </li>
+            ))}
+          </ul>
 
-          <section id="categories" className="container-shell scroll-mt-40 py-16 sm:py-20">
-            <div className="mb-8 flex items-end justify-between gap-6">
-              <h2 className="display-title text-3xl sm:text-4xl">Shop by collection</h2>
-              <p className="hidden max-w-sm text-right text-sm leading-6 text-ink-500 md:block">
-                Each collection comes from verified sellers, with real variants and live inventory.
-              </p>
-            </div>
-            <div className="scrollbar-none flex gap-4 overflow-x-auto pb-3 xl:grid xl:grid-cols-5 xl:overflow-visible">
-              <button
-                type="button"
-                aria-pressed={categorySlug === undefined}
-                onClick={() => update({ category: undefined })}
-                className={`board relative flex min-h-56 min-w-44 flex-col justify-between rounded-2xl p-5 text-left text-white hover:-translate-y-0.5 hover:shadow-glow xl:min-w-0 ${categorySlug === undefined ? "ring-2 ring-accent-400/70 ring-offset-2 ring-offset-canvas" : ""}`}
-              >
-                <span className="display-title text-3xl">Shop all</span>
-                <span className="flex items-center gap-2 text-sm text-slate-200">
-                  Browse every listing <ArrowRight aria-hidden="true" size={15} />
-                </span>
-              </button>
-              {categories.data?.map((category) => {
-                const visual = categoryVisuals[category.slug] ?? fallbackCategory;
-                const selected = categorySlug === category.slug;
+          <section id="categories" className="container-shell scroll-mt-40 py-20">
+            <h2 className="display-title text-4xl sm:text-5xl">Collections</h2>
+            <ul className="mt-10 border-t border-line">
+              {collectionRows.map((row) => {
+                const selected = categorySlug === row.slug;
+                const image = row.slug
+                  ? (categoryVisuals[row.slug] ?? fallbackCategory).image
+                  : "/images/catalog/ceramic-lamp.webp";
                 return (
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    key={category.id}
-                    onClick={() => update({ category: category.slug })}
-                    className={`tag-card group min-w-56 overflow-hidden text-left xl:min-w-0 ${selected ? "ring-2 ring-accent-400/70 ring-offset-2 ring-offset-canvas" : ""}`}
-                  >
-                    <span className="relative block aspect-[1.35] overflow-hidden bg-canvas-2">
-                      <Image
-                        src={visual.image}
-                        alt=""
-                        fill
-                        sizes="(max-width: 1280px) 224px, 18vw"
-                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                      />
-                    </span>
-                    <span className="block p-4">
-                      <span className="block text-lg font-semibold tracking-tight">{category.name}</span>
-                      <span className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-500">
-                        {visual.detail}
-                        <ArrowRight aria-hidden="true" size={14} className="shrink-0" />
+                  <li key={row.id} className="border-b border-line">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => update({ category: row.slug })}
+                      className="group flex w-full items-center gap-5 py-4 text-left transition-[padding] duration-300 hover:pl-2 sm:gap-8"
+                    >
+                      <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sm bg-canvas-2 sm:h-20 sm:w-20">
+                        <Image
+                          src={image}
+                          alt=""
+                          fill
+                          sizes="80px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
                       </span>
-                    </span>
-                  </button>
+                      <span
+                        className={`display-title text-3xl sm:text-5xl ${selected ? "text-brand-700" : ""}`}
+                      >
+                        {row.name}
+                      </span>
+                      <span className="serif ml-auto hidden text-lg text-ink-500 italic md:block">
+                        {row.detail}
+                      </span>
+                      {selected && (
+                        <Check
+                          aria-label="Selected"
+                          size={20}
+                          className="ml-auto shrink-0 text-brand-700 md:ml-4"
+                        />
+                      )}
+                    </button>
+                  </li>
                 );
               })}
-            </div>
-          </section>
-
-          <section className="container-shell pb-16">
-            <div className="glass grid overflow-hidden rounded-3xl lg:grid-cols-[0.8fr_1.2fr]">
-              <div className="p-8 sm:p-12">
-                <h2 className="display-title max-w-lg text-3xl sm:text-4xl">
-                  Good tools change what feels possible.
-                </h2>
-                <p className="mt-4 max-w-md text-sm leading-6 text-ink-700">
-                  Paint, stitch, shape and build with maker kits chosen for useful components, not filler.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    update({ category: "craft-supplies" });
-                    scrollToCatalog();
-                  }}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-on-primary hover:bg-primary-hover hover:shadow-glow"
-                >
-                  Browse maker supplies <ArrowRight aria-hidden="true" size={16} />
-                </button>
-              </div>
-              <div className="relative min-h-72 bg-canvas-2">
-                <Image
-                  src="/assets/frontend_assets/p_img14.png"
-                  alt="Leathercraft tools from the Craft Supplies collection"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover"
-                />
-              </div>
-            </div>
+            </ul>
           </section>
         </>
       )}
 
+      {!searchQuery && <RecentlyViewed />}
+
       {popular.data && popular.data.length > 0 && !searchQuery && (
-        <section className="container-shell pb-16">
-          <div className="mb-6 flex items-end justify-between">
-            <h2 className="display-title text-3xl sm:text-4xl">Popular right now</h2>
-            <span className="hidden items-center gap-2 text-xs font-medium text-success-500 sm:flex">
-              <PackageCheck aria-hidden="true" size={16} /> Updated regularly
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <section className="container-shell pb-20">
+          <h2 className="display-title text-4xl sm:text-5xl">Popular right now</h2>
+          <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
             {popular.data.map((product) => (
               <ProductCard key={product.id} product={product} compact />
             ))}
@@ -305,20 +262,19 @@ export function CatalogHome({
         </section>
       )}
 
-      <section id="catalog" className={`container-shell scroll-mt-40 pb-16 ${searchQuery ? "pt-10" : ""}`}>
-        <div className="mb-8 flex flex-col gap-5 border-b border-teal-500/10 pb-6 lg:flex-row lg:items-end lg:justify-between dark:border-slate-700/30">
+      <section id="catalog" className={`container-shell scroll-mt-40 pb-20 ${searchQuery ? "pt-12" : ""}`}>
+        <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 className="display-title text-3xl sm:text-4xl">
+            <h2 className="display-title text-4xl sm:text-5xl">
               {searchQuery ? `Results for “${searchQuery}”` : "The latest finds"}
             </h2>
             {products.data && (
-              <p className="mt-2 flex items-center gap-2 text-sm text-ink-500">
-                <BadgeCheck aria-hidden="true" size={16} className="text-brand-500" />
-                {products.data.totalElements.toLocaleString()} verified listings
+              <p className="serif mt-2 text-lg text-ink-500">
+                {products.data.totalElements.toLocaleString()} listings
               </p>
             )}
           </div>
-          <div className="glass flex flex-wrap gap-2 rounded-full p-1.5">
+          <div className="flex flex-wrap gap-6">
             <label className="sr-only" htmlFor="price-range">
               Price range
             </label>
@@ -329,7 +285,7 @@ export function CatalogHome({
                 const [min, max] = event.target.value.split("-");
                 update({ minPrice: min ? Number(min) : undefined, maxPrice: max ? Number(max) : undefined });
               }}
-              className={selectClass}
+              className={filterSelectClass}
             >
               <option value="-">Any price</option>
               <option value="0-25">Under $25</option>
@@ -344,7 +300,7 @@ export function CatalogHome({
               id="sort-products"
               value={sort}
               onChange={(event) => update({ sort: event.target.value as CatalogFilters["sort"] })}
-              className={selectClass}
+              className={filterSelectClass}
             >
               <option value="createdAt,desc">Newest first</option>
               <option value="price,asc">Price: low to high</option>
@@ -357,7 +313,7 @@ export function CatalogHome({
         {(products.isLoading || categoryPending) && (
           <div
             aria-busy="true"
-            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
           >
             {Array.from({ length: 10 }, (_, index) => (
               <ProductCardSkeleton key={index} />
@@ -365,38 +321,44 @@ export function CatalogHome({
           </div>
         )}
         {products.isError && (
-          <div className="surface-card rounded-2xl p-12 text-center">
-            <h3 className="display-title text-2xl">We could not load the market</h3>
+          <div className="border-y border-line py-14">
+            <h3 className="display-title text-3xl">The market did not load</h3>
+            <p className="serif mt-2 text-lg text-ink-700">Check your connection, then try again.</p>
             <button
               type="button"
               onClick={() => void products.refetch()}
-              className="mt-5 rounded-full bg-primary px-6 py-3 text-sm font-medium text-on-primary hover:bg-primary-hover"
+              className="mt-5 h-11 rounded-md bg-primary px-6 text-base font-medium text-on-primary hover:bg-primary-hover"
             >
               Try again
             </button>
           </div>
         )}
         {products.data?.content.length === 0 && (
-          <div className="surface-card rounded-2xl p-12 text-center">
-            <h3 className="display-title text-2xl">No finds match that search</h3>
-            <p className="mt-2 text-sm text-ink-500">Try another category, price, or search phrase.</p>
+          <div className="border-y border-line py-14">
+            <h3 className="display-title text-3xl">Nothing matches that search</h3>
+            <p className="serif mt-2 text-lg text-ink-700">
+              Try another category, price range or search phrase.
+            </p>
             <Link
               href="/"
-              className="mt-5 inline-block text-sm font-medium text-brand-700 underline underline-offset-4"
+              className="mt-5 inline-block text-base underline underline-offset-4 hover:text-brand-700"
             >
               Clear all filters
             </Link>
           </div>
         )}
         <div
-          className={`grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${products.isPlaceholderData ? "opacity-60" : ""}`}
+          className={`grid grid-cols-2 gap-x-5 gap-y-12 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${products.isPlaceholderData ? "opacity-60" : ""}`}
         >
           {products.data?.content.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
         {products.data && products.data.totalPages > 1 && (
-          <nav aria-label="Catalog pages" className="mt-12 flex items-center justify-center gap-3">
+          <nav
+            aria-label="Catalog pages"
+            className="mt-16 flex items-center justify-center gap-5 border-t border-line pt-8"
+          >
             <button
               type="button"
               disabled={page === 0}
@@ -408,8 +370,8 @@ export function CatalogHome({
             >
               Previous
             </button>
-            <span className="rounded-full bg-board px-4 py-2.5 text-xs font-medium text-white tabular-nums">
-              {page + 1} / {products.data.totalPages}
+            <span className="text-base text-ink-500 tabular-nums">
+              Page {page + 1} of {products.data.totalPages}
             </span>
             <button
               type="button"

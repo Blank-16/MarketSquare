@@ -64,3 +64,10 @@ export interface Page<T> {
   number: number;
   size: number;
 }
+
+export interface ProductSuggestion {
+  id: string;
+  title: string;
+  price: number;
+  imageUrl: string | null;
+}

@@ -9,13 +9,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/services/productService", () => ({
   productService: {
-    search: vi.fn(async () => ({
-      content: [{ id: "p1", title: "Ceramic Lamp", price: 80 }],
-      totalElements: 1,
-      totalPages: 1,
-      number: 0,
-      size: 5,
-    })),
+    suggest: vi.fn(async () => [{ id: "p1", title: "Ceramic Lamp", price: 80, imageUrl: null }]),
   },
 }));
 

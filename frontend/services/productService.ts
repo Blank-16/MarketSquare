@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { Page, Product, ProductPayload, Category } from "@/types/catalog";
+import type { Page, Product, ProductPayload, ProductSuggestion, Category } from "@/types/catalog";
 
 export interface ProductSearchParams {
   sellerId?: string;
@@ -39,6 +39,7 @@ export const productService = {
     ),
   popular: (categoryId?: string, limit = 8) =>
     api.get<Product[]>(`/products/popular${buildQuery({ categoryId, limit })}`),
+  suggest: (q: string) => api.get<ProductSuggestion[]>(`/products/suggest${buildQuery({ q })}`),
   getById: (id: string) => api.get<Product>(`/products/${id}`),
   listCategories: () => api.get<Category[]>("/categories"),
   create: (payload: ProductPayload) => api.post<Product>("/products", payload),

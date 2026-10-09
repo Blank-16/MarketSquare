@@ -1,16 +1,17 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Check, Heart, ShoppingBag } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useWishlist } from "@/hooks/useWishlist";
 import { toast } from "@/hooks/useToast";
 import { LOW_STOCK_THRESHOLD, formatMoney } from "@/lib/commerce";
 import { ApiError } from "@/types/api-error";
 import { cartService } from "@/services/cartService";
+import { productService } from "@/services/productService";
 import type { Product } from "@/types/catalog";
 
 export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
@@ -30,6 +31,12 @@ export function ProductCard({ product, compact = false }: { product: Product; co
       toast.warning(msg, "Inventory Notice");
     },
   });
+  // Warm the detail cache on hover or focus so the product page usually opens without a request wait.
+  const prefetchDetail = () =>
+    void queryClient.prefetchQuery({
+      queryKey: ["product", product.id],
+      queryFn: () => productService.getById(product.id),
+    });
   const image = product.imageUrls[0] ?? "/placeholder-product.webp";
   const discount =
     product.compareAtPrice && product.compareAtPrice > product.price
@@ -45,11 +52,20 @@ export function ProductCard({ product, compact = false }: { product: Product; co
       : null;
   const purchaseLimit = product.maxOrderQuantity ? product.maxOrderQuantity : null;
   const wishlistButtonClass =
-    "glass-strong absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full text-ink-700 hover:scale-105 hover:text-danger-500";
+    "absolute top-2.5 right-2.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-surface/90 text-ink-700 hover:text-danger-500";
+  const status = soldOut
+    ? { text: "Sold out", className: "text-ink-500" }
+    : lowStock !== null
+      ? { text: `Only ${lowStock} left`, className: "text-amber-700" }
+      : null;
 
   return (
-    <article className="tag-card group relative flex h-full flex-col overflow-hidden rounded-2xl">
-      <div className="relative aspect-[4/5] overflow-hidden bg-canvas-2">
+    <article
+      className="group relative flex h-full flex-col"
+      onPointerEnter={prefetchDetail}
+      onFocus={prefetchDetail}
+    >
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-canvas-2">
         {email ? (
           <button
             type="button"
@@ -75,55 +91,43 @@ export function ProductCard({ product, compact = false }: { product: Product; co
             alt=""
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className={`object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${soldOut ? "opacity-60 saturate-50" : ""}`}
+            className={`object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] ${soldOut ? "opacity-60 saturate-50" : ""}`}
           />
         </Link>
-        <div className="pointer-events-none absolute top-3 left-3 flex max-w-[70%] flex-wrap gap-1.5">
-          {discount && <Badge tone="accent">{discount}% off</Badge>}
-          {soldOut && <Badge tone="muted">Sold out</Badge>}
-          {lowStock !== null && <Badge tone="warn">Only {lowStock} left</Badge>}
-          {purchaseLimit !== null && !compact && <Badge tone="info">Limit {purchaseLimit}</Badge>}
-        </div>
       </div>
 
-      <div className={`flex flex-1 flex-col ${compact ? "p-3.5" : "p-4"}`}>
-        <p className="truncate text-[11px] font-semibold tracking-wider text-ink-500 uppercase">
-          {product.brand}
-        </p>
+      <div className="flex flex-1 flex-col pt-3">
+        <p className="truncate text-[0.9375rem] text-ink-500">{product.brand}</p>
         <Link
           href={`/products/${product.id}`}
-          className={`${compact ? "text-sm" : "text-base"} mt-1 line-clamp-2 min-h-10 leading-5 font-medium tracking-tight text-ink-950 hover:text-brand-700`}
+          className={`serif ${compact ? "text-base" : "text-lg"} mt-0.5 line-clamp-2 leading-snug text-ink-950 hover:text-brand-700 hover:underline hover:underline-offset-4`}
         >
           {product.title}
         </Link>
-        <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span
-            className={`${compact ? "text-base" : "text-lg"} font-semibold tracking-tight text-ink-950 tabular-nums`}
-          >
-            {formatMoney(product.price)}
-          </span>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-base tabular-nums">
+          <span className="font-medium">{formatMoney(product.price)}</span>
           {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="text-xs text-ink-500 line-through tabular-nums">
-              {formatMoney(product.compareAtPrice)}
-            </span>
+            <span className="text-sm text-ink-500 line-through">{formatMoney(product.compareAtPrice)}</span>
           )}
-          {!compact && product.variants.length > 1 && (
-            <span className="ml-auto text-xs text-ink-500">{product.variants.length} options</span>
-          )}
-        </div>
+          {discount && <span className="text-sm text-success-500">{discount}% off</span>}
+        </p>
+        {(status || (purchaseLimit !== null && !compact)) && (
+          <p className="mt-1 text-sm text-ink-500">
+            {status && <span className={status.className}>{status.text}</span>}
+            {status && purchaseLimit !== null && !compact && ", "}
+            {purchaseLimit !== null && !compact && `limit ${purchaseLimit} per order`}
+          </p>
+        )}
 
         {!compact && email && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={!product.available || !firstVariant || addToCart.isPending}
             onClick={() => addToCart.mutate()}
-            className="mt-4 flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover hover:shadow-glow disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-ink-500 disabled:shadow-none"
+            className="mt-4 w-full"
           >
-            {addToCart.isSuccess ? (
-              <Check aria-hidden="true" size={16} />
-            ) : (
-              <ShoppingBag aria-hidden="true" size={16} />
-            )}
+            {addToCart.isSuccess && <Check aria-hidden="true" size={16} />}
             {addToCart.isPending
               ? "Adding"
               : addToCart.isSuccess
@@ -131,19 +135,16 @@ export function ProductCard({ product, compact = false }: { product: Product; co
                 : product.available
                   ? "Add to cart"
                   : "Out of stock"}
-          </button>
+          </Button>
         )}
         {!compact && !email && (
-          <Link
-            href={`/products/${product.id}`}
-            className="mt-4 flex h-10 items-center justify-center gap-2 rounded-full border border-teal-500/25 px-4 text-sm font-medium text-ink-950 hover:border-brand-500 hover:text-brand-700 dark:border-slate-600/50"
-          >
-            View options <ArrowUpRight aria-hidden="true" size={15} />
-          </Link>
+          <ButtonLink href={`/products/${product.id}`} variant="ghost" size="sm" className="mt-4 w-full">
+            View options
+          </ButtonLink>
         )}
         {addToCart.isError && (
-          <p role="alert" className="mt-2 text-xs font-medium text-danger-500">
-            Could not add this item. Please try again.
+          <p role="alert" className="mt-2 text-sm text-danger-500">
+            Could not add this item. Try again.
           </p>
         )}
       </div>
