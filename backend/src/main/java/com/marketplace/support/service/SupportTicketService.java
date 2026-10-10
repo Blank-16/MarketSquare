@@ -69,7 +69,7 @@ public class SupportTicketService {
     return PageableSupport.restrictedSort(
         pageable,
         Set.of("createdAt", "updatedAt", "status", "category"),
-        Sort.by(Sort.Direction.DESC, "updatedAt"));
+        Sort.by(Sort.Direction.DESC, "updatedAt", "id"));
   }
 
   private SupportTicketResponse toResponse(SupportTicket ticket) {

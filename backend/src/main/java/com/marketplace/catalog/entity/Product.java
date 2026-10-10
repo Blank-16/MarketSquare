@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -273,11 +274,17 @@ public class Product {
       int stockQuantity,
       java.util.Map<String, String> attributes) {}
 
+  /**
+   * Mirrors the V31 trigger for databases without it (the H2 repository tests). PostgreSQL
+   * overwrites the value on every write, so an uninitialised lazy category is skipped here rather
+   * than loaded in the middle of a flush.
+   */
   @PrePersist
   @PreUpdate
   void refreshSearchText() {
     String body = description == null ? "" : description;
-    String categoryName = category == null ? "" : category.getName();
+    String categoryName =
+        category == null || !Hibernate.isInitialized(category) ? "" : category.getName();
     searchText =
         (title
                 + " "

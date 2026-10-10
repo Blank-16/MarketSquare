@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,12 +29,7 @@ public class SupportTicketController {
 
   @GetMapping
   public Page<SupportTicketResponse> list(
-      @AuthenticationPrincipal UUID userId,
-      @PageableDefault(
-              size = 20,
-              sort = {"createdAt", "id"},
-              direction = Sort.Direction.DESC)
-          Pageable pageable) {
+      @AuthenticationPrincipal UUID userId, @PageableDefault(size = 20) Pageable pageable) {
     return ticketService.findByUser(userId, pageable);
   }
 

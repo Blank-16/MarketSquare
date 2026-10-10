@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,12 +29,7 @@ public class AdminSupportTicketController {
   @GetMapping
   @PreAuthorize(
       "hasAuthority(T(com.marketplace.auth.security.StaffPermission).SUPPORT_READ.authority())")
-  public Page<SupportTicketResponse> list(
-      @PageableDefault(
-              size = 30,
-              sort = {"createdAt", "id"},
-              direction = Sort.Direction.DESC)
-          Pageable pageable) {
+  public Page<SupportTicketResponse> list(@PageableDefault(size = 30) Pageable pageable) {
     return ticketService.findAll(pageable);
   }
 
