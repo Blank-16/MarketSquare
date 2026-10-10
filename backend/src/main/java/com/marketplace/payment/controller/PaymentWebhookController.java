@@ -4,13 +4,22 @@ import com.marketplace.common.config.RabbitConfig;
 import com.marketplace.common.outbox.DomainEventPublisher;
 import com.marketplace.payment.event.PaymentOutcomeEvent;
 import com.marketplace.payment.repository.PaymentRepository;
+import com.marketplace.payment.service.DisputeSnapshot;
+import com.marketplace.payment.service.PaymentDisputeRecorder;
+import com.marketplace.payment.service.PaymentRefundRecorder;
+import com.marketplace.payment.service.RecordOutcome;
 import com.stripe.StripeClient;
 import com.stripe.exception.SignatureVerificationException;
+import com.stripe.model.Charge;
+import com.stripe.model.Dispute;
 import com.stripe.model.Event;
 import com.stripe.model.checkout.Session;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,16 +46,22 @@ public class PaymentWebhookController {
   private final PaymentRepository paymentRepository;
   private final DomainEventPublisher eventPublisher;
   private final StripeClient stripeClient;
+  private final PaymentRefundRecorder refundRecorder;
+  private final PaymentDisputeRecorder disputeRecorder;
   private final String webhookSecret;
 
   public PaymentWebhookController(
       PaymentRepository paymentRepository,
       DomainEventPublisher eventPublisher,
       StripeClient stripeClient,
+      PaymentRefundRecorder refundRecorder,
+      PaymentDisputeRecorder disputeRecorder,
       @Value("${marketplace.stripe.webhook-secret}") String webhookSecret) {
     this.paymentRepository = paymentRepository;
     this.eventPublisher = eventPublisher;
     this.stripeClient = stripeClient;
+    this.refundRecorder = refundRecorder;
+    this.disputeRecorder = disputeRecorder;
     this.webhookSecret = webhookSecret;
   }
 
@@ -62,17 +77,32 @@ public class PaymentWebhookController {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }
 
-    switch (StripeEventPolicy.decide(event.getType(), null)) {
-      case CAPTURE, AWAIT_SETTLEMENT -> handleCompleted(event);
-      case FAIL -> handleFailed(event);
-      case IGNORE -> log.debug("unhandled stripe event type: {}", event.getType());
+    StripeEventPolicy.Action action = StripeEventPolicy.decide(event.getType(), null);
+    RecordOutcome outcome =
+        switch (action) {
+          case CAPTURE, AWAIT_SETTLEMENT -> handleCompleted(event);
+          case FAIL -> handleFailed(event);
+          case RECORD_REFUND -> handleRefund(event);
+          case RECORD_DISPUTE -> handleDispute(event);
+          case IGNORE -> {
+            log.debug("unhandled stripe event type: {}", event.getType());
+            yield RecordOutcome.NO_CHANGE;
+          }
+        };
+    if (outcome == RecordOutcome.UNRESOLVED) {
+      log.warn(
+          "stripe event {} ({}) could not be matched to a local payment; asking for redelivery",
+          event.getId(),
+          event.getType());
+      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
     return ResponseEntity.ok().build();
   }
 
-  private void handleCompleted(Event event) {
-    withSessionAndOrderId(
+  private RecordOutcome handleCompleted(Event event) {
+    return withSessionAndOrderId(
         event,
+        RecordOutcome.UNRESOLVED,
         (session, orderId) -> {
           if (StripeEventPolicy.decide(event.getType(), session.getPaymentStatus())
               != StripeEventPolicy.Action.CAPTURE) {
@@ -80,12 +110,11 @@ public class PaymentWebhookController {
                 "session {} is complete but funds have not settled; waiting for the async payment"
                     + " event",
                 session.getId());
-            return;
+            return RecordOutcome.NO_CHANGE;
           }
           var payment = paymentRepository.findByStripeSessionId(session.getId()).orElse(null);
           if (payment == null) {
-            log.error("Stripe session {} has no local payment record", session.getId());
-            return;
+            return RecordOutcome.UNRESOLVED;
           }
           var presentment = session.getPresentmentDetails();
           boolean captured =
@@ -99,49 +128,104 @@ public class PaymentWebhookController {
                       : presentment.getPresentmentCurrency());
           if (!captured) {
             log.debug("ignored duplicate or out-of-order capture for session {}", session.getId());
-            return;
+            return RecordOutcome.NO_CHANGE;
           }
           paymentRepository.save(payment);
           eventPublisher.publish(
               RabbitConfig.ORDER_EXCHANGE,
               "order.payment.outcome",
               PaymentOutcomeEvent.captured(orderId, session.getId()));
+          return RecordOutcome.APPLIED;
         });
   }
 
-  private void handleFailed(Event event) {
-    withSessionAndOrderId(
+  private RecordOutcome handleFailed(Event event) {
+    return withSessionAndOrderId(
         event,
+        RecordOutcome.NO_CHANGE,
         (session, orderId) -> {
           var payment = paymentRepository.findByStripeSessionId(session.getId()).orElse(null);
           if (payment == null) {
             log.error("Stripe session {} has no local payment record", session.getId());
-            return;
+            return RecordOutcome.NO_CHANGE;
           }
           if (!payment.markFailed()) {
             log.debug("ignored duplicate or out-of-order failure for session {}", session.getId());
-            return;
+            return RecordOutcome.NO_CHANGE;
           }
           paymentRepository.save(payment);
           eventPublisher.publish(
               RabbitConfig.ORDER_EXCHANGE,
               "order.payment.outcome",
               PaymentOutcomeEvent.failed(orderId, session.getId(), "Payment was not completed"));
+          return RecordOutcome.APPLIED;
         });
   }
 
-  /** Logs deserialization failures, including webhook and SDK API-version mismatches. */
-  private void withSessionAndOrderId(
-      Event event, java.util.function.BiConsumer<Session, UUID> action) {
+  private RecordOutcome handleRefund(Event event) {
+    Optional<Charge> charge =
+        event
+            .getDataObjectDeserializer()
+            .getObject()
+            .filter(Charge.class::isInstance)
+            .map(Charge.class::cast);
+    if (charge.isEmpty()) {
+      logUndecodable(event);
+      return RecordOutcome.UNRESOLVED;
+    }
+    String paymentIntentId = charge.get().getPaymentIntent();
+    if (paymentIntentId == null) {
+      log.warn("charge {} has no payment intent; not a checkout payment", charge.get().getId());
+      return RecordOutcome.NO_CHANGE;
+    }
+    return refundRecorder.record(
+        paymentIntentId,
+        Objects.requireNonNullElse(charge.get().getAmountRefunded(), 0L),
+        Boolean.TRUE.equals(charge.get().getRefunded()));
+  }
+
+  private RecordOutcome handleDispute(Event event) {
+    Optional<Dispute> dispute =
+        event
+            .getDataObjectDeserializer()
+            .getObject()
+            .filter(Dispute.class::isInstance)
+            .map(Dispute.class::cast);
+    if (dispute.isEmpty()) {
+      logUndecodable(event);
+      return RecordOutcome.UNRESOLVED;
+    }
+    Dispute value = dispute.get();
+    if (value.getPaymentIntent() == null) {
+      log.warn("dispute {} has no payment intent; not a checkout payment", value.getId());
+      return RecordOutcome.NO_CHANGE;
+    }
+    var evidence = value.getEvidenceDetails();
+    Long dueBy = evidence == null ? null : evidence.getDueBy();
+    return disputeRecorder.record(
+        new DisputeSnapshot(
+            value.getId(),
+            value.getPaymentIntent(),
+            value.getStatus(),
+            value.getReason(),
+            Objects.requireNonNullElse(value.getAmount(), 0L),
+            value.getCurrency(),
+            dueBy == null ? null : Instant.ofEpochSecond(dueBy),
+            StripeEventPolicy.closesDispute(event.getType())));
+  }
+
+  /**
+   * Resolves the session and order id of a checkout event. Events that cannot be decoded get {@code
+   * whenUndecodable}: redelivery for events that move money, so a persistent SDK and webhook API
+   * version mismatch shows up as failed deliveries instead of silently dropped payments.
+   */
+  private RecordOutcome withSessionAndOrderId(
+      Event event, RecordOutcome whenUndecodable, BiFunction<Session, UUID, RecordOutcome> action) {
     Optional<Session> session =
         event.getDataObjectDeserializer().getObject().map(obj -> (Session) obj);
     if (session.isEmpty()) {
-      log.error(
-          "could not deserialize Stripe event {} (type={}); likely an API version mismatch "
-              + "between this SDK and the webhook endpoint's configured version",
-          event.getId(),
-          event.getType());
-      return;
+      logUndecodable(event);
+      return whenUndecodable;
     }
 
     UUID orderId = extractOrderId(session.get());
@@ -150,10 +234,18 @@ public class PaymentWebhookController {
           "Stripe session {} has no usable orderId in metadata; ignoring event {}",
           session.get().getId(),
           event.getId());
-      return;
+      return RecordOutcome.NO_CHANGE;
     }
 
-    action.accept(session.get(), orderId);
+    return action.apply(session.get(), orderId);
+  }
+
+  private void logUndecodable(Event event) {
+    log.error(
+        "could not deserialize Stripe event {} (type={}); likely an API version mismatch "
+            + "between this SDK and the webhook endpoint's configured version",
+        event.getId(),
+        event.getType());
   }
 
   private UUID extractOrderId(Session session) {

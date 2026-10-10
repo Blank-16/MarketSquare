@@ -15,6 +15,8 @@ final class StripeEventPolicy {
     CAPTURE,
     FAIL,
     AWAIT_SETTLEMENT,
+    RECORD_REFUND,
+    RECORD_DISPUTE,
     IGNORE
   }
 
@@ -22,10 +24,29 @@ final class StripeEventPolicy {
   static final String ASYNC_SUCCEEDED = "checkout.session.async_payment_succeeded";
   static final String ASYNC_FAILED = "checkout.session.async_payment_failed";
   static final String EXPIRED = "checkout.session.expired";
+  static final String CHARGE_REFUNDED = "charge.refunded";
+  static final String DISPUTE_CREATED = "charge.dispute.created";
+  static final String DISPUTE_CLOSED = "charge.dispute.closed";
 
   private static final String UNPAID = "unpaid";
 
   private StripeEventPolicy() {}
+
+  /**
+   * Whether an event that cannot be matched to a local payment should be redelivered. Money has
+   * moved in every case but a failure or expiry, which have nothing local to undo, so dropping
+   * those events would hide a gap that only Stripe's delivery log would show.
+   */
+  static boolean redeliverWhenUnresolved(Action action) {
+    return switch (action) {
+      case CAPTURE, RECORD_REFUND, RECORD_DISPUTE -> true;
+      case FAIL, AWAIT_SETTLEMENT, IGNORE -> false;
+    };
+  }
+
+  static boolean closesDispute(String eventType) {
+    return DISPUTE_CLOSED.equals(eventType);
+  }
 
   static Action decide(String eventType, String sessionPaymentStatus) {
     if (eventType == null) {
@@ -36,6 +57,8 @@ final class StripeEventPolicy {
           UNPAID.equals(sessionPaymentStatus) ? Action.AWAIT_SETTLEMENT : Action.CAPTURE;
       case ASYNC_SUCCEEDED -> Action.CAPTURE;
       case ASYNC_FAILED, EXPIRED -> Action.FAIL;
+      case CHARGE_REFUNDED -> Action.RECORD_REFUND;
+      case DISPUTE_CREATED, DISPUTE_CLOSED -> Action.RECORD_DISPUTE;
       default -> Action.IGNORE;
     };
   }

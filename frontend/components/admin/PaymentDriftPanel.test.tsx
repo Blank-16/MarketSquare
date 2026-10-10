@@ -75,6 +75,26 @@ describe("PaymentDriftPanel", () => {
     await expectNoAxeViolations(container);
   });
 
+  it("lists an open dispute with the evidence step", async () => {
+    drift.mockResolvedValue({
+      total: 1,
+      countsByType: { DISPUTE_OPEN: 1 },
+      items: [
+        {
+          orderId: "bbbbbbbb-2222-3333-4444-555555555555",
+          paymentId: "p2",
+          driftType: "DISPUTE_OPEN",
+          orderStatus: "CONFIRMED",
+          paymentStatus: "CAPTURED",
+          since: "2026-12-01T10:00:00Z",
+        },
+      ],
+    });
+    renderPanel();
+    expect(await screen.findAllByText("Open card dispute")).toHaveLength(2);
+    expect(screen.getByText(/Submit evidence in Stripe/)).toBeInTheDocument();
+  });
+
   it("shows the server message on failure and can check again", async () => {
     drift.mockRejectedValueOnce(
       new ApiError(403, { code: "FORBIDDEN", message: "Not allowed", details: [] }),

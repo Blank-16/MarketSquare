@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks v_payment_order_drift (V33) against synthetic order and payment states.
+"""Checks v_payment_order_drift (V33, extended in V35) against synthetic order and payment states.
 
 Healthy lifecycle states must produce no rows; each drift type must be reported exactly once for its
 own order. Runs inside a transaction that is rolled back.
@@ -47,6 +47,14 @@ CASES = {
     "refunded order, captured pay":   ("REFUNDED", "CAPTURED", OLD, "REFUND_STATE_MISMATCH"),
 }
 
+# name: (order age, dispute closed, expected drift type or None). An open dispute has a response
+# deadline, so it is reported even when the order is older than the view's 120-day window.
+DISPUTE_CASES = {
+    "open dispute":                  ("now()", False, "DISPUTE_OPEN"),
+    "closed dispute":                ("now()", True, None),
+    "open dispute, old order":       ("now() - interval '200 days'", False, "DISPUTE_OPEN"),
+}
+
 
 def main(dsn):
     failures = 0
@@ -79,6 +87,24 @@ def main(dsn):
         ).fetchone()[0]
         order_ids["outside the 120-day window"] = old_order
         CASES["outside the 120-day window"] = ("SHIPPED", None, None, None)
+        for name, (order_age, closed, expected) in DISPUTE_CASES.items():
+            order_id = conn.execute(
+                f"insert into orders (id, buyer_id, status, total, created_at, updated_at) "
+                f"values (gen_random_uuid(), %s, 'CONFIRMED', 10, {order_age}, now()) returning id",
+                (buyer,),
+            ).fetchone()[0]
+            payment_id = conn.execute(
+                f"insert into payments (id, order_id, stripe_session_id, status, amount, created_at) "
+                f"values (gen_random_uuid(), %s, %s, 'CAPTURED', 10, {OLD}) returning id",
+                (order_id, f"cs_{order_id}"),
+            ).fetchone()[0]
+            conn.execute(
+                "insert into payment_disputes (payment_id, stripe_dispute_id, status, amount_minor, currency, closed_at) "
+                f"values (%s, %s, %s, 1000, 'USD', {'now()' if closed else 'null'})",
+                (payment_id, f"dp_{order_id}", "lost" if closed else "needs_response"),
+            )
+            order_ids[name] = order_id
+            CASES[name] = ("CONFIRMED", "CAPTURED", OLD, expected)
         rows = conn.execute(
             "select order_id, drift_type from v_payment_order_drift where order_id = any(%s)", (list(order_ids.values()),)
         ).fetchall()

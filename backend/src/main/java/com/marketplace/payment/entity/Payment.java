@@ -44,6 +44,9 @@ public class Payment {
   @Column(name = "stripe_refund_id")
   private String stripeRefundId;
 
+  @Column(name = "refunded_minor")
+  private Long refundedMinor;
+
   @CreationTimestamp
   @Column(name = "created_at", updatable = false)
   private Instant createdAt;
@@ -87,6 +90,27 @@ public class Payment {
     this.stripeRefundId = stripeRefundId;
   }
 
+  /**
+   * Applies a refund total reported by Stripe, including refunds made outside the platform. The
+   * total never decreases, and only a full refund moves a captured payment to {@code REFUNDED}.
+   * Returns whether anything changed, so duplicate and reordered deliveries are no-ops.
+   */
+  public boolean recordRefund(long totalRefundedMinor, boolean fullyRefunded) {
+    if (status != PaymentStatus.CAPTURED && status != PaymentStatus.REFUNDED) {
+      return false;
+    }
+    boolean changed = false;
+    if (refundedMinor == null || totalRefundedMinor > refundedMinor) {
+      refundedMinor = totalRefundedMinor;
+      changed = true;
+    }
+    if (fullyRefunded && status == PaymentStatus.CAPTURED) {
+      status = PaymentStatus.REFUNDED;
+      changed = true;
+    }
+    return changed;
+  }
+
   public UUID getId() {
     return id;
   }
@@ -121,5 +145,9 @@ public class Payment {
 
   public String getStripeRefundId() {
     return stripeRefundId;
+  }
+
+  public Long getRefundedMinor() {
+    return refundedMinor;
   }
 }

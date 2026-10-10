@@ -26,6 +26,11 @@ const guidance: Record<string, { title: string; action: string }> = {
     title: "Refund recorded on one side only",
     action: "Compare with Stripe refunds, then align the local record.",
   },
+  DISPUTE_OPEN: {
+    title: "Open card dispute",
+    action:
+      "Submit evidence in Stripe before the deadline, and hold fulfillment if the order has not shipped.",
+  },
 };
 
 function label(status: string | null): string {
@@ -54,7 +59,8 @@ export function PaymentDriftPanel() {
             Payments that need attention
           </h2>
           <p className="text-sm text-ink-500">
-            Orders and payments whose states disagree, from the last 120 days. Refreshes every minute.
+            Orders and payments whose states disagree, from the last 120 days, plus every open dispute.
+            Refreshes every minute.
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => void report.refetch()} disabled={report.isFetching}>

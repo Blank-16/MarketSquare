@@ -33,7 +33,8 @@ class StripeEventPolicyTest {
 
   @Test
   void unknownOrMissingEventTypesAreIgnored() {
-    assertThat(StripeEventPolicy.decide("charge.refunded", "paid")).isEqualTo(Action.IGNORE);
+    assertThat(StripeEventPolicy.decide("payment_intent.payment_failed", "paid"))
+        .isEqualTo(Action.IGNORE);
     assertThat(StripeEventPolicy.decide(null, "paid")).isEqualTo(Action.IGNORE);
   }
 
@@ -43,5 +44,31 @@ class StripeEventPolicyTest {
     // be mistaken for an unsettled payment at that point.
     assertThat(StripeEventPolicy.decide(StripeEventPolicy.COMPLETED, null))
         .isEqualTo(Action.CAPTURE);
+  }
+
+  @Test
+  void refundsAndDisputesAreRecorded() {
+    assertThat(StripeEventPolicy.decide(StripeEventPolicy.CHARGE_REFUNDED, null))
+        .isEqualTo(Action.RECORD_REFUND);
+    assertThat(StripeEventPolicy.decide(StripeEventPolicy.DISPUTE_CREATED, null))
+        .isEqualTo(Action.RECORD_DISPUTE);
+    assertThat(StripeEventPolicy.decide(StripeEventPolicy.DISPUTE_CLOSED, null))
+        .isEqualTo(Action.RECORD_DISPUTE);
+  }
+
+  @Test
+  void onlyTheClosedDisputeEventClosesADispute() {
+    assertThat(StripeEventPolicy.closesDispute(StripeEventPolicy.DISPUTE_CLOSED)).isTrue();
+    assertThat(StripeEventPolicy.closesDispute(StripeEventPolicy.DISPUTE_CREATED)).isFalse();
+  }
+
+  @Test
+  void unmatchedEventsAreRedeliveredOnlyWhenMoneyMoved() {
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.CAPTURE)).isTrue();
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.RECORD_REFUND)).isTrue();
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.RECORD_DISPUTE)).isTrue();
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.FAIL)).isFalse();
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.AWAIT_SETTLEMENT)).isFalse();
+    assertThat(StripeEventPolicy.redeliverWhenUnresolved(Action.IGNORE)).isFalse();
   }
 }
