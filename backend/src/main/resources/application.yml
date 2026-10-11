@@ -138,6 +138,11 @@ marketplace:
     success-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/success?orderId={orderId}
     cancel-url: ${FRONTEND_ORIGIN:http://localhost:3000}/checkout/cancel?orderId={orderId}
     automatic-tax-enabled: ${STRIPE_AUTOMATIC_TAX_ENABLED:false}
+    reconciliation:
+      enabled: ${STRIPE_RECONCILIATION_ENABLED:false}
+      lookback-hours: ${STRIPE_RECONCILIATION_LOOKBACK_HOURS:48}
+      settle-minutes: 15
+      max-findings-per-run: 500
   outbox:
     enabled: true
     relay-delay-ms: 200
